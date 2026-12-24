@@ -180,6 +180,22 @@ evaluation.fairness.label;    // "even" | "lean" | "lopsided" | "theft"
   adjusts surplus toward preferred (+5% of gross) and avoided (−10%)
   destinations. A preference is not a veto; only a no-trade clause
   blocks a destination.
+- **Availability discount (0.10.0).** Caller gross values are discounted
+  by an expected missed-time fraction from `Player.health`: questionable
+  5%; out with a reported return date scales with days-to-return over a
+  170-day season (clamped 3–55%), undated out 35%, season-ending 75%;
+  plus a history term — games-missed rate over the last three completed
+  seasons above a ~12/season baseline, half weight, max 25%. Status and
+  history combine multiplicatively, capped at 85%; future contract
+  seasons take the history term only. Constants are exported as
+  `AVAILABILITY_DISCOUNT_CONSTANTS`, the per-player derivation as
+  `availabilityDiscount(player, options)`, and each `PlayerValue` carries
+  its `availability` breakdown. Tune or disable via
+  `options.availabilityDiscount` (an object of fractions, or `false` when
+  your gross values already price health — otherwise you double-count).
+  The salary-as-value default is **not** discounted unless
+  `applyToDefaultValuation: true`: market salary already embeds
+  availability, so default surplus stays ~0.
 - **Default fallback is labelled.** A player with no caller value gets
   gross = salary — "the market thinks salary = value" — so default
   surplus is ~0 and only contract structure moves it (receiver-paid
@@ -244,7 +260,8 @@ const feed = generateTrades(leagueSnapshot2026_27(), { focusTeamId: "TOR", maxRe
 Transparent heuristics, labelled as such — no ML, no fake probabilities.
 There is no transaction-history training set in this package, and the
 snapshot carries no age, position, performance, or standings data, so
-generation uses cap-sheet and contract-length signals, each documented
+generation uses cap-sheet, contract-length, and reported-health signals,
+each documented
 in the output (`diagnostics.signalsUsed` / `missingSignals`):
 
 - **Apron/tax pressure** — payroll vs cap/tax/aprons, hard-cap room.
@@ -263,6 +280,27 @@ in the output (`diagnostics.signalsUsed` / `missingSignals`):
   exported as `MOVABILITY_CONTRACT_FACTORS`; per-team contract signals
   (expiring list, extension-signed, extension-eligible) ride on
   `teamSignals().contractSignals`.
+- **Reported health (0.10.0)** — headline movability is suppressed by
+  reported status: questionable ×0.85; out returning within 21 days
+  ×0.7, within 45 days ×0.35, later or undated ×0.05; season-ending
+  ×0.02 (factors exported as `MOVABILITY_HEALTH_FACTORS`). The horizon
+  scaling is deliberate: a player reported back in two days is not
+  untradeable at a February deadline, while a season-ending injury is
+  near-zero unless he is the explicit focus player (focus movability
+  floors at 0.3, rationale says so). Long-term-out and season-ending
+  players are never suggested as filler salary, and a season-ending top
+  salary is not seeded as an acquisition headline. Rationale lines cite
+  status, injury, since/expected-return, and games missed over the last
+  three seasons with the as-of date; per-team health signals (counts,
+  salary currently out) ride on `teamSignals().healthSignals`. Effect on
+  Toronto's feed: Jakob Poeltl (reported out, right oblique strain,
+  expected back Dec 26) drops from #5 (80.2, movability 0.63) to #8
+  (76.5, movability 0.441) for Memphis, and his Boston sell falls out of
+  the top 10; the Quickley/Barrett headliners above him are unchanged.
+  Scottie Barnes and Kawhi Leonard stay star-protected out of the team
+  feed — their health shows in focus-player mode (Barnes movability
+  0.68 → 0.476; Kawhi floored at 0.3) and in the availability discount
+  under caller values.
 - **Restriction expiry** — trade-eligibility dates, including the Jan 15
   wave.
 - **Roster salary-tier shape** and top-two salary concentration (position
@@ -305,8 +343,9 @@ Agents should not have to bring their own league state. The package ships a
 dated snapshot of the 2026-27 NBA — all 30 teams with Apron Team Salary,
 hard-cap status, standard-contract rosters (436 players, current-season
 salaries), contract years for 433 of them (years remaining, salaries by
-year, future option years, signed extensions, free-agency year), trade
-kickers, minimum-contract flags, trade exceptions, a
+year, future option years, signed extensions, free-agency year),
+reported health (current status for 97 players as of Dec 24, 2026, plus
+3-season games-missed history for the top 100 salaries), trade kickers, minimum-contract flags, trade exceptions, a
 restrictions overlay (eligibility dates, aggregation locks, veto rights,
 destination restrictions, poison-pill incoming values), draft-pick
 holdings 2027–2033 (403 held + 43 conditional pick rights, both rounds,
@@ -344,7 +383,26 @@ Provenance and limits, plainly:
   unsigned rookie-scale extension-eligible list (14 players) from Hoops
   Rumors' extension trackers. Three players have no matched contract row
   (Quenton Jackson, Dylan Cardwell, Tristan Vukcevic) and carry no
-  `contract` — gaps are listed, never invented. Moves between those dates are not reflected in rosters;
+  `contract` — gaps are listed, never invented. **Health as of Dec 24,
+  2026**: current reported status for 97 of 436 players (6 questionable,
+  86 out, 5 season-ending) from the ESPN/CBS injury lists via FantasyEdge,
+  cross-checked against the WiseguyTeam ESPN list — day-to-day listings
+  map to `questionable`, out-for-season to `season-ending`, and return
+  dates are the sources' estimated/earliest dates, not promises.
+  Notable cases use team/reporter language: Kawhi Leonard (arthroscopic
+  left-knee surgery announced Dec 17, next update after the All-Star
+  break, expected back before season's end — modelled `out`, not
+  season-ending), Scottie Barnes (right knee hyperextension/strain, no
+  structural damage reported, earliest return Dec 28), Jakob Poeltl
+  (right oblique strain; questionable Dec 23, then ruled out that
+  evening, so modelled `out`). Games-missed history covers the top 100
+  snapshot salaries only: games played per completed season
+  (2023-24/2024-25/2025-26) from Basketball-Reference season tables,
+  `gamesMissed = 82 − gamesPlayed` counting absences for **any** reason
+  (injury, rest, coach's decision, suspension) — appearances, not an
+  injury count. A player with no health entry is unknown, never asserted
+  healthy; 10 injury listings matched no standard-contract player
+  (two-way/not rostered) and are named in the metadata. Moves between those dates are not reflected in rosters;
   11 restriction entries for players who changed teams after Dec 6 are
   listed in the metadata notes as unapplied rather than silently dropped.
 - **Accuracy tier B** (picks B−): single-source transcription, internally
@@ -377,7 +435,8 @@ Refreshing: the snapshot is generated, never hand-edited.
 `data-raw/<TEAM>.json` holds the per-team transcription,
 `data-raw/restrictions.json` the overlay, `data-raw/picks-*.json` the
 pick holdings, `data-raw/draft-rights.json` the draft-rights list, and
-`data-raw/contracts.json` the contract-years overlay; `node tools/build-snapshot.mjs` regenerates
+`data-raw/contracts.json` the contract-years overlay, and
+`data-raw/health.json` the reported-health overlay; `node tools/build-snapshot.mjs` regenerates
 `src/data/2026-27.ts` and fails loudly on inconsistency (duplicate ids,
 salary sums over payroll, roster-count mismatches, missing pick cells).
 Cadence: refresh after the trade deadline and at each league-year rollover,
@@ -404,6 +463,15 @@ and one sample fixture (`torontoWashingtonFixture()`).
   a signed `extension` (`{ signedDate?, startsYear, years, totalValue? }`),
   `extensionEligible` where sourced, and `freeAgencyYear` (option years
   counted as played out). Absence means unknown, never asserted false.
+- `Player.health` (optional) carries reported health facts: `status`
+  (`"healthy" | "questionable" | "out" | "season-ending"`; optional so
+  history-only players assert no status), `injury` in reported language,
+  `since`, `expectedReturn` (ISO estimated/earliest date, or the reported
+  phrase when no date is given), `history`
+  (`{ season, gamesMissed, gamesPlayed?, note? }` per completed season),
+  `gamesMissedLast3Seasons`, `asOf`, and `source`. Absence means unknown,
+  never asserted healthy — `healthy` only where a source affirmatively
+  lists the player available/cleared.
 - Multi-team trades need `playerDestinations` (playerId → teamId). Two-team
   trades infer destinations.
 - All money is whole dollars.

@@ -93,6 +93,9 @@ export interface CompleteTradeOptions {
   dollarsPerWin?: number;
   /** Expected draft slot by conveying team id, for pick valuation. */
   expectedSlots?: Record<string, number>;
+  /** Availability-discount tuning for fairness ranking (see value.ts).
+   *  Default on for caller values; false disables. */
+  availabilityDiscount?: ValuationOptions["availabilityDiscount"];
   /** Ranking mode. Default "balanced". "legal" restores pre-0.7
    *  legality-minimalism ranking exactly. */
   ranking?: "legal" | "balanced" | "value";
@@ -298,6 +301,9 @@ export function completeTrade(
       ? { dollarsPerWin: options.dollarsPerWin }
       : {}),
     ...(options.expectedSlots ? { expectedSlots: options.expectedSlots } : {}),
+    ...(options.availabilityDiscount !== undefined
+      ? { availabilityDiscount: options.availabilityDiscount }
+      : {}),
   };
   const notes: string[] = [
     allowPicks

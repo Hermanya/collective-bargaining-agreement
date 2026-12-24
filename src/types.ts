@@ -71,6 +71,55 @@ export interface PlayerContract {
   freeAgencyYear: number;
 }
 
+export type HealthStatus = "healthy" | "questionable" | "out" | "season-ending";
+
+/** One completed season of availability history. gamesMissed is
+ *  82 - gamesPlayed for that regular season; it counts every game not
+ *  played (injury, rest, coach's decision, suspension, not yet in the
+ *  rotation), not injury absences alone — the source table records
+ *  appearances, not reasons. */
+export interface PlayerHealthHistoryEntry {
+  season: string; // e.g. "2025-26"
+  gamesMissed: number;
+  gamesPlayed?: number;
+  note?: string;
+}
+
+/**
+ * Reported health / availability facts for a player, as of `asOf`.
+ * Optional and backward compatible: omit and health is unknown — absence
+ * is never asserted healthy. `status` is the reported designation
+ * (day-to-day listings map to "questionable"; "out for season" maps to
+ * "season-ending"; "healthy" is set only where a source affirmatively
+ * lists the player available/cleared, which the built-in snapshot does
+ * not do — it carries reported injury listings plus games-missed
+ * history, so a player with history but no status has unknown current
+ * status, and a player with neither is simply unmodelled).
+ *
+ * `injury` and `expectedReturn` use reported language only, attributed
+ * via `source`; the library makes no medical claim of its own.
+ * `expectedReturn` is an ISO date when reporting gives one (an earliest
+ * / estimated return, not a promise), otherwise the reported phrase
+ * (e.g. "after the All-Star break (next update); expected before the
+ * end of the regular season"). `since` is the ISO date the injury /
+ * absence was first reported or the player last played, where sourced.
+ */
+export interface PlayerHealth {
+  status?: HealthStatus;
+  injury?: string;
+  since?: string;
+  expectedReturn?: string;
+  history?: PlayerHealthHistoryEntry[];
+  /** Sum of history gamesMissed over the last three completed seasons,
+   *  when history is modelled. */
+  gamesMissedLast3Seasons?: number;
+  /** ISO date these facts were compiled / last reported. */
+  asOf?: string;
+  /** Attribution for status/injury/return, e.g. "ESPN injury list via
+   *  FantasyEdge, Dec 24, 2026; team announcement Dec 17, 2026". */
+  source?: string;
+}
+
 export interface Player {
   id: string;
   name: string;
@@ -82,6 +131,11 @@ export interface Player {
    *  multi-year surplus in the value model and expiring/extension signals
    *  in generation. Omit when unknown. */
   contract?: PlayerContract;
+  /** Reported health/availability (status, injury, expected return,
+   *  games-missed history). Drives generation movability suppression
+   *  and the value model's availability discount. Omit when unknown;
+   *  absence is never asserted healthy. */
+  health?: PlayerHealth;
   /** Trade bonus as a fraction of salary, e.g. 0.15. Paid by the sending team;
    *  the receiving team's incoming figure (and payroll) includes it. */
   tradeKickerPct?: number;

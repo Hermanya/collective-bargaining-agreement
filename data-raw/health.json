@@ -1,0 +1,2465 @@
+{
+ "asOf": "2026-12-24",
+ "notes": "Current reported status transcribed Dec 24, 2026 from FantasyEdge injury report (ESPN + CBS Sports return dates, report as of Dec 24 5:23 PM ET), cross-checked against WiseguyTeam ESPN injury list (confirmed Dec 24 5:14 PM ET). Day-to-day listings map to questionable; out-for-season listings map to season-ending. Expected return dates are the sources' estimated/earliest return dates, not promises. Notable overrides use team/reporter language (Kawhi Leonard, Scottie Barnes, Jakob Poeltl, Anthony Edwards). Alex Caruso (off injury report for Dec 25) and Andrew Wiggins (available Dec 23; Heat none listed Dec 24) are deliberately not listed. History: games played per completed season 2023-24/2024-25/2025-26 for the top 100 snapshot salaries, transcribed from Basketball-Reference season tables; gamesMissed = 82 - gamesPlayed, counting games not played for any reason.",
+ "statusSource": "ESPN/CBS Sports injury lists via FantasyEdge, Dec 24, 2026",
+ "status": [
+  {
+   "name": "Luka Doncic",
+   "teamId": "LAL",
+   "status": "questionable",
+   "injury": "right quadriceps bruise",
+   "expectedReturn": "2026-12-25"
+  },
+  {
+   "name": "Anthony Davis",
+   "teamId": "WAS",
+   "status": "out",
+   "injury": "back soreness",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Scottie Barnes",
+   "teamId": "TOR",
+   "status": "out",
+   "injury": "right knee hyperextension/strain; no structural damage reported",
+   "expectedReturn": "2026-12-28",
+   "since": "2026-12-16",
+   "source": "Hoops Rumors Dec 20, 2026 (Darko Rajakovic / Marc Stein / Josh Lewenberg reporting); ESPN injury list Dec 24, 2026"
+  },
+  {
+   "name": "Cade Cunningham",
+   "teamId": "DET",
+   "status": "out",
+   "injury": "right knee",
+   "expectedReturn": "2026-12-27"
+  },
+  {
+   "name": "Anthony Edwards",
+   "teamId": "MIN",
+   "status": "out",
+   "injury": "right knee arthroscopic procedure Oct 29, 2026; last played Oct 26",
+   "expectedReturn": "mid-to-late January 2027 (targeting return, per ESPN/Shams Charania Dec 24)",
+   "since": "2026-10-26",
+   "source": "ESPN/Shams Charania Dec 24, 2026; ESPN injury list Dec 24, 2026"
+  },
+  {
+   "name": "Tyrese Haliburton",
+   "teamId": "IND",
+   "status": "out",
+   "injury": "left hamstring strain",
+   "expectedReturn": "2027-01-09"
+  },
+  {
+   "name": "Kawhi Leonard",
+   "teamId": "TOR",
+   "status": "out",
+   "injury": "arthroscopic surgery to address swelling in left knee, announced Dec 17, 2026; sidelined since Oct 23 after playing first two games",
+   "expectedReturn": "after the All-Star break (next update); expected to return before end of regular season",
+   "since": "2026-10-23",
+   "source": "Toronto Raptors announcement Dec 17, 2026 (via ESPN/NBC Sports/Hoops Rumors); ESPN injury list Dec 24, 2026"
+  },
+  {
+   "name": "Zion Williamson",
+   "teamId": "NOP",
+   "status": "out",
+   "injury": "personal reasons",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Franz Wagner",
+   "teamId": "ORL",
+   "status": "out",
+   "injury": "left ankle sprain",
+   "expectedReturn": "2026-12-29"
+  },
+  {
+   "name": "Paolo Banchero",
+   "teamId": "ORL",
+   "status": "out",
+   "injury": "right ankle sprain",
+   "expectedReturn": "2026-12-29"
+  },
+  {
+   "name": "LeBron James",
+   "teamId": "PHI",
+   "status": "questionable",
+   "injury": "back",
+   "expectedReturn": "2026-12-25"
+  },
+  {
+   "name": "Chet Holmgren",
+   "teamId": "OKC",
+   "status": "out",
+   "injury": "right knee",
+   "expectedReturn": "2027-01-02"
+  },
+  {
+   "name": "Kyrie Irving",
+   "teamId": "DAL",
+   "status": "out",
+   "injury": "left knee",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Joel Embiid",
+   "teamId": "PHI",
+   "status": "out",
+   "injury": "left ankle sprain",
+   "expectedReturn": "2026-12-29"
+  },
+  {
+   "name": "Jalen Johnson",
+   "teamId": "ATL",
+   "status": "out",
+   "injury": "left ankle sprain",
+   "expectedReturn": "2026-12-29"
+  },
+  {
+   "name": "Jabari Smith Jr.",
+   "teamId": "HOU",
+   "status": "out",
+   "injury": "right ankle sprain",
+   "expectedReturn": "2026-12-27"
+  },
+  {
+   "name": "Ty Jerome",
+   "teamId": "MEM",
+   "status": "out",
+   "injury": "right hamstring strain",
+   "expectedReturn": "2027-01-03"
+  },
+  {
+   "name": "Moussa Diabate",
+   "teamId": "CHA",
+   "status": "out",
+   "injury": "concussion",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "P.J. Washington",
+   "teamId": "DAL",
+   "status": "out",
+   "injury": "left finger sprain",
+   "expectedReturn": "2026-12-29"
+  },
+  {
+   "name": "Darryn Peterson",
+   "teamId": "UTA",
+   "status": "out",
+   "injury": "right groin strain",
+   "expectedReturn": "2026-12-30"
+  },
+  {
+   "name": "Tyler Herro",
+   "teamId": "MIL",
+   "status": "out",
+   "injury": "back spasms",
+   "expectedReturn": "2026-12-27"
+  },
+  {
+   "name": "Jalen Smith",
+   "teamId": "CHI",
+   "status": "out",
+   "injury": "left calf strain",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Caleb Wilson",
+   "teamId": "CHI",
+   "status": "out",
+   "injury": "right hand",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Jalen Duren",
+   "teamId": "DET",
+   "status": "out",
+   "injury": "right hamstring",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Damian Lillard",
+   "teamId": "POR",
+   "status": "out",
+   "injury": "right calf soreness",
+   "expectedReturn": "2027-01-02"
+  },
+  {
+   "name": "Ajay Mitchell",
+   "teamId": "OKC",
+   "status": "season-ending",
+   "injury": "torn left ACL/MCL"
+  },
+  {
+   "name": "De'Anthony Melton",
+   "teamId": "GSW",
+   "status": "out",
+   "injury": "left knee soreness",
+   "expectedReturn": "2026-12-25"
+  },
+  {
+   "name": "CJ McCollum",
+   "teamId": "ATL",
+   "status": "out",
+   "injury": "left calf strain",
+   "expectedReturn": "2026-12-29"
+  },
+  {
+   "name": "Grayson Allen",
+   "teamId": "CHA",
+   "status": "questionable",
+   "injury": "right knee",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Justin Champagnie",
+   "teamId": "WAS",
+   "status": "out",
+   "injury": "right foot",
+   "expectedReturn": "2027-02-25"
+  },
+  {
+   "name": "Ja Morant",
+   "teamId": "POR",
+   "status": "out",
+   "injury": "nose bruise",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "De'Aaron Fox",
+   "teamId": "SAS",
+   "status": "out",
+   "injury": "right hamstring strain",
+   "expectedReturn": "2027-01-06"
+  },
+  {
+   "name": "Myles Turner",
+   "teamId": "MIL",
+   "status": "out",
+   "injury": "right knee sprain",
+   "expectedReturn": "2027-01-12"
+  },
+  {
+   "name": "Darius Garland",
+   "teamId": "LAC",
+   "status": "questionable",
+   "injury": "ankle",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Jalen Williams",
+   "teamId": "OKC",
+   "status": "out",
+   "injury": "left leg fracture",
+   "expectedReturn": "2027-03-02"
+  },
+  {
+   "name": "Coby White",
+   "teamId": "CHA",
+   "status": "questionable",
+   "injury": "left groin",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Quenton Jackson",
+   "teamId": "IND",
+   "status": "out",
+   "injury": "foot fracture",
+   "expectedReturn": "2027-03-02"
+  },
+  {
+   "name": "Dillon Brooks",
+   "teamId": "PHX",
+   "status": "out",
+   "injury": "left knee tendon strain (week-to-week)",
+   "expectedReturn": "2026-12-30"
+  },
+  {
+   "name": "Jakob Poeltl",
+   "teamId": "TOR",
+   "status": "out",
+   "injury": "right oblique strain (questionable Dec 23, then ruled out for third straight game)",
+   "expectedReturn": "2026-12-26",
+   "since": "2026-12-18",
+   "source": "Raptors official site / Sportsnet Dec 23, 2026 (questionable, then ruled out); ESPN injury list Dec 24, 2026"
+  },
+  {
+   "name": "Landry Shamet",
+   "teamId": "NYK",
+   "status": "out",
+   "injury": "right calf",
+   "expectedReturn": "2026-12-27"
+  },
+  {
+   "name": "Collin Gillespie",
+   "teamId": "PHX",
+   "status": "out",
+   "injury": "right ankle sprain",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Naji Marshall",
+   "teamId": "DAL",
+   "status": "out",
+   "injury": "right shoulder stinger",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Nolan Traore",
+   "teamId": "BKN",
+   "status": "out",
+   "injury": "right hamstring strain",
+   "expectedReturn": "2027-01-27"
+  },
+  {
+   "name": "Aaron Wiggins",
+   "teamId": "ATL",
+   "status": "out",
+   "injury": "left Achilles tendinitis",
+   "expectedReturn": "2027-01-10"
+  },
+  {
+   "name": "Jamison Battle",
+   "teamId": "TOR",
+   "status": "out",
+   "injury": "ankle",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Jaime Jaquez Jr.",
+   "teamId": "MIL",
+   "status": "out",
+   "injury": "left ankle inflammation",
+   "expectedReturn": "2026-12-27"
+  },
+  {
+   "name": "Cason Wallace",
+   "teamId": "OKC",
+   "status": "out",
+   "injury": "left shoulder surgery",
+   "expectedReturn": "2027-03-02"
+  },
+  {
+   "name": "Patrick Williams",
+   "teamId": "CHI",
+   "status": "out",
+   "injury": "right hamstring soreness",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Isaiah Jackson",
+   "teamId": "LAC",
+   "status": "out",
+   "injury": "illness",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Joan Beringer",
+   "teamId": "MIN",
+   "status": "out",
+   "injury": "left knee sprain",
+   "expectedReturn": "2026-12-27"
+  },
+  {
+   "name": "Keegan Murray",
+   "teamId": "SAC",
+   "status": "out",
+   "injury": "left ankle",
+   "expectedReturn": "2026-12-31"
+  },
+  {
+   "name": "Keldon Johnson",
+   "teamId": "SAS",
+   "status": "out",
+   "injury": "right hamstring strain",
+   "expectedReturn": "2027-01-01"
+  },
+  {
+   "name": "Leaky Black",
+   "teamId": "SAC",
+   "status": "out",
+   "injury": "left ankle soreness",
+   "expectedReturn": "2026-12-27"
+  },
+  {
+   "name": "Trevon Brazile",
+   "teamId": "DEN",
+   "status": "out",
+   "injury": "right thumb sprain",
+   "expectedReturn": "2026-12-25"
+  },
+  {
+   "name": "Terrence Shannon Jr.",
+   "teamId": "MIN",
+   "status": "questionable",
+   "injury": "left wrist bruise",
+   "expectedReturn": "2026-12-25"
+  },
+  {
+   "name": "Keaton Wagler",
+   "teamId": "LAC",
+   "status": "out",
+   "injury": "left groin soreness",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Goga Bitadze",
+   "teamId": "ORL",
+   "status": "season-ending",
+   "injury": "left pectoral ruptured"
+  },
+  {
+   "name": "Miles McBride",
+   "teamId": "NYK",
+   "status": "out",
+   "injury": "left groin",
+   "expectedReturn": "2026-12-27"
+  },
+  {
+   "name": "Jaylon Tyson",
+   "teamId": "CLE",
+   "status": "out",
+   "injury": "right ankle",
+   "expectedReturn": "2026-12-31"
+  },
+  {
+   "name": "Jase Richardson",
+   "teamId": "ORL",
+   "status": "out",
+   "injury": "concussion",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Trayce Jackson-Davis",
+   "teamId": "TOR",
+   "status": "out",
+   "injury": "left ankle sprain",
+   "expectedReturn": "2026-12-28"
+  },
+  {
+   "name": "Karlo Matkovic",
+   "teamId": "NOP",
+   "status": "out",
+   "injury": "left Achilles soreness",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Nate Ament",
+   "teamId": "MIL",
+   "status": "out",
+   "injury": "back",
+   "expectedReturn": "2026-12-27"
+  },
+  {
+   "name": "Jordan Clarkson",
+   "teamId": "NYK",
+   "status": "out",
+   "injury": "right foot plantar fasciitis",
+   "expectedReturn": "2026-12-25"
+  },
+  {
+   "name": "Braden Smith",
+   "teamId": "IND",
+   "status": "out",
+   "injury": "illness",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Noa Essengue",
+   "teamId": "CHI",
+   "status": "out",
+   "injury": "left hip bruise",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Caris LeVert",
+   "teamId": "MIL",
+   "status": "out",
+   "injury": "left knee",
+   "expectedReturn": "2026-12-27"
+  },
+  {
+   "name": "Josh Green",
+   "teamId": "UTA",
+   "status": "out",
+   "injury": "right ankle sprain",
+   "expectedReturn": "2026-12-30"
+  },
+  {
+   "name": "GG Jackson",
+   "teamId": "MEM",
+   "status": "out",
+   "injury": "left foot surgery",
+   "expectedReturn": "2027-01-18"
+  },
+  {
+   "name": "Karim Lopez",
+   "teamId": "MEM",
+   "status": "out",
+   "injury": "right hamstring strain",
+   "expectedReturn": "2026-12-29"
+  },
+  {
+   "name": "Ben Sheppard",
+   "teamId": "IND",
+   "status": "out",
+   "injury": "left knee",
+   "expectedReturn": "2027-01-02"
+  },
+  {
+   "name": "Tobi Lawal",
+   "teamId": "DAL",
+   "status": "out",
+   "injury": "right ankle",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Mohamed Diawara",
+   "teamId": "NYK",
+   "status": "out",
+   "injury": "left calf strain",
+   "expectedReturn": "2026-12-27"
+  },
+  {
+   "name": "Bennedict Mathurin",
+   "teamId": "NOP",
+   "status": "out",
+   "injury": "left foot plantar fasciitis",
+   "expectedReturn": "2026-12-28"
+  },
+  {
+   "name": "Jett Howard",
+   "teamId": "DAL",
+   "status": "out",
+   "injury": "right knee sprain",
+   "expectedReturn": "2026-12-29"
+  },
+  {
+   "name": "Asa Newell",
+   "teamId": "ATL",
+   "status": "out",
+   "injury": "left toe (plantar plate tear surgery Nov 17)",
+   "expectedReturn": "2027-03-17"
+  },
+  {
+   "name": "Maliq Brown",
+   "teamId": "SAS",
+   "status": "questionable",
+   "injury": "left lower leg",
+   "expectedReturn": "2026-12-27"
+  },
+  {
+   "name": "Taurean Prince",
+   "teamId": "DET",
+   "status": "out",
+   "injury": "right knee surgery",
+   "expectedReturn": "2026-12-27"
+  },
+  {
+   "name": "Jaylin Williams",
+   "teamId": "OKC",
+   "status": "out",
+   "injury": "illness",
+   "expectedReturn": "2026-12-27"
+  },
+  {
+   "name": "Quinten Post",
+   "teamId": "MEM",
+   "status": "out",
+   "injury": "left ankle sprain",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Vit Krejci",
+   "teamId": "POR",
+   "status": "out",
+   "injury": "left ankle",
+   "expectedReturn": "2027-01-12"
+  },
+  {
+   "name": "Koa Peat",
+   "teamId": "PHX",
+   "status": "out",
+   "injury": "left ankle",
+   "expectedReturn": "2026-12-30"
+  },
+  {
+   "name": "Amari Williams",
+   "teamId": "BOS",
+   "status": "out",
+   "injury": "teeth surgery (wisdom teeth extraction)",
+   "expectedReturn": "2026-12-28"
+  },
+  {
+   "name": "Lawson Lovering",
+   "teamId": "MEM",
+   "status": "questionable",
+   "injury": "right toe sprain",
+   "expectedReturn": "2026-12-27"
+  },
+  {
+   "name": "Kon Knueppel",
+   "teamId": "CHA",
+   "status": "out",
+   "injury": "left hamstring strain",
+   "expectedReturn": "2026-12-29"
+  },
+  {
+   "name": "Ariel Hukporti",
+   "teamId": "PHI",
+   "status": "season-ending",
+   "injury": "right Achilles surgery"
+  },
+  {
+   "name": "Ben Simmons",
+   "teamId": "SAC",
+   "status": "season-ending",
+   "injury": "right Achilles surgery"
+  },
+  {
+   "name": "Bradley Beal",
+   "teamId": "LAC",
+   "status": "out",
+   "injury": "right knee inflammation",
+   "expectedReturn": "2026-12-31"
+  },
+  {
+   "name": "Dereck Lively II",
+   "teamId": "DAL",
+   "status": "out",
+   "injury": "right foot surgery",
+   "expectedReturn": "2026-12-29"
+  },
+  {
+   "name": "Henri Veesaar",
+   "teamId": "ATL",
+   "status": "season-ending",
+   "injury": "torn right ACL; expected to miss 2026-27 season"
+  },
+  {
+   "name": "Izaiyah Nelson",
+   "teamId": "ORL",
+   "status": "out",
+   "injury": "left ankle surgery",
+   "expectedReturn": "2027-01-01"
+  },
+  {
+   "name": "Jamir Watkins",
+   "teamId": "WAS",
+   "status": "out",
+   "injury": "left knee surgery",
+   "expectedReturn": "2027-04-02"
+  },
+  {
+   "name": "Jayden Quaintance",
+   "teamId": "SAS",
+   "status": "out",
+   "injury": "right knee surgery",
+   "expectedReturn": "2027-01-01"
+  },
+  {
+   "name": "Jimmy Butler",
+   "teamId": "GSW",
+   "status": "out",
+   "injury": "right knee surgery",
+   "expectedReturn": "2027-01-15"
+  },
+  {
+   "name": "Jonathan Isaac",
+   "teamId": "ORL",
+   "status": "out",
+   "injury": "left knee",
+   "expectedReturn": "2026-12-29"
+  },
+  {
+   "name": "Jordan Miller",
+   "teamId": "LAC",
+   "status": "out",
+   "injury": "left shoulder surgery",
+   "expectedReturn": "2027-03-02"
+  },
+  {
+   "name": "Kristaps Porzingis",
+   "teamId": "GSW",
+   "status": "out",
+   "injury": "illness",
+   "expectedReturn": "2027-01-02"
+  },
+  {
+   "name": "Mark Williams",
+   "teamId": "PHX",
+   "status": "out",
+   "injury": "left shoulder surgery",
+   "expectedReturn": "2027-02-03"
+  },
+  {
+   "name": "Moses Moody",
+   "teamId": "GSW",
+   "status": "out",
+   "injury": "left knee surgery",
+   "expectedReturn": "2027-01-15"
+  },
+  {
+   "name": "Mouhamed Gueye",
+   "teamId": "ATL",
+   "status": "out",
+   "injury": "left foot fracture",
+   "expectedReturn": "2027-01-07"
+  },
+  {
+   "name": "Nae'Qwan Tomlin",
+   "teamId": "CLE",
+   "status": "out",
+   "injury": "back",
+   "expectedReturn": "2027-01-06"
+  },
+  {
+   "name": "Noah Penda",
+   "teamId": "ORL",
+   "status": "out",
+   "injury": "right hamstring strain",
+   "expectedReturn": "2027-01-06"
+  },
+  {
+   "name": "Richie Saunders",
+   "teamId": "MEM",
+   "status": "out",
+   "injury": "right knee surgery",
+   "expectedReturn": "2027-01-18"
+  },
+  {
+   "name": "Shaedon Sharpe",
+   "teamId": "POR",
+   "status": "out",
+   "injury": "right knee surgery",
+   "expectedReturn": "2027-03-02"
+  },
+  {
+   "name": "Tarik Biberovic",
+   "teamId": "DAL",
+   "status": "out",
+   "injury": "right heel inflammation",
+   "expectedReturn": "2026-12-26"
+  },
+  {
+   "name": "Thomas Sorber",
+   "teamId": "OKC",
+   "status": "out",
+   "injury": "right knee surgery",
+   "expectedReturn": "2027-01-31"
+  },
+  {
+   "name": "Tristan Vukcevic",
+   "teamId": "WAS",
+   "status": "out",
+   "injury": "left hip pinched nerve",
+   "expectedReturn": "2026-12-26"
+  }
+ ],
+ "history": {
+  "stephen-curry": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 74,
+    "gamesMissed": 8
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 70,
+    "gamesMissed": 12
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 43,
+    "gamesMissed": 39
+   }
+  ],
+  "nikola-jokic": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 79,
+    "gamesMissed": 3
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 70,
+    "gamesMissed": 12
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 65,
+    "gamesMissed": 17
+   }
+  ],
+  "jayson-tatum": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 74,
+    "gamesMissed": 8
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 72,
+    "gamesMissed": 10
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 16,
+    "gamesMissed": 66
+   }
+  ],
+  "giannis-antetokounmpo": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 73,
+    "gamesMissed": 9
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 67,
+    "gamesMissed": 15
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 36,
+    "gamesMissed": 46
+   }
+  ],
+  "anthony-davis": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 76,
+    "gamesMissed": 6
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 51,
+    "gamesMissed": 31
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 20,
+    "gamesMissed": 62
+   }
+  ],
+  "joel-embiid": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 39,
+    "gamesMissed": 43
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 19,
+    "gamesMissed": 63
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 38,
+    "gamesMissed": 44
+   }
+  ],
+  "jaylen-brown": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 70,
+    "gamesMissed": 12
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 63,
+    "gamesMissed": 19
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 71,
+    "gamesMissed": 11
+   }
+  ],
+  "karl-anthony-towns": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 62,
+    "gamesMissed": 20
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 72,
+    "gamesMissed": 10
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 75,
+    "gamesMissed": 7
+   }
+  ],
+  "devin-booker": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 68,
+    "gamesMissed": 14
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 75,
+    "gamesMissed": 7
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 64,
+    "gamesMissed": 18
+   }
+  ],
+  "jimmy-butler": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 60,
+    "gamesMissed": 22
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 55,
+    "gamesMissed": 27
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 38,
+    "gamesMissed": 44
+   }
+  ],
+  "paul-george": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 74,
+    "gamesMissed": 8
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 41,
+    "gamesMissed": 41
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 37,
+    "gamesMissed": 45
+   }
+  ],
+  "kawhi-leonard": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 68,
+    "gamesMissed": 14
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 37,
+    "gamesMissed": 45
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 65,
+    "gamesMissed": 17
+   }
+  ],
+  "donovan-mitchell": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 55,
+    "gamesMissed": 27
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 71,
+    "gamesMissed": 11
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 70,
+    "gamesMissed": 12
+   }
+  ],
+  "evan-mobley": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 50,
+    "gamesMissed": 32
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 71,
+    "gamesMissed": 11
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 65,
+    "gamesMissed": 17
+   }
+  ],
+  "jamal-murray": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 59,
+    "gamesMissed": 23
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 67,
+    "gamesMissed": 15
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 75,
+    "gamesMissed": 7
+   }
+  ],
+  "cade-cunningham": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 62,
+    "gamesMissed": 20
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 70,
+    "gamesMissed": 12
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 64,
+    "gamesMissed": 18
+   }
+  ],
+  "luka-doncic": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 70,
+    "gamesMissed": 12
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 50,
+    "gamesMissed": 32
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 64,
+    "gamesMissed": 18
+   }
+  ],
+  "bam-adebayo": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 71,
+    "gamesMissed": 11
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 78,
+    "gamesMissed": 4
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 73,
+    "gamesMissed": 9
+   }
+  ],
+  "deaaron-fox": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 74,
+    "gamesMissed": 8
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 62,
+    "gamesMissed": 20
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 72,
+    "gamesMissed": 10
+   }
+  ],
+  "trae-young": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 54,
+    "gamesMissed": 28
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 76,
+    "gamesMissed": 6
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 15,
+    "gamesMissed": 67
+   }
+  ],
+  "jaren-jackson-jr": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 66,
+    "gamesMissed": 16
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 74,
+    "gamesMissed": 8
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 48,
+    "gamesMissed": 34
+   }
+  ],
+  "zach-lavine": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 25,
+    "gamesMissed": 57
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 74,
+    "gamesMissed": 8
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 39,
+    "gamesMissed": 43
+   }
+  ],
+  "tyrese-haliburton": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 69,
+    "gamesMissed": 13
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 73,
+    "gamesMissed": 9
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 0,
+    "gamesMissed": 82,
+    "note": "no appearances in Basketball-Reference season table"
+   }
+  ],
+  "pascal-siakam": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 80,
+    "gamesMissed": 2
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 78,
+    "gamesMissed": 4
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 62,
+    "gamesMissed": 20
+   }
+  ],
+  "anthony-edwards": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 79,
+    "gamesMissed": 3
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 79,
+    "gamesMissed": 3
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 61,
+    "gamesMissed": 21
+   }
+  ],
+  "lauri-markkanen": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 55,
+    "gamesMissed": 27
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 47,
+    "gamesMissed": 35
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 42,
+    "gamesMissed": 40
+   }
+  ],
+  "domantas-sabonis": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 82,
+    "gamesMissed": 0
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 70,
+    "gamesMissed": 12
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 19,
+    "gamesMissed": 63
+   }
+  ],
+  "kevin-durant": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 75,
+    "gamesMissed": 7
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 62,
+    "gamesMissed": 20
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 78,
+    "gamesMissed": 4
+   }
+  ],
+  "og-anunoby": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 50,
+    "gamesMissed": 32
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 74,
+    "gamesMissed": 8
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 67,
+    "gamesMissed": 15
+   }
+  ],
+  "darius-garland": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 57,
+    "gamesMissed": 25
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 75,
+    "gamesMissed": 7
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 45,
+    "gamesMissed": 37
+   }
+  ],
+  "zion-williamson": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 70,
+    "gamesMissed": 12
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 30,
+    "gamesMissed": 52
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 62,
+    "gamesMissed": 20
+   }
+  ],
+  "ja-morant": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 9,
+    "gamesMissed": 73
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 50,
+    "gamesMissed": 32
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 20,
+    "gamesMissed": 62
+   }
+  ],
+  "franz-wagner": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 72,
+    "gamesMissed": 10
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 60,
+    "gamesMissed": 22
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 34,
+    "gamesMissed": 48
+   }
+  ],
+  "scottie-barnes": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 60,
+    "gamesMissed": 22
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 65,
+    "gamesMissed": 17
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 80,
+    "gamesMissed": 2
+   }
+  ],
+  "austin-reaves": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 82,
+    "gamesMissed": 0
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 73,
+    "gamesMissed": 9
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 51,
+    "gamesMissed": 31
+   }
+  ],
+  "chet-holmgren": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 82,
+    "gamesMissed": 0
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 32,
+    "gamesMissed": 50
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 69,
+    "gamesMissed": 13
+   }
+  ],
+  "jalen-williams": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 71,
+    "gamesMissed": 11
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 69,
+    "gamesMissed": 13
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 33,
+    "gamesMissed": 49
+   }
+  ],
+  "paolo-banchero": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 80,
+    "gamesMissed": 2
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 46,
+    "gamesMissed": 36
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 72,
+    "gamesMissed": 10
+   }
+  ],
+  "michael-porter-jr": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 81,
+    "gamesMissed": 1
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 77,
+    "gamesMissed": 5
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 52,
+    "gamesMissed": 30
+   }
+  ],
+  "shai-gilgeous-alexander": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 75,
+    "gamesMissed": 7
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 76,
+    "gamesMissed": 6
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 68,
+    "gamesMissed": 14
+   }
+  ],
+  "lamelo-ball": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 22,
+    "gamesMissed": 60
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 47,
+    "gamesMissed": 35
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 72,
+    "gamesMissed": 10
+   }
+  ],
+  "tyrese-maxey": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 70,
+    "gamesMissed": 12
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 52,
+    "gamesMissed": 30
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 70,
+    "gamesMissed": 12
+   }
+  ],
+  "jalen-duren": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 61,
+    "gamesMissed": 21
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 78,
+    "gamesMissed": 4
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 70,
+    "gamesMissed": 12
+   }
+  ],
+  "brandon-ingram": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 64,
+    "gamesMissed": 18
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 18,
+    "gamesMissed": 64
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 77,
+    "gamesMissed": 5
+   }
+  ],
+  "kyrie-irving": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 58,
+    "gamesMissed": 24
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 50,
+    "gamesMissed": 32
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 0,
+    "gamesMissed": 82,
+    "note": "no appearances in Basketball-Reference season table"
+   }
+  ],
+  "desmond-bane": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 42,
+    "gamesMissed": 40
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 69,
+    "gamesMissed": 13
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 82,
+    "gamesMissed": 0
+   }
+  ],
+  "jalen-brunson": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 77,
+    "gamesMissed": 5
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 65,
+    "gamesMissed": 17
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 74,
+    "gamesMissed": 8
+   }
+  ],
+  "rudy-gobert": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 76,
+    "gamesMissed": 6
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 72,
+    "gamesMissed": 10
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 76,
+    "gamesMissed": 6
+   }
+  ],
+  "jalen-green": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 82,
+    "gamesMissed": 0
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 82,
+    "gamesMissed": 0
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 32,
+    "gamesMissed": 50
+   }
+  ],
+  "alperen-sengun": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 63,
+    "gamesMissed": 19
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 76,
+    "gamesMissed": 6
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 72,
+    "gamesMissed": 10
+   }
+  ],
+  "jrue-holiday": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 69,
+    "gamesMissed": 13
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 62,
+    "gamesMissed": 20
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 53,
+    "gamesMissed": 29
+   }
+  ],
+  "jerami-grant": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 54,
+    "gamesMissed": 28
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 47,
+    "gamesMissed": 35
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 57,
+    "gamesMissed": 25
+   }
+  ],
+  "jordan-poole": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 78,
+    "gamesMissed": 4
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 68,
+    "gamesMissed": 14
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 39,
+    "gamesMissed": 43
+   }
+  ],
+  "mikal-bridges": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 82,
+    "gamesMissed": 0
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 82,
+    "gamesMissed": 0
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 82,
+    "gamesMissed": 0
+   }
+  ],
+  "julius-randle": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 46,
+    "gamesMissed": 36
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 69,
+    "gamesMissed": 13
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 79,
+    "gamesMissed": 3
+   }
+  ],
+  "tyler-herro": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 42,
+    "gamesMissed": 40
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 77,
+    "gamesMissed": 5
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 33,
+    "gamesMissed": 49
+   }
+  ],
+  "dejounte-murray": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 78,
+    "gamesMissed": 4
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 31,
+    "gamesMissed": 51
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 14,
+    "gamesMissed": 68
+   }
+  ],
+  "immanuel-quickley": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 68,
+    "gamesMissed": 14
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 33,
+    "gamesMissed": 49
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 70,
+    "gamesMissed": 12
+   }
+  ],
+  "jalen-suggs": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 75,
+    "gamesMissed": 7
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 35,
+    "gamesMissed": 47
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 57,
+    "gamesMissed": 25
+   }
+  ],
+  "aaron-gordon": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 73,
+    "gamesMissed": 9
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 51,
+    "gamesMissed": 31
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 36,
+    "gamesMissed": 46
+   }
+  ],
+  "james-harden": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 72,
+    "gamesMissed": 10
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 79,
+    "gamesMissed": 3
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 70,
+    "gamesMissed": 12
+   }
+  ],
+  "derrick-white": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 73,
+    "gamesMissed": 9
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 76,
+    "gamesMissed": 6
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 77,
+    "gamesMissed": 5
+   }
+  ],
+  "andrew-wiggins": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 71,
+    "gamesMissed": 11
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 60,
+    "gamesMissed": 22
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 68,
+    "gamesMissed": 14
+   }
+  ],
+  "walker-kessler": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 64,
+    "gamesMissed": 18
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 58,
+    "gamesMissed": 24
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 5,
+    "gamesMissed": 77
+   }
+  ],
+  "jalen-johnson": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 56,
+    "gamesMissed": 26
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 36,
+    "gamesMissed": 46
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 72,
+    "gamesMissed": 10
+   }
+  ],
+  "rj-barrett": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 58,
+    "gamesMissed": 24
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 58,
+    "gamesMissed": 24
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 57,
+    "gamesMissed": 25
+   }
+  ],
+  "jarrett-allen": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 77,
+    "gamesMissed": 5
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 82,
+    "gamesMissed": 0
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 56,
+    "gamesMissed": 26
+   }
+  ],
+  "draymond-green": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 55,
+    "gamesMissed": 27
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 68,
+    "gamesMissed": 14
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 68,
+    "gamesMissed": 14
+   }
+  ],
+  "devin-vassell": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 68,
+    "gamesMissed": 14
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 64,
+    "gamesMissed": 18
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 67,
+    "gamesMissed": 15
+   }
+  ],
+  "trey-murphy-iii": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 57,
+    "gamesMissed": 25
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 53,
+    "gamesMissed": 29
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 66,
+    "gamesMissed": 16
+   }
+  ],
+  "coby-white": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 79,
+    "gamesMissed": 3
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 74,
+    "gamesMissed": 8
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 50,
+    "gamesMissed": 32
+   }
+  ],
+  "myles-turner": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 77,
+    "gamesMissed": 5
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 72,
+    "gamesMissed": 10
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 71,
+    "gamesMissed": 11
+   }
+  ],
+  "jaden-mcdaniels": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 72,
+    "gamesMissed": 10
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 82,
+    "gamesMissed": 0
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 73,
+    "gamesMissed": 9
+   }
+  ],
+  "dyson-daniels": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 61,
+    "gamesMissed": 21
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 76,
+    "gamesMissed": 6
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 76,
+    "gamesMissed": 6
+   }
+  ],
+  "josh-giddey": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 80,
+    "gamesMissed": 2
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 70,
+    "gamesMissed": 12
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 54,
+    "gamesMissed": 28
+   }
+  ],
+  "fred-vanvleet": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 73,
+    "gamesMissed": 9
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 60,
+    "gamesMissed": 22
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 0,
+    "gamesMissed": 82,
+    "note": "no appearances in Basketball-Reference season table"
+   }
+  ],
+  "deandre-hunter": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 57,
+    "gamesMissed": 25
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 64,
+    "gamesMissed": 18
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 45,
+    "gamesMissed": 37
+   }
+  ],
+  "keegan-murray": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 77,
+    "gamesMissed": 5
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 76,
+    "gamesMissed": 6
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 23,
+    "gamesMissed": 59
+   }
+  ],
+  "jabari-smith-jr": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 76,
+    "gamesMissed": 6
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 57,
+    "gamesMissed": 25
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 77,
+    "gamesMissed": 5
+   }
+  ],
+  "nicolas-claxton": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 71,
+    "gamesMissed": 11
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 70,
+    "gamesMissed": 12
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 69,
+    "gamesMissed": 13
+   }
+  ],
+  "naz-reid": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 81,
+    "gamesMissed": 1
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 80,
+    "gamesMissed": 2
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 77,
+    "gamesMissed": 5
+   }
+  ],
+  "isaiah-hartenstein": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 75,
+    "gamesMissed": 7
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 57,
+    "gamesMissed": 25
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 47,
+    "gamesMissed": 35
+   }
+  ],
+  "cameron-johnson": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 58,
+    "gamesMissed": 24
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 57,
+    "gamesMissed": 25
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 54,
+    "gamesMissed": 28
+   }
+  ],
+  "miles-bridges": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 69,
+    "gamesMissed": 13
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 64,
+    "gamesMissed": 18
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 77,
+    "gamesMissed": 5
+   }
+  ],
+  "christian-braun": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 82,
+    "gamesMissed": 0
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 79,
+    "gamesMissed": 3
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 44,
+    "gamesMissed": 38
+   }
+  ],
+  "norman-powell": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 76,
+    "gamesMissed": 6
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 60,
+    "gamesMissed": 22
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 58,
+    "gamesMissed": 24
+   }
+  ],
+  "cj-mccollum": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 66,
+    "gamesMissed": 16
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 56,
+    "gamesMissed": 26
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 76,
+    "gamesMissed": 6
+   }
+  ],
+  "dillon-brooks": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 72,
+    "gamesMissed": 10
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 75,
+    "gamesMissed": 7
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 56,
+    "gamesMissed": 26
+   }
+  ],
+  "josh-hart": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 81,
+    "gamesMissed": 1
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 77,
+    "gamesMissed": 5
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 66,
+    "gamesMissed": 16
+   }
+  ],
+  "kyle-kuzma": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 70,
+    "gamesMissed": 12
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 65,
+    "gamesMissed": 17
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 69,
+    "gamesMissed": 13
+   }
+  ],
+  "peyton-watson": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 80,
+    "gamesMissed": 2
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 68,
+    "gamesMissed": 14
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 54,
+    "gamesMissed": 28
+   }
+  ],
+  "ivica-zubac": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 68,
+    "gamesMissed": 14
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 80,
+    "gamesMissed": 2
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 48,
+    "gamesMissed": 34
+   }
+  ],
+  "malik-monk": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 72,
+    "gamesMissed": 10
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 65,
+    "gamesMissed": 17
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 62,
+    "gamesMissed": 20
+   }
+  ],
+  "shaedon-sharpe": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 32,
+    "gamesMissed": 50
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 72,
+    "gamesMissed": 10
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 50,
+    "gamesMissed": 32
+   }
+  ],
+  "kristaps-porzingis": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 57,
+    "gamesMissed": 25
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 42,
+    "gamesMissed": 40
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 32,
+    "gamesMissed": 50
+   }
+  ],
+  "pj-washington": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 73,
+    "gamesMissed": 9
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 57,
+    "gamesMissed": 25
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 56,
+    "gamesMissed": 26
+   }
+  ],
+  "andrew-nembhard": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 68,
+    "gamesMissed": 14
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 65,
+    "gamesMissed": 17
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 57,
+    "gamesMissed": 25
+   }
+  ],
+  "alex-caruso": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 71,
+    "gamesMissed": 11
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 54,
+    "gamesMissed": 28
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 56,
+    "gamesMissed": 26
+   }
+  ],
+  "jakob-poeltl": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 50,
+    "gamesMissed": 32
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 57,
+    "gamesMissed": 25
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 46,
+    "gamesMissed": 36
+   }
+  ],
+  "ayo-dosunmu": [
+   {
+    "season": "2023-24",
+    "gamesPlayed": 76,
+    "gamesMissed": 6
+   },
+   {
+    "season": "2024-25",
+    "gamesPlayed": 46,
+    "gamesMissed": 36
+   },
+   {
+    "season": "2025-26",
+    "gamesPlayed": 69,
+    "gamesMissed": 13
+   }
+  ]
+ },
+ "historySource": "Basketball-Reference season tables (2023-24 per game, 2024-25 totals, 2025-26 per game), transcribed Dec 24, 2026; gamesMissed = 82 - gamesPlayed, any reason"
+}

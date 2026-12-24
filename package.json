@@ -1,5 +1,5 @@
 {
-  "description": "Headless NBA CBA trade-validation, trade-completion, surplus-value and most-likely-trades generation library with an MCP server for AI agents: structured violations, dollar shortfalls, draft picks with Stepien enforcement, ranked legal completions, caller-valued multi-year fairness evaluation, heuristic trade generation from cap-sheet and contract-length signals.",
+  "description": "Headless NBA CBA trade-validation, trade-completion, surplus-value and most-likely-trades generation library with an MCP server for AI agents: structured violations, dollar shortfalls, draft picks with Stepien enforcement, ranked legal completions, caller-valued multi-year fairness evaluation with an availability discount, heuristic trade generation from cap-sheet, contract-length and reported-health signals.",
   "devDependencies": {
     "@types/node": "^24.0.0",
     "typescript": "^5.7.0"
@@ -38,7 +38,7 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "author": "Herman Starikov",
   "keywords": [
     "nba",
@@ -63,7 +63,10 @@
     "likely-trades",
     "contract-years",
     "expiring-contracts",
-    "extensions"
+    "extensions",
+    "injury",
+    "health",
+    "availability"
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3"

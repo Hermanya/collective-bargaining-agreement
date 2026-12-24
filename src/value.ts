@@ -27,6 +27,16 @@ import { fmt, incomingSalaryOf, validateTrade } from "./validate.ts";
  *   contract years are modelled). The snapshot carries no age or
  *   performance data, so the default cannot do better. Real ranking
  *   needs caller values.
+ * - Availability discount (0.10.0): when Player.health is modelled, a
+ *   caller gross value is discounted by an expected-games-missed
+ *   fraction — current reported status (questionable / out scaled by
+ *   days to the reported return / season-ending) combined with excess
+ *   games missed over the last three completed seasons above a
+ *   baseline absence rate. Caller-tunable or disableable via
+ *   options.availabilityDiscount; if your gross values already price
+ *   health, disable it. The labelled salary-as-value default is not
+ *   discounted unless applyToDefaultValuation is set (the market salary
+ *   already embeds availability expectations).
  * - Multi-year surplus (0.9.0): when Player.contract is modelled, surplus
  *   sums over the remaining contract years — each future season's gross
  *   value (caller value decayed per year; default gross = that season's
@@ -79,6 +89,32 @@ export interface PlayerValuationInput {
   note?: string;
 }
 
+/** Caller tuning for the availability discount. Fractions are shares of
+ *  gross value expected to be lost to absence. */
+export interface AvailabilityDiscountOptions {
+  /** Expected missed fraction while listed questionable/day-to-day.
+   *  Default AVAILABILITY_DISCOUNT_CONSTANTS.questionableFraction. */
+  questionableFraction?: number;
+  /** Expected missed fraction while out with no dated return (a dated
+   *  return scales by days remaining instead). Default
+   *  AVAILABILITY_DISCOUNT_CONSTANTS.outFraction. */
+  outFraction?: number;
+  /** Expected missed fraction when out for the season. Default
+   *  AVAILABILITY_DISCOUNT_CONSTANTS.seasonEndingFraction. */
+  seasonEndingFraction?: number;
+  /** Weight on excess historical absence (games-missed rate over the
+   *  last three completed seasons above the baseline rate). Default
+   *  AVAILABILITY_DISCOUNT_CONSTANTS.historyWeight. */
+  historyWeight?: number;
+  /** Cap on the combined discount fraction. Default
+   *  AVAILABILITY_DISCOUNT_CONSTANTS.maxFraction. */
+  maxFraction?: number;
+  /** Also discount the labelled salary-as-value default. Default false:
+   *  market salary already embeds availability expectations, so
+   *  discounting it would double-count. */
+  applyToDefaultValuation?: boolean;
+}
+
 export interface ValuationOptions {
   /** Caller player values by player id. Primary input; see module doc. */
   values?: Record<string, PlayerValuationInput>;
@@ -87,6 +123,15 @@ export interface ValuationOptions {
   /** Expected draft slot (1-60) by conveying/original team id, for pick
    *  valuation. Omit and a payroll-percentile proxy is used (labelled). */
   expectedSlots?: Record<string, number>;
+  /** Availability discount from Player.health (0.10.0). Default on for
+   *  caller values with AVAILABILITY_DISCOUNT_CONSTANTS; pass false to
+   *  disable (e.g. your gross values already price health), or an
+   *  object to tune the fractions. */
+  availabilityDiscount?: boolean | AvailabilityDiscountOptions;
+  /** ISO date the valuation is as of, for scaling an "out" discount by
+   *  days to the reported return. evaluateTrade supplies the state
+   *  date; standalone valuePlayer falls back to health.asOf. */
+  valuationDate?: string;
 }
 
 export const VALUE_MODEL_CONSTANTS = {
@@ -137,6 +182,134 @@ export const VALUE_MODEL_CONSTANTS = {
    *  the underlying pick's curve value. */
   swapPickFactors: { more: 0.45, less: 0.25, unknown: 0.35 },
 } as const;
+
+/** Availability-discount defaults (0.10.0), exported so agents can
+ *  explain or re-tune. The discount is an expected-games-missed
+ *  fraction of gross value: statusFraction from the current reported
+ *  designation, historyFraction from excess absence, combined as
+ *  1 - (1-status)(1-history) and capped at maxFraction. An "out" with a
+ *  dated reported return scales as daysToReturn / seasonDaysRemaining-
+ *  scale (a return in 2 days is a small current-season loss; a return
+ *  after the deadline is a large one), clamped to
+ *  [outDatedMinFraction, outDatedMaxFraction]. History counts games
+ *  not played for any reason (the source records appearances), so only
+ *  absence above baselineMissedRate (about 12 games/season of ordinary
+ *  rest/rotation absence) is charged, at historyWeight. */
+export const AVAILABILITY_DISCOUNT_CONSTANTS = {
+  questionableFraction: 0.05,
+  outFraction: 0.35,
+  seasonEndingFraction: 0.75,
+  outDatedMinFraction: 0.03,
+  outDatedMaxFraction: 0.55,
+  /** Days from valuation to reported return, divided by this, is the
+   *  dated-out missed fraction (roughly the remaining-season scale). */
+  outDatedSeasonDays: 170,
+  baselineMissedRate: 0.146,
+  historyWeight: 0.5,
+  historyMaxFraction: 0.25,
+  maxFraction: 0.85,
+} as const;
+
+export interface AvailabilityDiscount {
+  /** Combined expected missed fraction of gross value, 0..maxFraction. */
+  fraction: number;
+  statusFraction: number;
+  historyFraction: number;
+  detail: string;
+}
+
+/** Expected-games-missed discount for one player from Player.health.
+ *  Zero when health is unmodelled or the discount is disabled. Exported
+ *  for inspection/reuse; valuePlayer applies it to caller gross values. */
+export function availabilityDiscount(
+  player: Player,
+  options: ValuationOptions = {},
+): AvailabilityDiscount {
+  const zero: AvailabilityDiscount = {
+    fraction: 0,
+    statusFraction: 0,
+    historyFraction: 0,
+    detail: "no health modelled; availability unknown, no discount",
+  };
+  const health = player.health;
+  if (!health || options.availabilityDiscount === false) {
+    return options.availabilityDiscount === false
+      ? { ...zero, detail: "availability discount disabled by caller" }
+      : zero;
+  }
+  const tune: AvailabilityDiscountOptions =
+    typeof options.availabilityDiscount === "object" ? options.availabilityDiscount : {};
+  const c = AVAILABILITY_DISCOUNT_CONSTANTS;
+  const parts: string[] = [];
+  let statusFraction = 0;
+  if (health.status === "questionable") {
+    statusFraction = tune.questionableFraction ?? c.questionableFraction;
+    parts.push(`questionable${health.injury ? ` (${health.injury})` : ""} x${statusFraction}`);
+  } else if (health.status === "season-ending") {
+    statusFraction = tune.seasonEndingFraction ?? c.seasonEndingFraction;
+    parts.push(`out for season${health.injury ? ` (${health.injury})` : ""} x${statusFraction}`);
+  } else if (health.status === "out") {
+    const returnDate =
+      health.expectedReturn && /^\d{4}-\d{2}-\d{2}$/.test(health.expectedReturn)
+        ? health.expectedReturn
+        : undefined;
+    const asOf = options.valuationDate ?? health.asOf;
+    if (returnDate && asOf) {
+      const days = Math.max(
+        0,
+        Math.round((Date.parse(returnDate) - Date.parse(asOf)) / 86_400_000),
+      );
+      statusFraction = Math.min(
+        c.outDatedMaxFraction,
+        Math.max(c.outDatedMinFraction, days / c.outDatedSeasonDays),
+      );
+      parts.push(
+        `out${health.injury ? ` (${health.injury})` : ""}, reported return ${returnDate} (${days}d from ${asOf}) x${statusFraction.toFixed(3)}`,
+      );
+    } else {
+      statusFraction = tune.outFraction ?? c.outFraction;
+      parts.push(
+        `out${health.injury ? ` (${health.injury})` : ""}` +
+          (health.expectedReturn ? `, expected return: ${health.expectedReturn}` : ", no dated return reported") +
+          ` x${statusFraction}`,
+      );
+    }
+  } else if (health.status === "healthy") {
+    parts.push("reported healthy/available, no status discount");
+  }
+  let historyFraction = 0;
+  const missed =
+    health.gamesMissedLast3Seasons ??
+    (health.history?.length
+      ? health.history.reduce((sum, h) => sum + h.gamesMissed, 0)
+      : undefined);
+  if (missed !== undefined && health.history?.length) {
+    const seasons = health.history.length;
+    const rate = missed / (82 * seasons);
+    historyFraction = Math.min(
+      c.historyMaxFraction,
+      Math.max(0, rate - c.baselineMissedRate) * (tune.historyWeight ?? c.historyWeight),
+    );
+    if (historyFraction > 0) {
+      parts.push(
+        `missed ${missed} games over last ${seasons} completed season(s) (${Math.round(rate * 100)}% vs ${Math.round(c.baselineMissedRate * 100)}% baseline) x${historyFraction.toFixed(3)}`,
+      );
+    }
+  }
+  const fraction = Math.min(
+    tune.maxFraction ?? c.maxFraction,
+    1 - (1 - statusFraction) * (1 - historyFraction),
+  );
+  return {
+    fraction: Math.round(fraction * 1000) / 1000,
+    statusFraction: Math.round(statusFraction * 1000) / 1000,
+    historyFraction: Math.round(historyFraction * 1000) / 1000,
+    detail:
+      parts.length > 0
+        ? `availability discount ${Math.round(fraction * 1000) / 10}% of gross: ${parts.join("; ")}`
+        : "health modelled, no availability discount applies",
+  };
+}
 
 /**
  * Expected surplus value (dollars) of a draft pick by slot, before
@@ -192,6 +365,10 @@ export interface PlayerValue {
   /** Summer of free agency if the contract runs its course. */
   freeAgencyYear?: number;
   source: ValuationSource;
+  /** Availability discount applied to gross value (0.10.0), when health
+   *  is modelled and the discount is enabled. discountDollars is the
+   *  current-season amount subtracted from surplus. */
+  availability?: AvailabilityDiscount & { discountDollars: number };
   /** Human-readable derivation, e.g. "caller value $60,000,000 - salary ...". */
   detail: string;
 }
@@ -229,8 +406,25 @@ export function valuePlayer(
   }
   if (input?.note) detail += ` (${input.note})`;
 
-  let surplus = grossValue - salary;
+  const availability = availabilityDiscount(player, options);
+  const applyAvailability =
+    availability.fraction > 0 &&
+    (source !== "default-salary" ||
+      (typeof options.availabilityDiscount === "object" &&
+        options.availabilityDiscount.applyToDefaultValuation === true));
+  const availabilityDollars = applyAvailability
+    ? Math.round(grossValue * availability.fraction)
+    : 0;
+
+  let surplus = grossValue - availabilityDollars - salary;
   const adjustments: string[] = [];
+  if (applyAvailability) {
+    adjustments.push(`${availability.detail} = -${fmt(availabilityDollars)}`);
+  } else if (availability.fraction > 0 && source === "default-salary") {
+    adjustments.push(
+      `${availability.detail}; not applied to the salary-as-value default (market salary already embeds availability; set availabilityDiscount.applyToDefaultValuation to force)`,
+    );
+  }
   if (source === "default-salary" && salary !== player.salary) {
     // Kicker/poison-pill: receiver's cap figure exceeds the salary the
     // market priced, so default surplus goes negative by the difference.
@@ -300,7 +494,9 @@ export function valuePlayer(
     for (let i = 1; i < contract.yearsRemaining; i += 1) {
       const seasonSalary = contract.salariesByYear?.[i] ?? player.salary;
       const seasonGross =
-        source === "default-salary" ? seasonSalary : grossValue * decay ** i;
+        source === "default-salary"
+          ? seasonSalary
+          : grossValue * decay ** i * (1 - (applyAvailability ? availability.historyFraction : 0));
       future += (seasonGross - seasonSalary) * discount ** i;
     }
     future = Math.round(future);
@@ -379,6 +575,9 @@ export function valuePlayer(
       ? { yearsRemaining: contract.yearsRemaining, freeAgencyYear: contract.freeAgencyYear }
       : {}),
     source,
+    ...(player.health && options.availabilityDiscount !== false
+      ? { availability: { ...availability, discountDollars: availabilityDollars } }
+      : {}),
     detail,
   };
 }
@@ -619,7 +818,11 @@ export function evaluateTrade(
         notes.push(`Player "${playerId}" not valued (unknown id or destination; see validation).`);
         continue;
       }
-      const v = valuePlayer(found.player, options, toTeamId);
+      const v = valuePlayer(
+        found.player,
+        { ...options, valuationDate: options.valuationDate ?? state.date },
+        toTeamId,
+      );
       (v.source === "default-salary" ? defaultValued : callerValued).add(playerId);
       items.push({
         kind: "player",
@@ -801,6 +1004,12 @@ export function evaluateTrade(
         [...defaultValued].sort().join(", ") +
         ". Default is salary-as-value (surplus ~0 before contract structure); " +
         "supply options.values for real ranking — this package bundles no performance data.",
+    );
+  }
+  if (items.some((i) => i.kind === "player" && /availability discount/.test(i.detail))) {
+    notes.push(
+      "Availability discount applied to caller gross values from reported health (status + excess games missed; see AVAILABILITY_DISCOUNT_CONSTANTS). " +
+        "If your values already price health, pass availabilityDiscount: false. The salary-as-value default is not discounted unless applyToDefaultValuation is set.",
     );
   }
   notes.push(

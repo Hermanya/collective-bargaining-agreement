@@ -72,8 +72,12 @@ test("snapshot contract coverage: 433 of 436, gaps named, Poeltl terms", () => {
 
 test("multi-year surplus: caller value sums over contract years, default stays ~0", () => {
   const barnes = player("TOR", "scottie-barnes"); // 4 years, $41.75M -> $51.03M
+  // availabilityDiscount off: this test isolates contract years. Barnes
+  // is reported out (0.10.0 health layer), so the default discount would
+  // cut current-season surplus — asserted in tests/health.test.ts.
   const valued = valuePlayer(barnes, {
     values: { "scottie-barnes": { valueDollars: 60_000_000 } },
+    availabilityDiscount: false,
   });
   assert.equal(valued.yearsRemaining, 4);
   assert.equal(valued.freeAgencyYear, 2030);
@@ -89,6 +93,7 @@ test("multi-year surplus: caller value sums over contract years, default stays ~
   // Expiring player: no future seasons to add.
   const barrett = valuePlayer(player("TOR", "rj-barrett"), {
     values: { "rj-barrett": { valueDollars: 27_000_000 } },
+    availabilityDiscount: false,
   });
   assert.equal(barrett.surplus, barrett.currentSeasonSurplus);
   assert.match(barrett.detail, /expiring contract \(FA 2027\)/);
@@ -197,8 +202,15 @@ test("generation: Poeltl extension discount drops him down Toronto's feed", () =
     (t) => t.headline.playerId === "jakob-poeltl" && t.partnerTeamId === "BOS",
   );
   // Before contract years (0.8.0) Poeltl -> BOS for Mitchell Robinson was
-  // #5 at 85.2. With the extension discount it falls out of the top five.
-  assert.ok(poeltlBos >= 5, `Poeltl->BOS at #${poeltlBos + 1}, expected below top 5`);
+  // #5 at 85.2. Extension discount (0.9.0) dropped it to #6 at 79.8;
+  // reported-out health suppression (0.10.0, movability 0.63 -> 0.441)
+  // pushes the BOS sell out of the top 10 entirely, and Poeltl -> MEM
+  // falls from #5 (80.2) to #8 (76.5).
+  assert.equal(poeltlBos, -1, `Poeltl->BOS at #${poeltlBos + 1}, expected out of top 10`);
+  const poeltlMem = feed.trades.findIndex(
+    (t) => t.headline.playerId === "jakob-poeltl" && t.partnerTeamId === "MEM",
+  );
+  assert.equal(poeltlMem, 7, `Poeltl->MEM at #${poeltlMem + 1}, expected #8`);
   const poeltl = feed.trades.find((t) => t.headline.playerId === "jakob-poeltl")!;
   assert.deepEqual(poeltl.headline.contract, {
     yearsRemaining: 4,

@@ -15,6 +15,7 @@ import {
 import { torontoWashingtonFixture } from "./fixture.ts";
 import {
   GENERATION_WEIGHTS,
+  MOVABILITY_HEALTH_FACTORS,
   generateTrades,
   type GenerateTradesOptions,
 } from "./generate.ts";
@@ -22,6 +23,7 @@ import { REPLAY_SUMMARY, REPLAY_VALIDATION } from "./replay.ts";
 import type { LeagueState, SeasonConstants, Trade } from "./types.ts";
 import { fmt, maxIncomingSalary, validateTrade } from "./validate.ts";
 import {
+  AVAILABILITY_DISCOUNT_CONSTANTS,
   PICK_VALUE_CURVE,
   VALUE_MODEL_CONSTANTS,
   evaluateTrade,
@@ -30,7 +32,7 @@ import {
 
 export const SERVER_INFO = {
   name: "collective-bargaining-agreement",
-  version: "0.9.0",
+  version: "0.10.0",
 } as const;
 
 export type ToolResult = {
@@ -81,6 +83,33 @@ const playerSchema = {
     isMinimum: { type: "boolean", description: "Minimum-salary contract, exempt from salary matching." },
     contractType: { type: "string", enum: ["standard", "two-way"], description: "Two-way contracts count $0 for matching/payroll, create no trade exception, and occupy a two-way slot (max 3), not a standard roster spot." },
     restrictedDestinations: { type: "array", items: { type: "string" }, description: "Team ids this player cannot be traded to (e.g. matched offer sheet: not to the tendering team for one year)." },
+    health: {
+      type: "object",
+      description: "Reported health facts (0.10.0): drives the availability discount in evaluate_trade and movability suppression in generate_trades. Snapshot populates current status for 97 of 436 players (ESPN/CBS injury lists, Dec 24, 2026) and 3-season games-missed history for the top 100 salaries (Basketball-Reference). Omit when unknown — absence means unknown, never asserted healthy; 'healthy' only where a source affirmatively lists the player available/cleared.",
+      properties: {
+        status: { type: "string", enum: ["healthy", "questionable", "out", "season-ending"], description: "Current reported status. Optional: history-only players carry no asserted status. Day-to-day listings map to questionable." },
+        injury: { type: "string", description: "Listed injury in reported language, e.g. 'right oblique strain'. No prognosis beyond what reporting states." },
+        since: { type: "string", description: "ISO date the absence/injury was first reported, when known." },
+        expectedReturn: { type: "string", description: "ISO estimated/earliest return date when reporting gives one, else the reported phrase (e.g. 'after the All-Star break (next update)'). An estimate, not a promise." },
+        history: {
+          type: "array",
+          description: "Games not played per completed season. gamesMissed counts absences for any reason (injury, rest, coach's decision, suspension) — the source records appearances, not reasons.",
+          items: {
+            type: "object",
+            properties: {
+              season: { type: "string", examples: ["2025-26"] },
+              gamesMissed: { type: "integer" },
+              gamesPlayed: { type: "integer" },
+              note: { type: "string" },
+            },
+            required: ["season", "gamesMissed"],
+          },
+        },
+        gamesMissedLast3Seasons: { type: "integer", description: "Sum of history gamesMissed over the last three completed seasons, when history is modelled." },
+        asOf: { type: "string", description: "ISO date the status was reported." },
+        source: { type: "string", description: "Attribution for the status/history." },
+      },
+    },
     contract: {
       type: "object",
       description: "Contract-length facts: drives multi-year surplus in evaluate_trade and expiring/extension signals in generate_trades. The built-in snapshot populates it for 433 of 436 players (Basketball-Reference salaries by season, Massiveball option markers, Hoops Rumors extension trackers; see league_snapshot metadata). Omit when unknown — absence means unknown, never asserted false.",
@@ -339,6 +368,24 @@ const valuationSchema = {
     },
     examples: [{ "scottie-barnes": { valueDollars: 60000000 }, "anthony-davis": { valueDollars: 55000000 } }],
   },
+  availabilityDiscount: {
+    description:
+      "Availability discount on caller gross values from Player.health (0.10.0). Default on: questionable 5%, out scaled by reported return horizon (undated 35%, season-ending 75%), plus a history term for games-missed rate above a ~12/season baseline; combined cap 85%. Pass false when your gross values already price health (avoid double-counting), or an object to tune fractions. The labelled salary-as-value default is NOT discounted unless applyToDefaultValuation is true (market salary already embeds availability).",
+    anyOf: [
+      { type: "boolean" },
+      {
+        type: "object",
+        properties: {
+          questionableFraction: { type: "number" },
+          outFraction: { type: "number", description: "Undated out; dated returns scale by horizon instead." },
+          seasonEndingFraction: { type: "number" },
+          historyWeight: { type: "number" },
+          maxFraction: { type: "number" },
+          applyToDefaultValuation: { type: "boolean" },
+        },
+      },
+    ],
+  },
   dollarsPerWin: { ...money, description: "Dollars per win above replacement. Default $4,000,000 (labelled heuristic)." },
   expectedSlots: {
     type: "object",
@@ -440,7 +487,7 @@ export const TOOLS = [
   {
     name: "evaluate_trade",
     description:
-      "Grade a rumoured NBA trade: validate_trade legality plus surplus-value accounting per team. Supply options.values (playerId -> { valueDollars } gross value before salary, or { wins } wins above replacement) — caller values are primary because this package bundles no performance data; players without a value fall back to the labelled salary-as-value default (surplus ~0, contract structure only) and the result flags it. Picks are valued on a published expected-surplus curve by expected slot (options.expectedSlots by conveying team, else a labelled payroll proxy), cash at face, draft rights decayed, created trade exceptions at 0.2 x face. Returns per-team surplus in/out/net with line items, imbalanceDollars (surplus transferred loser to winner; 0 is fair), and a fairness label (even/lean/lopsided/theft). Works on illegal trades too — 'illegal and lopsided' is a grade. Default state is the built-in 2026-27 snapshot.",
+      "Grade a rumoured NBA trade: validate_trade legality plus surplus-value accounting per team. Supply options.values (playerId -> { valueDollars } gross value before salary, or { wins } wins above replacement) — caller values are primary because this package bundles no performance data; players without a value fall back to the labelled salary-as-value default (surplus ~0, contract structure only) and the result flags it. Picks are valued on a published expected-surplus curve by expected slot (options.expectedSlots by conveying team, else a labelled payroll proxy), cash at face, draft rights decayed, created trade exceptions at 0.2 x face. Caller gross values get an availability discount from Player.health by default (options.availabilityDiscount: false disables, object tunes; the salary-as-value default is not discounted). Returns per-team surplus in/out/net with line items, imbalanceDollars (surplus transferred loser to winner; 0 is fair), and a fairness label (even/lean/lopsided/theft). Works on illegal trades too — 'illegal and lopsided' is a grade. Default state is the built-in 2026-27 snapshot.",
     inputSchema: {
       type: "object",
       properties: {
@@ -490,7 +537,7 @@ export const TOOLS = [
   {
     name: "generate_trades",
     description:
-      "Most-likely-trades generation: unprompted, ranked, engine-legal trade packages for a focus team and/or player, on the built-in 2026-27 snapshot unless you pass your own state. Pass options.focusTeamId ('TOR') for the team feed — acquire a seller-fit partner's movable high-salary player, or sell a movable mid-size contract to a buyer-fit partner — and/or options.focusPlayerId ('anthony-davis') for packages moving that player (with a different focusTeamId, acquiring him there). Transparent heuristics from cap-sheet signals only (apron pressure, salary-band and contract-length movability, restriction-expiry wave, roster salary shape, pick and trade-exception inventory, unmodelled payroll gap) — not ML, not reporting, not a probability; output metadata carries the disclaimer, signals used, and missing signals (no age, position, performance, or standings in the snapshot; contract years are modelled for 433 of 436 players — expiring deals move more, signed extensions discount movability, extension-eligible uncertainty is flagged). Every package is completed through the same search as complete_trade, validates legal, and carries its value-fairness evaluation; plausibility score 0-100 = 0.35 fairness + 0.30 pressure fit + 0.20 headline movability + 0.15 simplicity, breakdown shown, with plain-language rationale lines generated from signal facts. Each team's top two salaries are protected from filler suggestions (focus player excepted) unless options.protectStars is false. Supply options.values for real fairness ranking; otherwise the labelled salary-as-value default applies. At most two packages per headline player and per partner team. Node-budgeted (options.maxSearchNodes, default 25000); diagnostics report seeds tried and whether the budget cut exploration.",
+      "Most-likely-trades generation: unprompted, ranked, engine-legal trade packages for a focus team and/or player, on the built-in 2026-27 snapshot unless you pass your own state. Pass options.focusTeamId ('TOR') for the team feed — acquire a seller-fit partner's movable high-salary player, or sell a movable mid-size contract to a buyer-fit partner — and/or options.focusPlayerId ('anthony-davis') for packages moving that player (with a different focusTeamId, acquiring him there). Transparent heuristics from cap-sheet signals only (apron pressure, salary-band and contract-length movability, restriction-expiry wave, roster salary shape, pick and trade-exception inventory, unmodelled payroll gap) — not ML, not reporting, not a probability; output metadata carries the disclaimer, signals used, and missing signals (no age, position, performance, or standings in the snapshot; contract years are modelled for 433 of 436 players — expiring deals move more, signed extensions discount movability, extension-eligible uncertainty is flagged; reported health status for 97 players as of Dec 24, 2026 suppresses movability — questionable x0.85, out scaled by return horizon down to x0.05, season-ending x0.02, focus player exempt — and long-term-out players are never suggested as filler). Every package is completed through the same search as complete_trade, validates legal, and carries its value-fairness evaluation; plausibility score 0-100 = 0.35 fairness + 0.30 pressure fit + 0.20 headline movability + 0.15 simplicity, breakdown shown, with plain-language rationale lines generated from signal facts. Each team's top two salaries are protected from filler suggestions (focus player excepted) unless options.protectStars is false. Supply options.values for real fairness ranking; otherwise the labelled salary-as-value default applies. At most two packages per headline player and per partner team. Node-budgeted (options.maxSearchNodes, default 25000); diagnostics report seeds tried and whether the budget cut exploration.",
     inputSchema: {
       type: "object",
       properties: {
@@ -573,10 +620,12 @@ function explainRules() {
       "All money is whole dollars. Multi-team trades need playerDestinations; two-team trades infer destinations.",
       "Pick holdings in the snapshot are RealGM future-drafts data (held + conditional counts per team/year/round, 2027-2033) with source descriptions; complex conditional-conveyance chains (rollovers, least/most-favourable webs) are described, not executed — see league_snapshot metadata for the accuracy tier.",
       "Snapshot draft rights are the Basketball-Reference active stash list (49 rights, 20 teams); historical/retired rights are omitted by that source. Two-way players are itemised by name from the Dec 6 cap sheets.",
+      "Snapshot health (0.10.0): current reported status for 97 of 436 players as of Dec 24, 2026 (ESPN/CBS injury lists via FantasyEdge, cross-checked; day-to-day = questionable, out-for-season = season-ending; return dates are reported estimates/earliest dates) plus 3-season games-missed history for the top 100 salaries (Basketball-Reference games played; missed = 82 - played, any reason). No health entry = unknown, never asserted healthy. See league_snapshot metadata coverage.health.",
       "Prototype, not legal or cap advice. Deferred: executable pick-conveyance chains, buyout/setoff dead-money changes, non-guaranteed salary counting, moratorium mechanics.",
     ],
     valueModel: {
       constants: VALUE_MODEL_CONSTANTS,
+      availabilityDiscountConstants: AVAILABILITY_DISCOUNT_CONSTANTS,
       pickValueCurve: PICK_VALUE_CURVE,
       summary: [
         "Surplus = gross value - salary obligation. Caller values are primary: options.values { playerId: { valueDollars } } gross before salary, or { wins } converted at dollarsPerWin (default $4,000,000, labelled heuristic).",
@@ -585,6 +634,7 @@ function explainRules() {
         "Pick value: two-exponential expected-surplus curve by expected slot (38M*exp(-0.16*(slot-1)) + 14M*exp(-0.045*(slot-1)); #1 ~$52M, #14 ~$12.5M, #30 ~$4.2M), shape after Pelton's ESPN draft value chart and WARP expectation curves, dollar scale a labelled 2026-27 heuristic. Discounted 0.92 per draft beyond the next; top-N protection, conditional (x0.5) and swap (x0.25-0.45) adjustments applied. Slot from options.expectedSlots or a payroll-percentile proxy (weak, labelled).",
         "Cash at face; draft rights 0.25 x curve at original slot decaying 0.85/year; created trade exceptions 0.2 x face.",
         "Imbalance = half the sum of |net surplus| per team. Fairness bands: even <=$2M, lean <=$8M, lopsided <=$20M, theft above. evaluate_trade grades any trade; complete_trade ranking modes: legal (minimalism only), balanced (default, +2 pts per $1M imbalance), value (+10 pts per $1M).",
+        "Availability discount (0.10.0): caller gross values are discounted by expected missed-time fraction from Player.health — questionable 5%; out with a reported return date scales with days-to-return over a 170-day season (clamped 3%-55%), undated out 35%, season-ending 75%; plus a history term (games-missed rate over the last 3 seasons above a ~12/season baseline, half weight, max 25%); status and history combine multiplicatively, cap 85%. Future contract seasons take the history term only. Tune or disable via options.availabilityDiscount (false when your values already price health). The salary-as-value default is not discounted unless applyToDefaultValuation: true — market salary already embeds availability, and discounting it would double-count.",
         "Limits: no team-direction/window weighting (a contender and a rebuilder value the same win differently — encode that in your values), facilitator compensation is captured as imbalance but the search does not generate it.",
       ],
     },
@@ -592,13 +642,15 @@ function explainRules() {
       "complete_trade autocompletes a partial trade by adding player movements from involved teams (plus options.allowFacilitatorTeams), guided by violation shortfalls, ranked by minimalism (100/added player, 1 per $1M salary moved, 25/facilitator team, 5/warning, 2/roster-pressure spot) plus weighted surplus imbalance (ranking balanced default 2 pts per $1M, value 10, legal 0; lower is better). It never suggests protected, recently-signed, no-trade-without-consent, or aggregation-locked-into-a-package players, and generates no cash/TPEs. With options.allowPicks, a bounded final stage also suggests pick additions: a held first into a Stepien-stranded year rescues an otherwise-legal partial, and single-pick variants of legal completions rank as alternatives. Draft-right throw-ins (allowDraftRights) cost 3 pts each; created trade exceptions earn a capped credit (0.2 pts per $1M created, max 15). Pick points: next-draft first 60, -5 per year out (floor 25); second 15, -1.5/year (floor 5); conditional rights half; top-10-or-lighter protection 30% less. Bounded by maxAdditionalPlayers (default 5), maxAdditionalPicks (default 1) and maxSearchNodes (default 20000 validations); diagnostics say whether the bounded space was exhausted.",
     generation: {
       weights: GENERATION_WEIGHTS,
+      movabilityHealthFactors: MOVABILITY_HEALTH_FACTORS,
       summary: [
         "generate_trades proposes unprompted packages for a focus team and/or player. Transparent cap-sheet heuristics, not ML, not reporting, not a probability.",
         "Team signals: apron pressure ((payroll-cap)/(secondApron-cap) clamped, tight-hard-cap bump), buyer score (held firsts + absorption capacity), seller score (pressure + top-two salary concentration + unmodelled payroll gap + pick poverty), facilitator score (cap room / largest trade exception + open roster spots, discounted above the first apron), restriction-expiry wave (eligibility dates within 45 days), roster salary-tier shape.",
         "Headline movability: salary band (peak $15-40M; max salaries and minimums move less), discounted for top-two-salary star status, trade kickers, poison pills, aggregation locks; zero when ineligible or no-trade. Contract length: expiring x1.15, signed extension x0.7 (future seasons) / x0.85 (started), extension-eligible x1.05; caller-asserted market preference toward the destination: preferred x1.1, avoided x0.6.",
         "Seeds: acquire a seller-fit partner's top movable high-salary players, sell the focus team's movable mid-size contracts to buyer-fit partners, or move the focus player. Each seed runs through complete_trade (two-team first, facilitator retry on failure) so every generated package is engine-legal with a fairness evaluation.",
         "Plausibility 0-100 = 0.35 fairness (1/(1+imbalance/$12M)) + 0.30 pressure fit + 0.20 movability + 0.15 simplicity. At most two packages per headline player and per partner team. Star protection: top two salaries per team are never filler (focus player excepted) unless protectStars=false.",
-        "Missing signals, by data absence: age, performance, positions, standings, and market preference / next-contract expectations unless the caller asserts them. Rationale lines state signal facts only (including contract length, extension and eligibility flags); no rumours or invented intent.",
+        "Health (0.10.0): headline movability is suppressed by reported status — questionable x0.85; out returning within 21 days x0.7, within 45 days x0.35, later/undated x0.05; season-ending x0.02. The focus player is exempt (explicit ask overrides suppression, rationale says so). Long-term-out and season-ending players are never suggested as filler and a season-ending top salary is not seeded as an acquisition headline. Team signals report health counts and salary currently out; rationale lines cite status, injury, since/expected-return and games missed last 3 seasons with the as-of date.",
+        "Missing signals, by data absence: age, performance, positions, standings, prognosis beyond the reported return estimate, current status for players absent from the Dec 24 injury lists (unknown, not healthy), and market preference / next-contract expectations unless the caller asserts them. Rationale lines state signal facts only (including contract length, extension, eligibility and health flags); no rumours or invented intent.",
       ],
     },
   };

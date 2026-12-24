@@ -28,7 +28,12 @@ import type { TradeValueEvaluation, ValuationOptions } from "./value.ts";
  * probability and says nothing about what any front office intends.
  * Caller-asserted market preferences (options.values[].marketPreference)
  * also move headline movability; the library asserts no preference
- * itself.
+ * itself. Reported health (0.10.0, Player.health) suppresses headline
+ * movability by status — season-ending and long-term out near zero,
+ * short-term out scaled by days to the reported return, questionable
+ * mildly — except the explicit focus player, whom the caller asked
+ * about directly. Long-term-out players are also protected from filler
+ * suggestions. Absence of health data is unknown, never healthy.
  *
  * Method: score every team on cap-sheet signals (apron pressure, buyer /
  * seller / facilitator archetypes, pick and trade-exception inventory,
@@ -63,6 +68,9 @@ export interface GenerateTradesOptions {
   values?: ValuationOptions["values"];
   dollarsPerWin?: number;
   expectedSlots?: Record<string, number>;
+  /** Availability-discount tuning for fairness evaluation (see value.ts).
+   *  Default on for caller values; false disables. */
+  availabilityDiscount?: ValuationOptions["availabilityDiscount"];
   /** Player ids never suggested moving (in addition to star protection). */
   protectedPlayerIds?: string[];
   /** Protect each team's top two salaries from filler/seed suggestions
@@ -128,6 +136,20 @@ export interface TeamSignals {
     /** Extension-eligible with the decision outstanding, where sourced. */
     extensionEligible: { playerId: string; playerName: string }[];
   };
+  /** Reported-health signals (0.10.0), from Player.health where modelled.
+   *  Players with no health data count only in `unmodelled` (unknown,
+   *  never asserted healthy); history-only players count in
+   *  `historyModelled` with unknown current status. */
+  healthSignals: {
+    modelled: number;
+    unmodelled: number;
+    historyModelled: number;
+    questionable: { playerId: string; playerName: string; injury?: string }[];
+    out: { playerId: string; playerName: string; injury?: string; expectedReturn?: string }[];
+    seasonEnding: { playerId: string; playerName: string; injury?: string }[];
+    /** Salary currently listed out or season-ending. */
+    salaryOut: number;
+  };
   topSalaries: { playerId: string; playerName: string; salary: number }[];
   notes: string[];
 }
@@ -168,6 +190,16 @@ export interface GeneratedTrade {
       expiring: boolean;
       extensionSigned: boolean;
       extensionEligible: boolean;
+    };
+    /** Reported health facts when modelled: status (absent = unknown),
+     *  injury and expected return in reported language, and games
+     *  missed over the last three completed seasons when history is
+     *  modelled. */
+    health?: {
+      status?: string;
+      injury?: string;
+      expectedReturn?: string;
+      gamesMissedLast3Seasons?: number;
     };
   };
   partnerTeamId: string;
@@ -227,6 +259,8 @@ const SIGNALS_USED = [
   "unmodelled payroll gap (dead money + unlikely bonuses)",
   "value fairness of the finished package (caller values, else labelled salary-as-value; multi-year surplus when contract years are modelled)",
   "caller-asserted market preference / expected next contract, when supplied in options.values (never asserted by the library)",
+  "reported health status (questionable/out/season-ending suppress headline movability; long-term-out players protected from filler; absence of health data is unknown, never healthy)",
+  "games-missed history where modelled (rationale + value availability discount; games not played for any reason, not injury alone)",
 ];
 
 const MISSING_SIGNALS = [
@@ -235,6 +269,8 @@ const MISSING_SIGNALS = [
   "standings / team direction (payroll is the only direction proxy)",
   "reported interest or rumours (generation is unprompted by design)",
   "market preference and next-contract expectations unless the caller asserts them (no reporting bundled)",
+  "medical prognosis beyond reported status / expected return (no medical claims are made; return dates are reported estimates)",
+  "current health status for players with no reported listing in the snapshot (unknown, not healthy)",
 ];
 
 const DISCLAIMER =
@@ -328,6 +364,44 @@ export function teamSignals(state: LeagueState, teamId: string): TeamSignals {
       `${team.id} has ${expiring.length} expiring contract(s) totalling ${fmt(contractSignals.expiringSalary)} (largest: ${expiring[0]!.playerName}).`,
     );
   }
+  const healthOf = (status: string) =>
+    team.players
+      .filter((p) => p.health?.status === status)
+      .sort((a, b) => b.salary - a.salary);
+  const healthSignals = {
+    modelled: team.players.filter((p) => p.health).length,
+    unmodelled: team.players.filter((p) => !p.health).length,
+    historyModelled: team.players.filter((p) => p.health?.history?.length).length,
+    questionable: healthOf("questionable").map((p) => ({
+      playerId: p.id,
+      playerName: p.name,
+      ...(p.health!.injury ? { injury: p.health!.injury } : {}),
+    })),
+    out: healthOf("out").map((p) => ({
+      playerId: p.id,
+      playerName: p.name,
+      ...(p.health!.injury ? { injury: p.health!.injury } : {}),
+      ...(p.health!.expectedReturn ? { expectedReturn: p.health!.expectedReturn } : {}),
+    })),
+    seasonEnding: healthOf("season-ending").map((p) => ({
+      playerId: p.id,
+      playerName: p.name,
+      ...(p.health!.injury ? { injury: p.health!.injury } : {}),
+    })),
+    salaryOut: [...healthOf("out"), ...healthOf("season-ending")].reduce(
+      (sum, p) => sum + p.salary,
+      0,
+    ),
+  };
+  if (healthSignals.out.length + healthSignals.seasonEnding.length > 0) {
+    notes.push(
+      `${team.id} has ${healthSignals.out.length} player(s) reported out` +
+        (healthSignals.seasonEnding.length
+          ? ` and ${healthSignals.seasonEnding.length} out for the season`
+          : "") +
+        ` (${fmt(healthSignals.salaryOut)} of salary) as of the snapshot health overlay.`,
+    );
+  }
   if (unmodelledPayrollGap > 10_000_000) {
     notes.push(
       `${team.id} carries ${fmt(unmodelledPayrollGap)} of unmodelled payroll (dead money / unlikely bonuses).`,
@@ -379,6 +453,7 @@ export function teamSignals(state: LeagueState, teamId: string): TeamSignals {
     restrictionsExpiringSoon,
     currentlyIneligibleCount,
     contractSignals,
+    healthSignals,
     topSalaries: sorted
       .slice(0, 3)
       .map((p) => ({ playerId: p.id, playerName: p.name, salary: p.salary })),
@@ -401,6 +476,41 @@ export function teamSignals(state: LeagueState, teamId: string): TeamSignals {
  * destination (when known): preferred x1.1, avoided x0.6 — a preference
  * is not a veto, so avoided destinations are discounted, never zeroed.
  */
+/** Health movability factors (0.10.0). Reported status suppresses
+ *  headline movability: questionable mildly; out scaled by days to the
+ *  reported return (a player back this week is still deadline currency,
+ *  a player out past the deadline is not a plausible headline);
+ *  season-ending near zero. The explicit focus player is exempt via
+ *  the focus floor in generateTrades — the caller asked about him. */
+export const MOVABILITY_HEALTH_FACTORS = {
+  questionable: 0.85,
+  /** Out, reported return within 21 days. */
+  outReturningSoon: 0.7,
+  /** Out, reported return within 45 days. */
+  outReturningMidTerm: 0.35,
+  /** Out, return beyond 45 days or no dated return reported. */
+  outLongTerm: 0.05,
+  seasonEnding: 0.02,
+} as const;
+
+/** Days from state date to an ISO expectedReturn, or null when the
+ *  return is a reported phrase / absent. */
+function daysToReturn(state: LeagueState, player: Player): number | null {
+  const r = player.health?.expectedReturn;
+  if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r)) return null;
+  return Math.round((Date.parse(r) - Date.parse(state.date)) / 86_400_000);
+}
+
+/** True when reported health makes a player an implausible filler
+ *  suggestion: season-ending, or out with no return inside 21 days. */
+function isLongTermOut(state: LeagueState, player: Player): boolean {
+  const status = player.health?.status;
+  if (status === "season-ending") return true;
+  if (status !== "out") return false;
+  const days = daysToReturn(state, player);
+  return days === null || days > 21;
+}
+
 export const MOVABILITY_CONTRACT_FACTORS = {
   expiring: 1.15,
   extensionSignedFuture: 0.7,
@@ -445,6 +555,20 @@ function movability(
           : MOVABILITY_CONTRACT_FACTORS.extensionSignedStarted;
     }
     if (contract.extensionEligible) band *= MOVABILITY_CONTRACT_FACTORS.extensionEligible;
+  }
+  const healthStatus = player.health?.status;
+  if (healthStatus === "questionable") {
+    band *= MOVABILITY_HEALTH_FACTORS.questionable;
+  } else if (healthStatus === "season-ending") {
+    band *= MOVABILITY_HEALTH_FACTORS.seasonEnding;
+  } else if (healthStatus === "out") {
+    const days = daysToReturn(state, player);
+    band *=
+      days !== null && days <= 21
+        ? MOVABILITY_HEALTH_FACTORS.outReturningSoon
+        : days !== null && days <= 45
+          ? MOVABILITY_HEALTH_FACTORS.outReturningMidTerm
+          : MOVABILITY_HEALTH_FACTORS.outLongTerm;
   }
   const preference = values?.[player.id]?.marketPreference;
   if (preference && destinationTeamId) {
@@ -638,7 +762,10 @@ export function generateTrades(
         !(topSalary.restrictedDestinations ?? []).includes(focusTeamId)
       ) {
         const move = movability(state, partner, topSalary, focusTeamId, options.values);
-        if (move > 0) headlines.push({ player: topSalary, move });
+        // A season-ending / long-term-out star is not seeded as an
+        // acquisition headline (movability near zero); focusPlayerId
+        // remains the way to ask about him directly.
+        if (move >= 0.1) headlines.push({ player: topSalary, move });
       }
       for (const h of headlines) {
         addSeed({
@@ -690,6 +817,9 @@ export function generateTrades(
     ...(options.values ? { values: options.values } : {}),
     ...(options.dollarsPerWin !== undefined ? { dollarsPerWin: options.dollarsPerWin } : {}),
     ...(options.expectedSlots ? { expectedSlots: options.expectedSlots } : {}),
+    ...(options.availabilityDiscount !== undefined
+      ? { availabilityDiscount: options.availabilityDiscount }
+      : {}),
   };
   let nodesVisited = 0;
   let seedsTried = 0;
@@ -766,6 +896,31 @@ export function generateTrades(
       }
       lines.push(`Contract: ${facts.join("; ")}.`);
     }
+    if (hp.health && (hp.health.status || hp.health.gamesMissedLast3Seasons !== undefined)) {
+      const h = hp.health;
+      const facts: string[] = [];
+      if (h.status) {
+        facts.push(
+          `reported ${h.status}${h.injury ? ` (${h.injury})` : ""}` +
+            (h.since ? ` since ${h.since}` : "") +
+            (h.expectedReturn ? `, expected return ${h.expectedReturn}` : "") +
+            (h.asOf ? ` (as of ${h.asOf})` : "") +
+            (seed.kind === "focus-player" && (h.status === "out" || h.status === "season-ending")
+              ? " — focus player: status suppression still applies but movability is floored at 0.3 for the explicit ask"
+              : h.status === "out" || h.status === "season-ending"
+                ? " — headline movability suppressed by status"
+                : h.status === "questionable"
+                  ? " — headline movability mildly discounted"
+                  : ""),
+        );
+      }
+      if (h.gamesMissedLast3Seasons !== undefined) {
+        facts.push(
+          `missed ${h.gamesMissedLast3Seasons} games over the last three completed seasons (games not played for any reason)`,
+        );
+      }
+      if (facts.length > 0) lines.push(`Health: ${facts.join("; ")}.`);
+    }
     const preference = options.values?.[hp.id]?.marketPreference;
     if (preference?.preferredTeamIds?.includes(seed.toTeamId)) {
       lines.push(
@@ -815,6 +970,14 @@ export function generateTrades(
       ...(protectStars
         ? [...involved].flatMap((id) => starIdsByTeam.get(id) ?? [])
         : []),
+      // Long-term-out / season-ending players are not suggested as
+      // filler salary (0.10.0); the headline/focus player is excepted
+      // by the filter below.
+      ...[...involved].flatMap((id) =>
+        (teamById.get(id)?.players ?? [])
+          .filter((p) => isLongTermOut(state, p))
+          .map((p) => p.id),
+      ),
     ].filter((id) => id !== seed.headlinePlayer.id && id !== options.focusPlayerId);
 
     const perSeedBudget = Math.min(1200, nodeBudget - nodesVisited);
@@ -842,7 +1005,12 @@ export function generateTrades(
             ...(protectStars
               ? facilitators.flatMap((id) => starIdsByTeam.get(id) ?? [])
               : []),
-          ],
+            ...facilitators.flatMap((id) =>
+              (teamById.get(id)?.players ?? [])
+                .filter((p) => isLongTermOut(state, p))
+                .map((p) => p.id),
+            ),
+          ].filter((id) => id !== seed.headlinePlayer.id && id !== options.focusPlayerId),
           maxSearchNodes: Math.min(1200, nodeBudget - nodesVisited),
           ...valuationOptions,
         });
@@ -906,6 +1074,27 @@ export function generateTrades(
                   expiring: seed.headlinePlayer.contract.yearsRemaining <= 1,
                   extensionSigned: Boolean(seed.headlinePlayer.contract.extension),
                   extensionEligible: Boolean(seed.headlinePlayer.contract.extensionEligible),
+                },
+              }
+            : {}),
+          ...(seed.headlinePlayer.health
+            ? {
+                health: {
+                  ...(seed.headlinePlayer.health.status
+                    ? { status: seed.headlinePlayer.health.status }
+                    : {}),
+                  ...(seed.headlinePlayer.health.injury
+                    ? { injury: seed.headlinePlayer.health.injury }
+                    : {}),
+                  ...(seed.headlinePlayer.health.expectedReturn
+                    ? { expectedReturn: seed.headlinePlayer.health.expectedReturn }
+                    : {}),
+                  ...(seed.headlinePlayer.health.gamesMissedLast3Seasons !== undefined
+                    ? {
+                        gamesMissedLast3Seasons:
+                          seed.headlinePlayer.health.gamesMissedLast3Seasons,
+                      }
+                    : {}),
                 },
               }
             : {}),

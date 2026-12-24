@@ -5,8 +5,10 @@ export {
   pickScorePoints,
 } from "./complete.ts";
 export {
+  AVAILABILITY_DISCOUNT_CONSTANTS,
   PICK_VALUE_CURVE,
   VALUE_MODEL_CONSTANTS,
+  availabilityDiscount,
   evaluateTrade,
   pickCurveValueDollars,
   valueDraftRight,
@@ -14,6 +16,8 @@ export {
   valuePlayer,
 } from "./value.ts";
 export type {
+  AvailabilityDiscount,
+  AvailabilityDiscountOptions,
   PickValue,
   PlayerValuationInput,
   PlayerValue,
@@ -36,6 +40,7 @@ export type {
 export {
   GENERATION_WEIGHTS,
   MOVABILITY_CONTRACT_FACTORS,
+  MOVABILITY_HEALTH_FACTORS,
   generateTrades,
   teamSignals,
 } from "./generate.ts";
@@ -67,6 +72,7 @@ export type {
   DraftPick,
   ExceptionKind,
   HardCap,
+  HealthStatus,
   LeagueState,
   Pick,
   PickMovement,
@@ -74,6 +80,8 @@ export type {
   PickSwap,
   Player,
   PlayerContract,
+  PlayerHealth,
+  PlayerHealthHistoryEntry,
   RuleId,
   SeasonConstants,
   SignAndTradeTerms,

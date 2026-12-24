@@ -148,6 +148,74 @@ function contractFor(teamId, player) {
 }
 
 
+// --- Health overlay (0.10.0) -----------------------------------------------
+// data-raw/health.json: current reported status (ESPN/CBS injury lists via
+// FantasyEdge, Dec 24, 2026, cross-checked against the WiseguyTeam ESPN
+// list; notable overrides in team/reporter language) + games-played history
+// for the top 100 snapshot salaries (Basketball-Reference season tables,
+// 2023-24/2024-25/2025-26; gamesMissed = 82 - gamesPlayed, any reason).
+// Status matching: team + normalised name, falling back to a unique
+// name match (moved between the Dec 6 payroll snapshot and Dec 24).
+// Unmatched listings (two-way / not on a standard roster) are reported in
+// the metadata, never forced. Absence of health = unknown, never healthy.
+const healthData = JSON.parse(readFileSync(join(rawDir, "health.json"), "utf8"));
+const healthStatusByTeamName = new Map();
+const healthStatusByName = new Map();
+for (const h of healthData.status) {
+  healthStatusByTeamName.set(`${h.teamId}:${norm(h.name)}`, h);
+  const list = healthStatusByName.get(norm(h.name)) ?? [];
+  list.push(h);
+  healthStatusByName.set(norm(h.name), list);
+}
+const healthCoverage = {
+  statusModelled: 0,
+  questionable: 0,
+  out: 0,
+  seasonEnding: 0,
+  historyModelled: 0,
+  unmatched: [],
+  teamMismatch: [],
+};
+const usedHealthStatus = new Set();
+function healthFor(teamId, player) {
+  let entry = healthStatusByTeamName.get(`${teamId}:${norm(player.name)}`);
+  if (!entry) {
+    const byName = healthStatusByName.get(norm(player.name)) ?? [];
+    if (byName.length === 1) {
+      entry = byName[0];
+      healthCoverage.teamMismatch.push(
+        `${player.name}: ${teamId} on Dec 6 payrolls, ${entry.teamId} on Dec 24 injury list`,
+      );
+    }
+  }
+  const history = healthData.history[player.id];
+  if (!entry && !history) return undefined;
+  const health = {};
+  if (entry) {
+    usedHealthStatus.add(entry);
+    healthCoverage.statusModelled += 1;
+    if (entry.status === "questionable") healthCoverage.questionable += 1;
+    else if (entry.status === "out") healthCoverage.out += 1;
+    else if (entry.status === "season-ending") healthCoverage.seasonEnding += 1;
+    health.status = entry.status;
+    if (entry.injury) health.injury = entry.injury;
+    if (entry.since) health.since = entry.since;
+    if (entry.expectedReturn) health.expectedReturn = entry.expectedReturn;
+  }
+  if (history) {
+    healthCoverage.historyModelled += 1;
+    health.history = history;
+    health.gamesMissedLast3Seasons = history.reduce((sum, h) => sum + h.gamesMissed, 0);
+  }
+  health.asOf = healthData.asOf;
+  health.source = entry?.source ?? healthData.statusSource;
+  if (!entry) {
+    health.source =
+      "Basketball-Reference season tables (games played; gamesMissed = 82 - gamesPlayed, any reason)";
+  }
+  return health;
+}
+
 const MONTHS = { Jan: "01", Feb: "02", Mar: "03", Apr: "04", May: "05", Jun: "06", Jul: "07", Aug: "08", Sep: "09", Sept: "09", Oct: "10", Nov: "11", Dec: "12" };
 function parseNoteRestrictions(p) {
   if (!p.notes) return;
@@ -191,6 +259,8 @@ for (const team of teams) {
     if (p.notes && /no-trade|can block/i.test(p.notes)) p.noTradeClause = true;
     const contract = contractFor(team.teamId, p);
     if (contract) p.contract = contract;
+    const health = healthFor(team.teamId, p);
+    if (health) p.health = health;
   }
   const salarySum = team.players.reduce((s, p) => s + p.salary, 0);
   report.push({
@@ -209,6 +279,11 @@ const unappliedRestrictions = unmatched.map((k) => {
   return `${r.name} (${r.teamId} per Dec 24 tracker; not on that team's Dec 6 roster — moved or signed after the payroll snapshot, restriction not applied)`;
 });
 if (unmatched.length) console.warn("Unapplied restrictions:\n  " + unappliedRestrictions.join("\n  "));
+healthCoverage.unmatched = healthData.status
+  .filter((h) => !usedHealthStatus.has(h))
+  .map((h) => `${h.name} (${h.teamId}, ${h.status})`);
+if (healthCoverage.unmatched.length)
+  console.warn("Unmatched injury listings (not on a standard-contract roster):\n  " + healthCoverage.unmatched.join("\n  "));
 for (const r of report) {
   if (r.unmodelled < 0) {
     console.error(`${r.teamId}: salary sum exceeds payroll by ${-r.unmodelled}`);
@@ -377,6 +452,7 @@ const playerLiteral = (p) => {
   if (p.restrictedDestinations)
     parts.push(`restrictedDestinations: ${JSON.stringify(p.restrictedDestinations)}`);
   if (p.contract) parts.push(`contract: ${JSON.stringify(p.contract)}`);
+  if (p.health) parts.push(`health: ${JSON.stringify(p.health)}`);
   return `        { ${parts.join(", ")} },`;
 };
 
@@ -439,6 +515,7 @@ const meta = {
   payrollsAsOf: "2026-12-06",
   restrictionsAsOf: restrictions.asOf,
   picksAsOf,
+  healthAsOf: healthData.asOf,
   season: "2026-27",
   sources: [
     {
@@ -484,6 +561,18 @@ const meta = {
       figuresAsOf: contractsData.asOf,
     },
     {
+      name: "ESPN/CBS Sports injury lists via FantasyEdge",
+      url: "https://fantasyedge.co/injuries",
+      provides: "Current reported injury status league-wide (day-to-day mapped to questionable, out-for-season to season-ending), listed injury, and estimated/earliest return dates; cross-checked against the WiseguyTeam ESPN injury list. Notable cases (Kawhi Leonard, Scottie Barnes, Jakob Poeltl, Anthony Edwards) use team/reporter language instead.",
+      figuresAsOf: healthData.asOf,
+    },
+    {
+      name: "Basketball-Reference season tables",
+      url: "https://www.basketball-reference.com/leagues/NBA_2026_per_game.html",
+      provides: "Games played per completed season (2023-24, 2024-25, 2025-26) for the top 100 snapshot salaries; gamesMissed = 82 - gamesPlayed, counting games not played for any reason.",
+      figuresAsOf: healthData.asOf,
+    },
+    {
       name: "Hoops Rumors extension trackers",
       url: "https://www.hoopsrumors.com/2026/07/2026-27-nba-contract-extension-tracker.html",
       provides: "Signed extensions from the 2025/26 and 2026/27 league years (years, start season, reported total; maximum-salary totals are projections) and the unsigned rookie-scale extension-eligible list.",
@@ -502,11 +591,13 @@ const meta = {
     frozenPicks: frozenPicks.join("; ") || "none",
     draftRights: `${totalDraftRights} unsigned draft rights across ${draftRightTeams} teams (Basketball-Reference active list; retired/longtime-inactive rights omitted by source, so historical rights beyond this list are not modelled)`,
     twoWayContracts: `${twoWayTotal} two-way players itemised by name (salary $0 for matching; from Dec 6 cap sheets)`,
+    health: `${healthCoverage.statusModelled} of ${totalPlayers} players with a current reported status as of ${healthData.asOf} (${healthCoverage.questionable} questionable, ${healthCoverage.out} out, ${healthCoverage.seasonEnding} season-ending); ${healthCoverage.historyModelled} with 3-season games-missed history (top 100 by snapshot salary); ${healthCoverage.unmatched.length} injury listings matched no standard-contract player (two-way/not rostered): ${healthCoverage.unmatched.join(", ") || "none"}. Players with no health entry are unknown, not asserted healthy`,
     cashSentThisSeason: "not modelled (assumed 0)",
   },
   accuracyTier:
     "B — contract years are tier B (Basketball-Reference salaries by season cross-checked against Massiveball option markers and the snapshot's current salaries: " +
     `${contractCoverage.exactSalaryMatch} exact current-salary matches, ${contractCoverage.salaryMismatch.length} apron-vs-base differences listed in notes, ${contractCoverage.gaps.length} gaps). ` +
+    "Health is tier B-: current status is a Dec 24, 2026 snapshot of reported ESPN/CBS listings (return dates are the sources' estimates/earliest dates, not promises; day-to-day listings move fast), and history is games not played for any reason (injury, rest, coach's decision, suspension), not an injury count. " +
     "Overall B — single-source transcription of published cap sheets and pick tables, cross-checked for internal consistency (salary sums vs payroll, Toronto vs hand-built fixture, pick census per year/round). Payroll is Apron Team Salary and exceeds the sum of modelled salaries by each team's dead money plus unlikely bonuses; that gap is reported per team in teamNotes.unmodelledPayroll and is not itemised. Picks are tier B-: held/conditional counts and prose encumbrances from RealGM; complex conditional-conveyance chains (rollovers, least/most-favourable webs) are described, not executed, and structured protection/original-team fields are parsed only where the cell is simple.",
   notes: [
     "Payrolls/rosters are as of Dec 6, 2026; restrictions overlay and draft-pick holdings are as of Dec 24, 2026. In-season moves between those dates may not be reflected in rosters.",
@@ -519,6 +610,7 @@ const meta = {
     `Contract gaps (no published contract row matched; contract omitted, never invented): ${contractCoverage.gaps.join(", ") || "none"}.`,
     `Players whose team differs between the Dec 6 payroll snapshot and Dec 24 contract tables (contract still applied by salary/name match): ${contractCoverage.teamMismatch.join("; ") || "none"}.`,
     "Signed extensions are modelled only for the 2025/26 and 2026/27 league years (Hoops Rumors trackers); older extensions already running are not flagged as extensions, though their years/salaries are in salariesByYear. Mutual options (e.g. Podziemski, Pritchard final years) are not modelled — the option type union has no mutual. Extension-eligible is set only for the 14 unsigned rookie-scale players Hoops Rumors names; absence means unknown, not ineligible.",
+    `Health (0.10.0): status as reported Dec 24, 2026 only — a player absent from the injury lists has no status entry and is unknown, never asserted healthy. Alex Caruso (off the injury report for Dec 25) and Andrew Wiggins (available Dec 23; Heat listed none Dec 24) are deliberately not listed. Jakob Poeltl was questionable on Dec 23 and then ruled out that evening (third straight miss), so he is modelled out, not questionable. History covers the top 100 snapshot salaries only; gamesMissed = 82 - gamesPlayed per Basketball-Reference season tables and counts absences for any reason. Haliburton, Kyrie Irving and VanVleet have no 2025-26 appearances in the season table (0 played, 82 missed). Injury listings matching no standard-contract player: ${healthCoverage.unmatched.join(", ") || "none"}. Status team mismatches vs Dec 6 payrolls: ${healthCoverage.teamMismatch.join("; ") || "none"}.`,
     "Facts compiled from public sources. Not affiliated with the NBA. Verify against a second source before relying on any single figure.",
   ],
 };
@@ -538,11 +630,13 @@ const out = `/**
  * Regenerate with: node tools/build-snapshot.mjs
  * Inputs: data-raw/<TEAM>.json + data-raw/restrictions.json + data-raw/picks-*.json
  * + data-raw/contracts.json (contract years/options/extensions overlay)
+ * + data-raw/health.json (reported injury status + games-missed history)
  *
  * 2026-27 league snapshot: all 30 teams, Apron Team Salary, hard caps,
  * standard-contract rosters with current-season salaries, contract years
  * (years remaining, salaries by year, future options, signed extensions,
- * free-agency year), trade kickers,
+ * free-agency year), reported health (current status as of Dec 24, 2026 +
+ * 3-season games-missed history for the top 100 salaries), trade kickers,
  * minimum flags, trade exceptions, a restrictions overlay
  * (eligibility dates, aggregation locks, veto rights, poison pill), and
  * draft-pick holdings 2027-2033 (held + conditional, protections/swaps in
@@ -568,6 +662,7 @@ export interface SnapshotMeta {
   payrollsAsOf: string;
   restrictionsAsOf: string;
   picksAsOf: string;
+  healthAsOf: string;
   season: string;
   sources: SnapshotSource[];
   coverage: Record<string, number | string>;
@@ -595,6 +690,7 @@ ${teams.map(teamLiteral).join("\n")}
 mkdirSync(join(root, "src/data"), { recursive: true });
 writeFileSync(join(root, "src/data/2026-27.ts"), out);
 console.log(`contracts: ${contractCoverage.modelled}/${totalPlayers} modelled, ${contractCoverage.exactSalaryMatch} exact salary matches, ${contractCoverage.withOptions} with options, ${contractCoverage.withExtension} extensions, ${contractCoverage.extensionEligible} extension-eligible, ${contractCoverage.expiring} expiring, gaps: ${contractCoverage.gaps.join(", ") || "none"}`);
+console.log(`health: ${healthCoverage.statusModelled} with reported status (${healthCoverage.questionable} questionable, ${healthCoverage.out} out, ${healthCoverage.seasonEnding} season-ending), ${healthCoverage.historyModelled} with history, unmatched listings: ${healthCoverage.unmatched.join(", ") || "none"}`);
 console.log(`Wrote src/data/2026-27.ts: 30 teams, ${totalPlayers} players, ${kickers} kickers, ${minimums} minimums, ${restricted} restricted, ${tpes} TPEs, ${totalHeldPicks} held + ${totalConditionalPicks} conditional picks, ${totalDraftRights} draft rights, ${twoWayTotal} two-ways`);
 for (const r of report) {
   console.log(`${r.teamId} payroll ${r.payroll} salaries ${r.salarySum} unmodelled ${r.unmodelled} players ${r.players}/${r.rosterCount}`);
