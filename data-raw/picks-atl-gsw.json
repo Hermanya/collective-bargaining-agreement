@@ -1,0 +1,1039 @@
+{
+  "source": "RealGM NBA Future Drafts By Team",
+  "sourceUrl": "https://basketball.realgm.com/nba/draft/future_drafts/team",
+  "asOf": "2026-12-24",
+  "teams": [
+    {
+      "teamId": "ATL",
+      "cells": [
+        {
+          "year": 2027,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "To SAN; Less favorable of MIL and NOP if either or both 5-30 (via NOP)"
+        },
+        {
+          "year": 2027,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "31-55 Own; 56-60 to DAL"
+        },
+        {
+          "year": 2028,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "More favorable of (i) ATL and (ii) less favorable of UTH and CLE then least favorable of all to CLE (via UTH swap for CLE; via ATL swap for CLE or UTH)"
+        },
+        {
+          "year": 2028,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To BRK (via GOS)"
+        },
+        {
+          "year": 2029,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2029,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "More favorable of ATL and MIA to CHA then other to OKC (via OKC); CLE"
+        },
+        {
+          "year": 2030,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2030,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "To OKC; NYK (via POR)"
+        },
+        {
+          "year": 2031,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2031,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "More favorable of ATL and HOU 31-55 [or ATL if HOU 56-60] to OKC then other to HOU (via ATL swap for HOU)"
+        },
+        {
+          "year": 2032,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2032,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To OKC (via LAL to ATL; via LAL to ATL)"
+        },
+        {
+          "year": 2033,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2033,
+          "round": 2,
+          "held": 2,
+          "conditional": 0,
+          "description": "Own; SAC"
+        }
+      ]
+    },
+    {
+      "teamId": "BOS",
+      "cells": [
+        {
+          "year": 2027,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2027,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "More favorable of BOS and ORL to UTH then other to PHX (via BOS to ORL to BOS to UTH; via ORL to CHA to PHX)"
+        },
+        {
+          "year": 2028,
+          "round": 1,
+          "held": 1,
+          "conditional": 1,
+          "description": "1 Own; 2-30 Own or SAN (via SAN swap for BOS) [BOS then has a complex swap right with PHL]; LAC 17-30 or [by swap from BOS] more favorable of (i) less favorable of BOS and SAN and (ii) more favorable of PHL 1-8 and LAC 1-16 [or (ii) LAC 1-16 if PHL 9-30] then least favorable of all to PHL (via SAN swap for BOS; via BOS swap of BOS or SAN for PHL or LAC)"
+        },
+        {
+          "year": 2028,
+          "round": 2,
+          "held": 1,
+          "conditional": 1,
+          "description": "31-45 to SAN if BOS 1 in 2028; 46-60 to NYK (via ORL to PHX); Most favorable of GOS, MIL and OKC (via GOS to POR to WAS to PHL; via MIL to BRK to HOU to OKC to PHL; via OKC to PHL)"
+        },
+        {
+          "year": 2029,
+          "round": 1,
+          "held": 0,
+          "conditional": 0,
+          "description": "Most and least favorable of BOS, POR and MIL to POR; second most favorable to WAS (via BOS to POR; via MIL to POR; via POR to WAS)"
+        },
+        {
+          "year": 2029,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To OKC"
+        },
+        {
+          "year": 2030,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2030,
+          "round": 2,
+          "held": 1,
+          "conditional": 1,
+          "description": "To BRK (via HOU); CHA 56-60; Most favorable of PHX, POR and WAS (via PHX and POR to WAS to PHL)"
+        },
+        {
+          "year": 2031,
+          "round": 1,
+          "held": 2,
+          "conditional": 0,
+          "description": "Own; PHL"
+        },
+        {
+          "year": 2031,
+          "round": 2,
+          "held": 1,
+          "conditional": 1,
+          "description": "Less favorable of BOS and CLE then other to UTH (via CLE to ATL to BOS); HOU 56-60"
+        },
+        {
+          "year": 2032,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Frozen",
+          "frozenThrough": "2027-28"
+        },
+        {
+          "year": 2032,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2033,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2033,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        }
+      ]
+    },
+    {
+      "teamId": "BKN",
+      "cells": [
+        {
+          "year": 2027,
+          "round": 1,
+          "held": 1,
+          "conditional": 1,
+          "description": "Own or HOU (via HOU swap for BRK); NYK 1-16"
+        },
+        {
+          "year": 2027,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "More favorable of BRK and DAL to WAS then other to MIL (via DAL to BRK to DET to MIL; via DET to WAS)"
+        },
+        {
+          "year": 2028,
+          "round": 1,
+          "held": 1,
+          "conditional": 1,
+          "description": "If (i) PHL 9-30 is third most favorable and (ii) NYK is most or second most favorable of BRK, PHL 9-30, PHX and NYK, then most and third most favorable to BRK; or most / two most favorable to BRK in all other scenarios; least favorable of BRK, PHX and NYK to NYK if NYK and / or if PHL 9-30 is less favorable than BRK and PHX; or second most favorable of BRK, PHX and NYK to NYK in all other scenarios; more favorable of (i) WAS and (ii) least / less favorable of BRK, PHL 9-30 and PHX to WAS then least favorable of all to PHX [WAS can then swap with MIL] (via BRK swap of BRK or PHL for PHX; via BRK swap of BRK or PHX for NYK; via WAS swap for PHX, BRK or PHL)"
+        },
+        {
+          "year": 2028,
+          "round": 2,
+          "held": 2,
+          "conditional": 1,
+          "description": "To NOP; ATL (via GOS); MEM (via PHX); PHL if PHL 1-8 in 2028"
+        },
+        {
+          "year": 2029,
+          "round": 1,
+          "held": 2,
+          "conditional": 0,
+          "description": "Own; NYK"
+        },
+        {
+          "year": 2029,
+          "round": 2,
+          "held": 4,
+          "conditional": 0,
+          "description": "Own; DAL; GOS; MEM (via PHX)"
+        },
+        {
+          "year": 2030,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2030,
+          "round": 2,
+          "held": 4,
+          "conditional": 0,
+          "description": "Own; BOS (via HOU); DAL (via BOS to MEM); LAL"
+        },
+        {
+          "year": 2031,
+          "round": 1,
+          "held": 2,
+          "conditional": 0,
+          "description": "Own; NYK"
+        },
+        {
+          "year": 2031,
+          "round": 2,
+          "held": 2,
+          "conditional": 0,
+          "description": "Own; LAL"
+        },
+        {
+          "year": 2032,
+          "round": 1,
+          "held": 2,
+          "conditional": 0,
+          "description": "Own; DEN"
+        },
+        {
+          "year": 2032,
+          "round": 2,
+          "held": 4,
+          "conditional": 0,
+          "description": "Own; DEN; MIA; TOR"
+        },
+        {
+          "year": 2033,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2033,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        }
+      ]
+    },
+    {
+      "teamId": "CHA",
+      "cells": [
+        {
+          "year": 2027,
+          "round": 1,
+          "held": 1,
+          "conditional": 2,
+          "description": "Own; DAL 3-30; MIA 15-30"
+        },
+        {
+          "year": 2027,
+          "round": 2,
+          "held": 2,
+          "conditional": 0,
+          "description": "To OKC if SAN 1-16 in 2027 or to SAC if SAN 17-30 in 2027 (via NYK to ATL to SAN to SAC); MEM (via LAC to HOU); More favorable of POR and NOP (via POR)"
+        },
+        {
+          "year": 2028,
+          "round": 1,
+          "held": 1,
+          "conditional": 1,
+          "description": "Own or swap for MIN; MIA if not already settled"
+        },
+        {
+          "year": 2028,
+          "round": 2,
+          "held": 3,
+          "conditional": 1,
+          "description": "More favorable of CHA and LAC then other to DET [DET may convey to UTH] (via CHA to DAL); HOU; MIA if DAL does not convey 1st round pick to CHA in 2027 (via SAN to DAL); ORL"
+        },
+        {
+          "year": 2029,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own; Least / less favorable of UTH, CLE and MIN 6-30 (via UTH to PHX) *CHA will also have a complex swap right with MIN and PHX will receive a least favorable pick"
+        },
+        {
+          "year": 2029,
+          "round": 2,
+          "held": 2,
+          "conditional": 2,
+          "description": "Own; More favorable of ATL and MIA (via OKC); DEN if DEN has conveyed a first potential 1st round pick to OKC by 2029; MIN if MIN conveys 1st round pick to UTH in 2029"
+        },
+        {
+          "year": 2030,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own *CHA will have a complex swap right with MIN, receiving MIN, SAN or DAL"
+        },
+        {
+          "year": 2030,
+          "round": 2,
+          "held": 1,
+          "conditional": 1,
+          "description": "31-55 Own; 56-60 to BOS; More favorable of UTH and LAC (via UTH)"
+        },
+        {
+          "year": 2031,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2031,
+          "round": 2,
+          "held": 3,
+          "conditional": 0,
+          "description": "Own; MIL; PHX"
+        },
+        {
+          "year": 2032,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2032,
+          "round": 2,
+          "held": 3,
+          "conditional": 0,
+          "description": "Own; MIL; MIN"
+        },
+        {
+          "year": 2033,
+          "round": 1,
+          "held": 3,
+          "conditional": 0,
+          "description": "Own; MIN; PHX"
+        },
+        {
+          "year": 2033,
+          "round": 2,
+          "held": 3,
+          "conditional": 0,
+          "description": "Own; HOU; MIN"
+        }
+      ]
+    },
+    {
+      "teamId": "CHI",
+      "cells": [
+        {
+          "year": 2027,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2027,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "To OKC (via WAS to NOP to WAS to DAL); CLE (via ATL to MIN)"
+        },
+        {
+          "year": 2028,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2028,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "Most favorable of CHI, IND and PHX; less favorable of (i) CHI and (ii) more favorable of IND and PHX to IND (via PHX to IND; via CHI swap for IND or PHX)"
+        },
+        {
+          "year": 2029,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2029,
+          "round": 2,
+          "held": 2,
+          "conditional": 0,
+          "description": "Own; Least favorable of DET, MIL and NYK (via MIL to BRK to DET; via NYK to DET; via SAC to CHI)"
+        },
+        {
+          "year": 2030,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2030,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own or swap for IND"
+        },
+        {
+          "year": 2031,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2031,
+          "round": 2,
+          "held": 4,
+          "conditional": 0,
+          "description": "Own; DEN (via PHX to CHA); More favorable of MIN and GOS (via MIN swap for GOS); NYK (via CHA)"
+        },
+        {
+          "year": 2032,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2032,
+          "round": 2,
+          "held": 2,
+          "conditional": 0,
+          "description": "Own; More favorable of PHX and HOU (via PHX to MIN)"
+        },
+        {
+          "year": 2033,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2033,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        }
+      ]
+    },
+    {
+      "teamId": "CLE",
+      "cells": [
+        {
+          "year": 2027,
+          "round": 1,
+          "held": 0,
+          "conditional": 0,
+          "description": "Most favorable of CLE, MIN and UTH (cannot be 1-5) to MEM; second most favorable to UTH and least favorable to PHX (via UTH)"
+        },
+        {
+          "year": 2027,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To CHI (via ATL to MIN)"
+        },
+        {
+          "year": 2028,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Least favorable of CLE, UTH and ATL; less favorable of (i) more favorable of CLE and UTH and (ii) LAL to LAL then most favorable of all to UTH; more favorable of (i) ATL and (ii) less favorable of CLE and UTH to ATL (via UTH swap for CLE; via UTH swap of UTH or CLE for LAL; via ATL swap for CLE or UTH)"
+        },
+        {
+          "year": 2028,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To UTH"
+        },
+        {
+          "year": 2029,
+          "round": 1,
+          "held": 0,
+          "conditional": 0,
+          "description": "Most / two most favorable of CLE, UTH and MIN 6-30 to UTH; least / less favorable to CHA (via CLE and MIN to UTH; via UTH to PHX to CHA; via CHA swap of CHA, CLE or UTH for MIN) *CHA will also have a complex swap right with MIN and PHX will receive a least favorable pick"
+        },
+        {
+          "year": 2029,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To ATL"
+        },
+        {
+          "year": 2030,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2030,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To SAN"
+        },
+        {
+          "year": 2031,
+          "round": 1,
+          "held": 0,
+          "conditional": 0,
+          "description": "To LAC (via DEN)"
+        },
+        {
+          "year": 2031,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "More favorable of CLE and BOS to UTH then other to BOS (via CLE to ATL to BOS)"
+        },
+        {
+          "year": 2032,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2032,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To UTH"
+        },
+        {
+          "year": 2033,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Frozen",
+          "frozenThrough": "2028-29"
+        },
+        {
+          "year": 2033,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        }
+      ]
+    },
+    {
+      "teamId": "DAL",
+      "cells": [
+        {
+          "year": 2027,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "1-2 Own; 3-30 to CHA"
+        },
+        {
+          "year": 2027,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "More favorable of DAL and BRK to WAS then other to MIL (via DET to WAS; via DAL to BRK to DET to MIL); ATL 56-60"
+        },
+        {
+          "year": 2028,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own or OKC (via OKC swap for DAL)"
+        },
+        {
+          "year": 2028,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To LAC (via SAC to IND)"
+        },
+        {
+          "year": 2029,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Two most favorable of DAL, HOU and PHX to HOU then other to NOP (via DAL and PHX to BRK; via DAL or PHX to HOU; via HOU swap for DAL or PHX); LAL"
+        },
+        {
+          "year": 2029,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To BRK"
+        },
+        {
+          "year": 2030,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own or SAN (via SAN swap for DAL); less favorable of (i) MIN 2-30 and (ii) more favorable of DAL and SAN [or MIN if MIN not conveyable] to MIN then most / more favorable of all to SAN [MIN may convey to CHA] (via SAN swap for DAL; via SAN swap of SAN or DAL for MIN)"
+        },
+        {
+          "year": 2030,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To BRK (via BOS to MEM)"
+        },
+        {
+          "year": 2031,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2031,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To DET (via PHL to DET to MEM)"
+        },
+        {
+          "year": 2032,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2032,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To NYK"
+        },
+        {
+          "year": 2033,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2033,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To WAS"
+        }
+      ]
+    },
+    {
+      "teamId": "DEN",
+      "cells": [
+        {
+          "year": 2027,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "1-5 Own; two most / more favorable of DEN 6-30, OKC and LAC to OKC; more favorable of (i) least / less favorable of DEN 6-30, OKC and LAC and (ii) TOR to LAC then least favorable of all to TOR (via OKC swap of OKC or DEN for LAC; via LAC swap of DEN, OKC or LAC for TOR)"
+        },
+        {
+          "year": 2027,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To UTH (via CLE to CHI to BOS)"
+        },
+        {
+          "year": 2028,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "1-5 Own; 6-30 to OKC if not already settled"
+        },
+        {
+          "year": 2028,
+          "round": 2,
+          "held": 1,
+          "conditional": 1,
+          "description": "31-33 Own; 34-60 to WAS (via SAN to SAC); MIN (via SAN)"
+        },
+        {
+          "year": 2029,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "1-5 Own; 6-30 to OKC if not already settled; or 1-5 Own; 6-30 to OKC if DEN conveys a first potential 1st round pick to OKC in 2027"
+        },
+        {
+          "year": 2029,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To CHA if DEN has conveyed a first potential 1st round pick to OKC by 2029 or to OKC if DEN has not conveyed a first potential 1st round pick to OKC by 2029"
+        },
+        {
+          "year": 2030,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "1-5 Own; 6-30 to OKC if not already settled and if DEN has conveyed a first potential 1st round pick to OKC by 2028"
+        },
+        {
+          "year": 2030,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "Most favorable of DEN, HOU and MIA to MEM; two least favorable to OKC (via DEN to CHA to OKC or DEN to OKC; via OKC to MEM)"
+        },
+        {
+          "year": 2031,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2031,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "To CHI (via PHX to CHA); SAC (via SAN)"
+        },
+        {
+          "year": 2032,
+          "round": 1,
+          "held": 0,
+          "conditional": 0,
+          "description": "To BRK"
+        },
+        {
+          "year": 2032,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To BRK"
+        },
+        {
+          "year": 2033,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2033,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        }
+      ]
+    },
+    {
+      "teamId": "DET",
+      "cells": [
+        {
+          "year": 2027,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2027,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2028,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2028,
+          "round": 2,
+          "held": 1,
+          "conditional": 2,
+          "description": "31-55 Own*; 56-60 to PHL; Less favorable of CHA and LAC (via CHA to DAL)*; MIA if DAL conveys 1st round pick to CHA in 2027 (via SAN to DAL)*; NYK* *Least / less favorable of these to UTH"
+        },
+        {
+          "year": 2029,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2029,
+          "round": 2,
+          "held": 2,
+          "conditional": 0,
+          "description": "Two most favorable of DET, MIL and NYK then other to CHI (via MIL to BRK to DET; via NYK to DET; via DET to MEM; via MEM to DET; via SAC to CHI)"
+        },
+        {
+          "year": 2030,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2030,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2031,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2031,
+          "round": 2,
+          "held": 2,
+          "conditional": 0,
+          "description": "To OKC; DAL (via PHL to DET to MEM); Less favorable of GOS and MIN (via MIN swap for GOS)"
+        },
+        {
+          "year": 2032,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2032,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own (via MEM)"
+        },
+        {
+          "year": 2033,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2033,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own --- DET heavily protected and unspecified 2nd round pick to LAC"
+        }
+      ]
+    },
+    {
+      "teamId": "GSW",
+      "cells": [
+        {
+          "year": 2027,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2027,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "More favorable of GOS and PHX to PHL then other to WAS [PHL may convey to WAS] (via WAS)"
+        },
+        {
+          "year": 2028,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2028,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "Most favorable of GOS, MIL and OKC to BOS then others to PHL (via GOS to POR to WAS to PHL; via MIL to BRK to HOU to OKC to PHL; via OKC to PHL)"
+        },
+        {
+          "year": 2029,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2029,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "To BRK"
+        },
+        {
+          "year": 2030,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "1-20 Own; 21-30 to MEM (via WAS to DAL)"
+        },
+        {
+          "year": 2030,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "To MEM if GOS does not convey 1st round pick to MEM in 2030 (via WAS to DAL)"
+        },
+        {
+          "year": 2031,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2031,
+          "round": 2,
+          "held": 0,
+          "conditional": 0,
+          "description": "More favorable of GOS and MIN to CHI then other to DET (via MIN swap for GOS)"
+        },
+        {
+          "year": 2032,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2032,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "31-50 Own; 51-60 to MEM"
+        },
+        {
+          "year": 2033,
+          "round": 1,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        },
+        {
+          "year": 2033,
+          "round": 2,
+          "held": 1,
+          "conditional": 0,
+          "description": "Own"
+        }
+      ]
+    }
+  ]
+}

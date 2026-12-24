@@ -1,0 +1,594 @@
+# collective-bargaining-agreement
+
+Headless NBA CBA trade-validation and trade-completion library with an MCP
+server for AI agents. Pure TypeScript, deterministic, no network. The core
+library is zero-dependency; only the MCP entry imports the SDK.
+
+The point is structured violations, not booleans. Every failure is
+`{ rule, teamId, detail, shortfall }` — "Toronto is hard-capped at the first
+apron; resulting payroll exceeds it by $8,376,897" — because that shortfall
+number is what autocomplete and good UI are built on.
+
+```ts
+import { validateTrade, SEASON_2026_27 } from "collective-bargaining-agreement";
+
+const result = validateTrade(
+  { constants: SEASON_2026_27, date: "2026-12-24", teams: [/* your data */] },
+  { sides: [
+      { teamId: "TOR", outgoingPlayerIds: ["jakob-poeltl", "rj-barrett"] },
+      { teamId: "WAS", outgoingPlayerIds: ["anthony-davis"] },
+  ]},
+);
+result.legal;        // false
+result.violations;   // [{ rule: "hard-cap", teamId: "TOR", shortfall: 8376897, ... }, ...]
+result.explanation;  // human-readable lines, generated from the same objects
+```
+
+## Completion search (autocomplete)
+
+`completeTrade(state, partial, options)` takes a partial trade — some
+movements fixed, e.g. "Davis to Toronto" — and returns ranked legal
+completions. This is the autocomplete API the structured violations exist
+for: the search is guided by the dollar shortfalls.
+
+```ts
+import { completeTrade, torontoWashingtonFixture } from "collective-bargaining-agreement";
+
+const { completions, diagnostics, failure } = completeTrade(
+  torontoWashingtonFixture(),
+  {
+    sides: [
+      { teamId: "TOR", outgoingPlayerIds: [] },
+      { teamId: "WAS", outgoingPlayerIds: ["anthony-davis"] },
+    ],
+    playerDestinations: { "anthony-davis": "TOR" },
+  },
+  { allowFacilitatorTeams: ["CAP"], protectedPlayerIds: ["scottie-barnes"], maxResults: 5 },
+);
+completions[0].addedMovements; // [{ playerId, fromTeamId, toTeamId, salary }, ...]
+completions[0].trade;          // full trade, feed back into validateTrade
+completions[0].score;          // lower is better, breakdown included
+```
+
+Options: `maxResults` (default 5), `maxAdditionalPlayers` (default 5),
+`allowFacilitatorTeams` (team ids in the state that may join to absorb or
+send salary; teams in the partial are always allowed),
+`protectedPlayerIds` (never suggested — your untouchables),
+`maxSearchNodes` (validation budget, default 20000), `allowPicks`
+(default false; see below) with `protectedPickIds` and
+`maxAdditionalPicks` (default 1, hard cap 2), and `allowDraftRights`
+(default false) with `protectedDraftRightIds` and
+`maxAdditionalDraftRights` (default 1, hard cap 2) for zero-salary
+draft-right throw-in variants of legal completions (3 points each —
+cheaper than a second-round pick, which is exactly why real deals use
+them as sweeteners).
+
+How it searches: iterative deepening over the number of added players.
+Only a team with a current fixable violation (salary-matching, hard-cap,
+roster-size, aggregation-ban, cash-ban) is asked to send an added player —
+receiving a player never fixes a modelled violation, since incoming salary
+only raises payroll, matching load, and roster count — and candidates are
+ordered by closeness to that team's shortfall. Protected, recently-signed,
+no-trade-without-consent, restricted-destination, two-way (they fix no
+modelled violation), and aggregation-locked-into-a-package players are
+never suggested. Ordering is fully deterministic.
+
+Scoring combines legality minimalism with value fairness (see "Value
+model" below): `score = minimalism + weight × surplus imbalance in $M`.
+The minimalism component (weights exported as `COMPLETION_SCORE_WEIGHTS`,
+breakdown on every completion): 100 per added player, 1 per $1M of added
+salary moved, 25 per facilitator team, 5 per validation warning, 2 per
+roster-pressure spot (roster at/near the maximum after the trade), 3 per
+draft-right throw-in, minus a capped credit for trade exceptions the
+completion creates (0.2 points per $1M created, max 15). Ranking modes
+(`options.ranking`, weights exported as `VALUE_RANKING_WEIGHTS`):
+`"balanced"` (default, 2 points per $1M of imbalance — a $50M theft costs
+one added player), `"value"` (10 points per $1M, fairness dominates), and
+`"legal"` (minimalism only, the pre-0.7 behaviour exactly).
+`options.valueWeightPerMillion` overrides the weight. Lower is better.
+Every completion carries its full value evaluation (`completion.value`)
+and the value component in `scoreBreakdown.value`.
+
+With `allowPicks: true`, a bounded final stage also suggests pick
+additions. Picks never fix salary or roster violations, so they are not
+part of the player search; instead the stage (a) rescues a partial whose
+only remaining violation is Stepien by adding a held first-round pick into
+a stranded year — the case players alone cannot close — and (b) adds
+single-pick variants of legal completions as ranked alternatives. Pick
+cost (`pickScorePoints`, exported): next-draft first 60 points, −5 per
+year out (floor 25); second 15, −1.5/year (floor 5); conditional rights
+half; a top-10-or-lighter protection 30% less. Nearer and earlier-round
+picks cost more, transparently; it is a ranking heuristic, not a pick
+value model (it ignores whose pick it is). Frozen and protected picks are
+never suggested.
+
+Limits, honestly:
+
+- Only player movements are added by default (picks only with
+  `allowPicks`, draft rights only with `allowDraftRights`, as above). No
+  cash is generated and existing trade exceptions are never spent by the
+  search (created ones earn the score credit above),
+  fixed movements are never rerouted, and a partial trade with violations
+  additions cannot fix (eligibility dates, no-trade clauses, cash limit,
+  aggregation locks) returns empty with the reason in `failure.summary` —
+  as does an impossible partial, with the closest attempt's violations
+  attached.
+- Branching is roughly (eligible players on violating teams × allowed
+  destinations) per added player, so full 15-man rosters with several
+  facilitators can blow past the node budget at depth 4–5. The search then
+  stops and says so (`diagnostics.budgetExhausted: true`,
+  `exhaustedSearch: false`) instead of hanging or claiming impossibility.
+  It also stops once it holds a few dozen completions to rank rather than
+  enumerating a whole depth (`exhaustedSearch: false` again). Protecting
+  stars and limiting facilitators prunes the space hard. On the fixture
+  the Davis partial completes in ~50 validations; a synthetic full-roster
+  stress case with two facilitators finishes in well under the budget.
+- Completions are legal under the modelled rules, which is not the same as
+  plausible. With caller values supplied, balanced/value ranking demotes
+  star-for-filler thefts; without them the labelled salary-as-value
+  default applies and minimalism can still rank a theft first.
+  `protectedPlayerIds` encodes untouchables either way.
+- Value ranking ranks among the minimal-addition completions the search
+  collects; a fairer construction needing more added players is not
+  explored once minimal legal completions exist.
+
+## Value model (surplus fairness)
+
+`evaluateTrade(state, trade, options)` grades any trade — legal or not —
+by surplus exchange, and the same accounting ranks completions. It is
+transparent and inspectable: every constant is published
+(`VALUE_MODEL_CONSTANTS`, `PICK_VALUE_CURVE`) and every evaluation carries
+per-team line items. There is no performance model in this package; it
+does not pretend to know who is good.
+
+```ts
+import { evaluateTrade, torontoWashingtonFixture } from "collective-bargaining-agreement";
+
+const evaluation = evaluateTrade(torontoWashingtonFixture(), trade, {
+  values: {
+    "scottie-barnes": { valueDollars: 60_000_000 },  // gross, before salary
+    "anthony-davis": { wins: 13.75 },               // or wins above replacement
+  },
+});
+evaluation.legal;             // CBA verdict, as validateTrade
+evaluation.teams;             // surplusIn / surplusOut / netSurplus + line items
+evaluation.imbalanceDollars;  // surplus transferred loser -> winner; 0 is fair
+evaluation.fairness.label;    // "even" | "lean" | "lopsided" | "theft"
+```
+
+- **Caller values are primary.** `values` maps player id to gross
+  current-season value: `{ valueDollars }` before subtracting salary, or
+  `{ wins }` (wins above replacement, converted at `dollarsPerWin`,
+  default $4,000,000 — a labelled heuristic anchor for the 2026-27 cap
+  era, in line with public $/win conversions such as Pelton's
+  WARP-to-dollars net-value work). Surplus = gross − salary obligation
+  (receiver's figure, kicker/poison-pill included), plus option
+  control/risk at 5% of option salary when contract years are modelled.
+- **Default fallback is labelled.** A player with no caller value gets
+  gross = salary — "the market thinks salary = value" — so default
+  surplus is ~0 and only contract structure moves it (receiver-paid
+  kicker, poison-pill cap hit, options). The snapshot carries no age or
+  contract-years data, so the default cannot do better. Results name the
+  fallback players (`valuation.defaultValuedPlayerIds`,
+  `usedDefaultValuation`); real ranking needs caller values. Bring your
+  own ratings (EPM, DARKO, your model) converted to dollars or wins —
+  that conversion is yours to defend, the accounting is ours.
+- **Pick value** is an expected-surplus curve by expected slot:
+  `38M·exp(−0.16·(slot−1)) + 14M·exp(−0.045·(slot−1))` — #1 ≈ $52M,
+  #14 ≈ $12.5M, #30 ≈ $4.2M, #60 ≈ $1M, monotone decreasing. The shape
+  follows public draft-value research (Kevin Pelton's ESPN draft value
+  chart; wins-above-replacement expectation curves over the rookie
+  contract, e.g. Kram/The Ringer 2021); the dollar scale is a labelled
+  2026-27 heuristic with rookie-scale salary already netted out, not a
+  fitted estimate. Adjustments: ×0.92 per draft beyond the next, top-N
+  protection cuts the valuable tail, conditional rights ×0.5, swap rights
+  ×0.25–0.45. Expected slot comes from `options.expectedSlots` by
+  conveying team, else a labelled payroll-percentile proxy (weak —
+  payroll is not standing).
+- **Other assets**: cash at face (multi-team cash splits evenly; no
+  destination is modelled), draft rights at 0.25 × curve value at the
+  original slot decaying 0.85/year since the draft, created trade
+  exceptions at 0.2 × face (an option, often expiring unused).
+- **Imbalance** is half the sum of |net surplus| over teams. Fairness
+  bands: even ≤ $2M, lean ≤ $8M, lopsided ≤ $20M, theft above.
+
+Worked example (illustrative values, labelled as such — Barnes $60M gross
+on a $41.75M salary, Davis $55M on $58.46M): the Poeltl+Barnes Davis
+completion evaluates to a $26.2M imbalance, label **theft**, Toronto net
+−$21.8M; under balanced ranking it drops out of the top three and the
+Quickley+Barrett construction (imbalance $6.5M, lean) wins. Under
+`"legal"` ranking the value evaluation is attached but does not move the
+order. The illegal two-team package grades lean ($2.3M imbalance) — it
+was never unfair, it was illegal; the legal three-team construction
+grades lean the other way ($7.9M, Washington gains, the facilitator
+absorbs negative surplus uncompensated, which the imbalance surfaces
+rather than hides).
+
+Limits, honestly: single-season surplus (no multi-year contract value
+beyond option adjustments); no team-direction or window weighting — a
+contender and a rebuilder value the same win differently, encode that in
+your values; facilitator compensation shows up as imbalance but the
+search does not generate it.
+
+## League snapshot (built-in data)
+
+Agents should not have to bring their own league state. The package ships a
+dated snapshot of the 2026-27 NBA — all 30 teams with Apron Team Salary,
+hard-cap status, standard-contract rosters (436 players, current-season
+salaries), trade kickers, minimum-contract flags, trade exceptions, a
+restrictions overlay (eligibility dates, aggregation locks, veto rights,
+destination restrictions, poison-pill incoming values), draft-pick
+holdings 2027–2033 (403 held + 43 conditional pick rights, both rounds,
+with protections/swaps in descriptions and frozen picks flagged),
+unsigned draft rights (49 rights across 20 teams), and two-way players
+itemised by name. The MCP tools use it by default;
+in code:
+
+```ts
+import { leagueSnapshot2026_27, LEAGUE_2026_27_SNAPSHOT_META } from "collective-bargaining-agreement";
+// or: from "collective-bargaining-agreement/data"
+const state = leagueSnapshot2026_27(); // fresh copy, safe to mutate
+LEAGUE_2026_27_SNAPSHOT_META.asOf;     // "2026-12-24"
+```
+
+Provenance and limits, plainly:
+
+- **Payrolls and rosters as of Dec 6, 2026**, transcribed from Sports Bugle's
+  published cap sheets (sportsbugle.com/nba/salary-cap, one page per team).
+  **Restrictions as of Dec 24, 2026** from JJNBA's trade restriction tracker,
+  cross-checked against Hoops Rumors (poison-pill table, veto rights).
+  **Draft picks as of Dec 24, 2026** from RealGM's future-drafts-by-team
+  table: held + conditional counts per team/year/round with the
+  encumbrance prose (protections, swaps, via chains) kept in each pick's
+  `description`. **Draft rights as of Dec 24, 2026** from
+  Basketball-Reference's draft-rights table — the active stash list; that
+  source omits retired/longtime-inactive players, so historical rights
+  beyond the list (RealGM retains more) are not modelled, and teams absent
+  from the list hold no active rights per that source. Moves between those dates are not reflected in rosters;
+  11 restriction entries for players who changed teams after Dec 6 are
+  listed in the metadata notes as unapplied rather than silently dropped.
+- **Accuracy tier B** (picks B−): single-source transcription, internally
+  cross-checked (salary sums vs payroll per team; Toronto/Washington match
+  the hand-built fixture exactly; the 436-player count matches ESPN's
+  Dec 15 census; pick census is 28–29 held firsts and 25–31 held seconds
+  per year against ~30 slots; Toronto's holdings match a second source —
+  held firsts 2027 swap-encumbered, 2028, 2029, 2030, 2032, with 2031 owed
+  to the Clippers). Pick structure is deliberately shallow: held vs
+  conditional is executable, structured `protection`/`originalTeamId` are
+  parsed only for simple cells, and complex conditional-conveyance chains
+  (rollovers, least/most-favourable webs) are described in prose, not
+  executed. Held counts can exceed 30 in a round/year because protected
+  own picks count as held while the conveyance right sits elsewhere as
+  conditional, and unsettled obligations can appear in two years.
+  `payroll` is Apron Team Salary, so it exceeds the sum of modelled
+  salaries by each team's dead money plus unlikely bonuses — that gap is
+  reported per team as `teamNotes[team].unmodelledPayroll`, not itemised.
+  Verify any single figure against a second source before relying on it.
+- **Not modelled**: contract years/options/guarantees (current-season salary
+  only), cash already sent this season (assumed 0), buyout/setoff changes
+  to dead money (dead money sits in `unmodelledPayroll`, see below).
+- Implicit one-year veto rights are modelled as `noTradeClause` (consent
+  required), same as Damian Lillard's formal clause, the league's only one.
+  "Cannot be traded this season" is `tradeEligibleDate: "2027-07-01"`.
+
+Refreshing: the snapshot is generated, never hand-edited.
+`data-raw/<TEAM>.json` holds the per-team transcription,
+`data-raw/restrictions.json` the overlay, `data-raw/picks-*.json` the
+pick holdings, and `data-raw/draft-rights.json` the draft-rights list; `node tools/build-snapshot.mjs` regenerates
+`src/data/2026-27.ts` and fails loudly on inconsistency (duplicate ids,
+salary sums over payroll, roster-count mismatches, missing pick cells).
+Cadence: refresh after the trade deadline and at each league-year rollover,
+or whenever a source republishes. Facts compiled from public sources; not
+affiliated with the NBA.
+
+## Data model notes
+
+The engine itself stays data-agnostic — there is no official public NBA
+contract API — so consumers can still bring their own dataset and override
+the snapshot. The package ships types, season constants, the snapshot above,
+and one sample fixture (`torontoWashingtonFixture()`).
+
+- `TeamState.payroll` is **Apron Team Salary** — the figure aprons and hard
+  caps test against (includes unlikely bonuses etc.) — not raw cap payroll.
+- `Player.salary` is the current-season salary and the sender's outgoing
+  matching figure. The receiver's incoming figure adds any trade kicker, or
+  uses `poisonPillIncomingSalary` for poison-pill contracts.
+- Multi-team trades need `playerDestinations` (playerId → teamId). Two-team
+  trades infer destinations.
+- All money is whole dollars.
+
+## Rules implemented (2023 CBA)
+
+- **Salary matching by resulting payroll tier**: cap-room absorption + $250k;
+  expanded bands below the first apron — greater of (lesser of 200% + $250k
+  and outgoing + cushion) and 125% + $250k, cushion $9.096M in 2026-27;
+  strict 100% above the first apron. Expanded matching cannot itself push a
+  team over the first apron.
+- **Hard caps**: existing first/second-apron hard caps enforced with exact
+  shortfalls; warnings when a trade triggers a new hard cap (expanded
+  exception → first apron; aggregation or sending cash → second apron).
+- **Aggregation**: banned for teams finishing above the second apron;
+  recently-acquired aggregation locks (`aggregationLockedUntil`).
+- **Cash**: season limit ($8.495M in 2026-27) and the second-apron cash ban.
+- **Roster size**: 15-man maximum in-season (violation), sub-13 minimum
+  (warning, in-season only); offseason/preseason rosters may carry 21.
+  `side.waivedCount` models players waived to make room, as real deadline
+  deals routinely do.
+- **Trade kickers** (receiver's figure inflated) and **poison pill**
+  (receiver counts the remaining-years average).
+- **Draft picks**: ownership checked (a team cannot trade a pick it does
+  not hold; duplicates rejected); moves via `Trade.pickMovements` (legacy
+  `outgoingPickIds` + `pickDestinations` still accepted). **Stepien rule**:
+  a trade may not leave a team without a held first-round pick in
+  consecutive future drafts — swap rights held outright count (the holder
+  drafts someone that year), conditional firsts do not (they may not
+  convey, e.g. a top-4-protected pick owed elsewhere), and pre-existing
+  encumbrance is not re-blamed on an unrelated trade. In the June window
+  after the regular season, the imminent draft is current rather than
+  future, so its first can move alongside the next alternating firsts (the
+  2025 Bane deal; replay caught this). **Frozen picks**
+  (second-apron penalty) cannot be traded, whether flagged in the data or
+  created by finishing above the second apron with the seven-years-out
+  first in the deal.
+- **Player restrictions**: recently-signed ineligibility dates, no-trade
+  clauses with a consent flag, and destination restrictions
+  (`restrictedDestinations`, e.g. a matched offer sheet bars the tendering
+  team for one year).
+- **Draft rights**: unsigned drafted players move at zero salary via
+  `Trade.draftRightMovements`; ownership and duplicates checked, no roster
+  or matching effect. Completion search suggests them as throw-ins only
+  with `allowDraftRights`.
+- **Exceptions**: minimum contracts exempt from matching; declared
+  exceptions absorb incoming salary — traded player exceptions at
+  amount + $250k (no buffer above the first apron; prior-season TPEs
+  unusable above the first apron; no TPE usable above the second apron),
+  and since the 2023 CBA the mid-level/room/bi-annual exceptions at exact
+  amount via `TradeException.kind` (`non-taxpayer-mle`/`room`/`bae` use
+  hard-caps at the first apron, `taxpayer-mle` at the second). Expired
+  exceptions are violations. **Creation**: sending out more matching salary
+  than taken back creates an exception for the difference, expiring one
+  year after the trade, reported per team in
+  `TeamResult.createdTradeExceptions` (aggregate simplification: real
+  exceptions are created per outgoing player under non-simultaneous rules;
+  minimum-contract and existing-exception absorption do not consume the
+  difference; a team finishing at/below the cap creates none).
+- **Sign-and-trade** (`Trade.signAndTrades`, keyed by player id): 3–4
+  seasons, first year fully guaranteed, player on the sender's roster at
+  the previous season's end, completed before the regular season. The
+  receiver must finish at or below the first apron and is hard-capped
+  there; a sender finishing above the second apron cannot take back
+  salary, and taking back salary otherwise hard-caps the sender at the
+  second apron. A raise over 20% triggers base-year compensation (sender
+  counts the greater of previous salary and 50% of new; receiver counts
+  full). Re-trade/aggregation lock on the acquired player (later of
+  January 15 and three months) is a warning. Payroll convention:
+  `Player.salary` is the new first-year salary and sender payroll is
+  treated as including it.
+- **Two-way contracts** (`contractType: "two-way"` or
+  `TeamState.twoWayPlayers`): $0 for matching and payroll, create no trade
+  exception, occupy two-way slots (max 3) separate from the 15-man
+  standard roster, and are never suggested as completion filler.
+- **Trade window**: a date after the in-season deadline (Feb 11, 2027)
+  through the regular-season end is a violation; after the season,
+  trading reopens under offseason next-season-salary rules, which the
+  engine warns about rather than models.
+
+## Deferred / simplified
+
+- Non-guaranteed salary counting (pre-January-10 guarantee rules), kicker
+  cap at maximum salary, partial guarantees in matching, moratorium
+  mechanics, offseason next-season-salary matching, sign-and-trade
+  exception-type eligibility (which exceptions can fund a 3-year deal),
+  and buyout/setoff dead-money changes (dead money is inside
+  `unmodelledPayroll` in the snapshot and is not itemised or adjusted).
+  Trade-exception creation is netted per team rather than decomposed per
+  outgoing player (see Rules).
+- Pick conveyance is a held/conditional model, not executable encumbrance
+  chains: protection rollovers, least/most-favourable webs, and
+  "if not already settled" obligations are carried as descriptions and
+  held/conditional counts, so a verdict can be wrong where the prose terms
+  would resolve differently. Stepien is evaluated on that model.
+- Matching is evaluated on aggregate team salary, not per-player exception
+  decomposition (a team below the first apron can sometimes match in parts
+  to fit a deal this engine would reject, and vice versa in edge cases).
+
+## 2026-27 constants and sources
+
+Cap $164,961,000 · tax $200,428,000 · first apron $209,015,000 · second apron
+$221,686,000 — NBA announcement June 30, 2026 (reported by Sportsnet and
+HoopsWire). Matching cushion $9,096,000 and cash limit $8,495,000 per
+2023 CBA Art. VII §6(j) figures as summarised in CBA 101-derived guides.
+Trade deadline Feb 11, 2027 (3 p.m. ET) per the NBA key-dates list;
+regular season Oct 20, 2026–Apr 11, 2027. Rule summaries cross-checked
+against Hoops Rumors' sign-and-trade glossary (3–4 years, first year
+guaranteed, first-apron hard cap, second-apron sender rule), ESPN's
+transaction glossary (trade-exception creation and use, sign-and-trade),
+Sportsnet's trade-deadline primer (two-way contracts count $0, create no
+exception), and Fanspo's trade-machine rulebook (prior-season exception
+ban above the first apron, no exception use above the second, Jan 15
+sign-and-trade re-trade restriction, base-year compensation).
+
+Fixture (December 2026, approximate): Toronto apron salary $208,051,402,
+hard-capped at the first apron with $963,598 of room (capsheets.com /
+sportsbugle.com, Dec 6, 2026); Washington $194,462,525, also hard-capped
+(capsheets.com / fanspo.com). Anthony Davis $58,456,566 in 2026-27 with a
+$62,786,682 player option for 2027-28 (Basketball-Reference contracts).
+Only scenario-relevant players are modelled individually; the third
+"facilitator" team and two filler contracts are synthetic and labelled so.
+
+## Replay validation (real trades)
+
+The validator is checked against reality: 18 real completed trades
+reconstructed from public sources (Hoops Rumors, SalarySwish,
+Basketball-Reference, Sports Business Classroom apron trackers, RealGM;
+per-figure sources in `data-raw/replay/*.json` in the repo) and asserted
+in `tests/replay.test.ts`. The same table is available to agents via the
+`replay_validation` MCP tool and the `REPLAY_VALIDATION` export.
+
+Accuracy is **partial** for every entry: trade terms and moved salaries
+are sourced exact, but pre-trade Apron Team Salary is generally derived
+(reported distance-to-tax/apron, or end-of-season tracker minus the trade
+delta) and roster counts are estimated where noted. A legal verdict
+proves the modelled rules accept the real construction on sourced
+figures — not that every input was exact.
+
+**17 of 18 replay legal.** The one disagreement is a documented data gap,
+asserted exactly in tests so a new disagreement cannot hide inside it.
+
+| Date | Trade | Verdict | Notes |
+|---|---|---|---|
+| 2024-07-06 | Mikal Bridges (BKN-NYK) | legal | Five firsts + swap pass Stepien; Milton S&T BYC warning; prior-season TPE absorption |
+| 2024-07-08 | DeRozan sign-and-trade (CHI-SAC-SAS) | legal | S&T receiver hard-capped first apron; cap-room absorption; $2M cash |
+| 2024-07-19 | Ziaire Williams (MEM-BKN) | legal | Absorbed into $9.5M TPE; created-exception amount netted |
+| 2024-10-02 | Towns (MIN-NYK-CHA) | legal | 100% match above first apron; $7.2M cash near limit; room-exception S&T absorptions; preseason rosters |
+| 2025-02-01 | Mo Bamba minimum (LAC-UTA) | legal | Minimum exception both ways; expanded-matching trigger |
+| 2025-02-02 | Doncic / Davis (DAL-LAL-UTA) | legal | 100% match excl. minimum; kicker waived; room exception; waiver encoded |
+| 2025-02-03 | Fox / LaVine (SAC-SAS-CHI) | legal | Partial bonus counted; expanded matching; two waivers encoded; per-player TPE structuring not reconstructed |
+| 2025-02-06 | Butler five-team (MIA-GSW-UTA-DET-TOR) | legal | Nine movements; GSW under first-apron hard cap; MIA cash amounts unsourced, omitted |
+| 2025-02-06 | Hunter (ATL-CLE) | legal | Hard-cap consequence differs: aggregate matching reports second-apron trigger, per-player structuring hard-capped CLE at first apron |
+| 2025-02-06 | Middleton / Kuzma (MIL-WAS-NYK-SAS) | **illegal — data gap** | WAS matching short $71,727: unmodelled likely incentives in Kuzma's outgoing salary. MIL aggregation + cash from above second apron legal because MIL finished below it |
+| 2025-06-15 | Bane (MEM-ORL) | legal | June-window Stepien (2025+2026+2028+2030 firsts); next-season hard-cap test not modelled |
+| 2025-06-30 | Lakers/Bulls cash for pick rights | legal | $2.5M cash within sourced season limit; draft rights zero salary |
+| 2025-07-06 | Durant (PHX-HOU core) | legal | Core of seven-team deal only; exact 100% match; HOU trigger differs (Capela S&T excluded) |
+| 2025-07-06 | McCollum / Poole (WAS-NOP-HOU) | legal | 125% expanded matching within $57k of ceiling |
+| 2025-07-07 | Holiday / Simons (BOS-POR) | legal | Above second apron taking back less; created exception $4,721,429 |
+| 2025-07-07 | Porzingis (BOS-ATL-BKN) | legal | Ducking below second apron; created exception $22,531,707; BKN payroll estimated |
+| 2026-02-05 | Davis to Washington (DAL-WAS-CHA) | legal | TPE + non-taxpayer MLE + minimum absorption stack; created-exception amount netted |
+| 2026-09-14 | Kawhi returns to Toronto (TOR-LAC) | legal | Kicker waived in full; expanded matching hard-caps TOR at first apron; LAC created exception within $1 of reported |
+
+Bugs replay caught and fixed (0.7.1): offseason/preseason roster maximum
+is 21 (not 15) and the 13-man minimum only binds in-season; Stepien's
+future-draft window starts after the imminent draft in the June
+post-season window; MLE/room/BAE exceptions absorb traded players at
+exact amount with hard-cap triggers (`TradeException.kind`); waivers to
+make roster room are part of real deals (`side.waivedCount`).
+
+Known disagreements beyond the Middleton data gap: created
+trade-exception amounts are netted per team, so they differ from reported
+per-player exceptions in multi-player deals (Fox, Davis 2026, Ziaire
+Williams, Bridges); and aggregate matching cannot reproduce per-player
+structuring consequences (Hunter hard cap, above).
+
+## MCP server (for agents)
+
+This is a lib for agents — nobody types by hand anymore. The MCP surface is
+the primary interface; the importable core above stays zero-dependency, and
+only the server entry pulls in `@modelcontextprotocol/sdk`.
+
+```json
+{
+  "mcpServers": {
+    "collective-bargaining-agreement": {
+      "command": "npx",
+      "args": ["-y", "collective-bargaining-agreement-mcp"]
+    }
+  }
+}
+```
+
+From a local checkout instead: `"command": "node", "args": ["/path/to/cba-lib/dist/mcp.js"]`
+(after `npm run build`).
+
+### Hosted endpoint (streamable HTTP)
+
+The same eight tools over stateless streamable HTTP — no install, agents
+connect by URL. Built and locally verified; deployment pending (see
+`docs/hosted-endpoint.md` for the standalone-worker vs site-worker
+options and exact steps). Target URL once live:
+
+```json
+{
+  "mcpServers": {
+    "collective-bargaining-agreement": {
+      "url": "https://starikov.dev/cba-mcp"
+    }
+  }
+}
+```
+
+or `claude mcp add --transport http collective-bargaining-agreement https://starikov.dev/cba-mcp`.
+GET on the endpoint returns a description JSON. The endpoint is
+stateless and read-only over the bundled snapshot (535 KB worker bundle,
+142 KB gzipped); `complete_trade` is node-budgeted, and a route-level
+rate limit is the suggested abuse guardrail. Self-hosting: the fetch
+handler is exported as `handleCbaMcpRequest` from
+`collective-bargaining-agreement/http` (Web Standards only — Workers,
+Deno, Bun, Node 18+), with a ready `wrangler.toml` in the repo.
+
+Tools:
+
+- **`validate_trade`** — `{ trade }` in (optional `state` overrides the
+  built-in snapshot); structured result out: `legal`, `violations` (rule,
+  teamId, detail, exact dollar `shortfall`), `warnings`, per-team payrolls,
+  and human-readable `explanation` lines.
+- **`complete_trade`** — `{ partial, options }` in (optional `state` as
+  above; facilitator ids refer to snapshot teams by default); ranked legal
+  completions out, each with the full trade, validation result, added
+  movements, transparent score breakdown, and value evaluation (see
+  "Completion search" and "Value model" above). `options.values`,
+  `options.ranking` (`legal`/`balanced`/`value`), `options.dollarsPerWin`
+  and `options.expectedSlots` drive fairness ranking. Empty completions
+  come with `failure.summary` explaining why.
+- **`evaluate_trade`** — `{ trade, options }` in; legality plus per-team
+  surplus accounting, imbalance, and fairness label out. Supply
+  `options.values` (gross `valueDollars` or `wins` per player id) for a
+  real grade; without them the labelled salary-as-value default applies
+  and the result flags it.
+- **`league_snapshot`** — snapshot metadata (as-of dates, sources, coverage,
+  accuracy tier, known gaps) plus the 30-team payroll table with hard caps,
+  apron room, and held first-round pick years. `includeRosters: true` adds
+  player lists (ids are slugified names, e.g. `anthony-davis`);
+  `includePicks: true` adds draft-pick holdings with ids like
+  `tor-2028-r1-1`; `includeDraftRights: true` adds unsigned draft rights
+  (ids like `sergio-llull-draft-rights`) and two-way players; `teamIds`
+  narrows the response.
+- **`explain_rules`** — the 2026-27 constants, matching-band summary, and
+  the value-model constants/curve/limits, so an agent can reason about a
+  construction before validating or grading it.
+- **`demo_davis_trade`** — no input; returns the Toronto/Washington fixture
+  with the illegal two-team Davis package and the legal three-team
+  construction, inputs and results, plus a value section (labelled
+  illustrative caller values, evaluations, legal-vs-balanced completion
+  ranking), so an agent can learn the shapes instantly.
+- **`replay_validation`** — no input; the 18-real-trade replay table
+  (verdicts, accuracy, notes), bugs replay caught, and known
+  disagreements. The credibility check for `validate_trade` (see "Replay
+  validation" below).
+- **`max_incoming_salary`** — `{ payrollBefore, outgoingSalary }` quick
+  ceiling check with tier reasoning. A ceiling only; `validate_trade` is
+  the authority.
+
+By default the tools run on the built-in snapshot (see "League snapshot"
+above); pass your own `state` to override, modelling only the teams and
+players in the trade, with `payroll` as Apron Team Salary. The Davis
+fixture is the worked example.
+
+## Demo
+
+`npm run demo` — the Anthony Davis scenario:
+
+```
+TOR: out $49,116,071, in $58,456,566 (max $50,079,669), payroll $208,051,402 -> $217,391,897, roster 14 -> 13.
+WAS: out $58,456,566, in $50,091,071 (max $73,009,041), payroll $194,462,525 -> $186,097,030, roster 15 -> 16.
+ILLEGAL [salary-matching] TOR takes back $58,456,566 against $49,116,071 outgoing; the first-apron ceiling (100% matching above the first apron) allows at most $50,079,669. Shortfall: $8,376,897.
+ILLEGAL [hard-cap] TOR is hard-capped at the first apron ($209,015,000); resulting payroll $217,391,897 exceeds it. Shortfall: $8,376,897.
+ILLEGAL [roster-size] WAS would carry 16 standard contracts; the maximum is 15. 1 player(s) must be waived or rerouted.
+Verdict: ILLEGAL — 3 violation(s).
+```
+
+A legal three-team construction (both guards + Poeltl out of Toronto, a
+cap-room facilitator absorbing Quickley) validates clean in the same demo —
+which is why reported Davis constructions needed three teams: even sending
+both guards and Poeltl straight to Washington breaks Washington's hard cap
+and roster limit.
+
+## Develop
+
+```
+npm install   # devDeps only: typescript, @types/node
+npm test      # node:test, runs the TypeScript sources directly (Node >= 22.6)
+npm run build # tsc -> dist/
+npm run demo
+```
+
+MIT. Not affiliated with the NBA. Prototype — not legal or cap advice.

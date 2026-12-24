@@ -1,0 +1,93 @@
+{
+  "teamId": "DET",
+  "name": "Detroit Pistons",
+  "payroll": 194498178,
+  "hardCap": "first",
+  "rosterCount": 15,
+  "players": [
+    {
+      "name": "Cade Cunningham",
+      "salary": 50105628
+    },
+    {
+      "name": "Jalen Duren",
+      "salary": 40160643,
+      "notes": "Cannot be traded before Jan. 15, 2027"
+    },
+    {
+      "name": "John Collins",
+      "salary": 17000000
+    },
+    {
+      "name": "Duncan Robinson",
+      "salary": 15992957
+    },
+    {
+      "name": "Isaiah Joe",
+      "salary": 11323006
+    },
+    {
+      "name": "Ausar Thompson",
+      "salary": 11117925,
+      "notes": "Rookie extension signed"
+    },
+    {
+      "name": "Kevin Huerter",
+      "salary": 9507042
+    },
+    {
+      "name": "Ronald Holland II",
+      "salary": 9069600
+    },
+    {
+      "name": "Paul Reed",
+      "salary": 5602689
+    },
+    {
+      "name": "Ebuka Okorie",
+      "salary": 4481280
+    },
+    {
+      "name": "Daniss Jenkins",
+      "salary": 4000000
+    },
+    {
+      "name": "Javonte Green",
+      "salary": 3943679,
+      "notes": "Can block a trade"
+    },
+    {
+      "name": "Taurean Prince",
+      "salary": 3815861,
+      "isMinimum": true
+    },
+    {
+      "name": "Tolu Smith",
+      "salary": 2411090,
+      "isMinimum": true
+    },
+    {
+      "name": "Chaz Lanier",
+      "salary": 2150917
+    }
+  ],
+  "twoWays": [
+    "Ugonna Onyenso",
+    "Elijah Harkless",
+    "Isaac Jones"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 15000000,
+      "expires": "2027-07-08",
+      "from": "Isaiah Stewart"
+    },
+    {
+      "amount": 5198983,
+      "expires": "2027-07-08",
+      "from": "Marcus Sasser"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/pistons",
+  "asOf": "2026-12-06"
+}

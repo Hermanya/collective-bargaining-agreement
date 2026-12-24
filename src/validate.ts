@@ -1,0 +1,970 @@
+import type {
+  CreatedTradeException,
+  DraftPick,
+  DraftRight,
+  HardCap,
+  LeagueState,
+  PickMovement,
+  Player,
+  SignAndTradeTerms,
+  TeamResult,
+  TeamState,
+  Trade,
+  TradeWarning,
+  ValidationResult,
+  Violation,
+} from "./types.ts";
+
+export function fmt(n: number): string {
+  const sign = n < 0 ? "-" : "";
+  const abs = Math.abs(Math.round(n));
+  return `${sign}$${abs.toLocaleString("en-US")}`;
+}
+
+/** Salary figure the receiving team counts for matching and payroll:
+ *  poison-pill average if set, plus any trade kicker. Two-way contracts
+ *  count $0. */
+export function incomingSalaryOf(player: Player): number {
+  if (player.contractType === "two-way") return 0;
+  const base = player.poisonPillIncomingSalary ?? player.salary;
+  const kicker = player.tradeKickerPct ? player.salary * player.tradeKickerPct : 0;
+  return Math.round(base + kicker);
+}
+
+/** Salary figure the sending team counts as outgoing for matching.
+ *  Two-way contracts count $0. In a sign-and-trade with a raise over 20%
+ *  (base-year compensation), the figure is the greater of the previous
+ *  salary and 50% of the new salary; the receiver counts the full salary. */
+export function outgoingSalaryOf(
+  player: Player,
+  signAndTrade?: SignAndTradeTerms,
+): number {
+  if (player.contractType === "two-way") return 0;
+  if (
+    signAndTrade?.previousSalary !== undefined &&
+    player.salary > signAndTrade.previousSalary * 1.2
+  ) {
+    return Math.max(signAndTrade.previousSalary, Math.round(player.salary / 2));
+  }
+  return player.salary;
+}
+
+function addOneYear(isoDate: string): string {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return isoDate;
+  d.setUTCFullYear(d.getUTCFullYear() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Maximum incoming salary for a team, by where its payroll lands after the trade.
+ *
+ * - Resulting payroll at/below the cap: absorb into cap room + $250k.
+ * - Over the cap, resulting payroll below the first apron: expanded matching —
+ *   the greater of (a) the lesser of 200% + $250k and outgoing + cushion,
+ *   and (b) 125% + $250k. (CBA Art. VII §6(j), expanded Traded Player exception.)
+ * - Resulting payroll above the first apron: 100% of outgoing, no buffer.
+ *
+ * `payrollBefore` is Apron Team Salary before the trade.
+ */
+export function maxIncomingSalary(
+  constants: LeagueState["constants"],
+  payrollBefore: number,
+  outgoingSalary: number,
+): number {
+  const { salaryCap, firstApron, matchingCushion, matchingBuffer } = constants;
+  const payrollWithoutOutgoing = payrollBefore - outgoingSalary;
+
+  // Cap-room absorption: incoming that keeps the team at/below cap + buffer.
+  const capRoomMax = salaryCap + matchingBuffer - payrollWithoutOutgoing;
+
+  const expanded = Math.max(
+    Math.min(2 * outgoingSalary + matchingBuffer, outgoingSalary + matchingCushion),
+    Math.floor(1.25 * outgoingSalary) + matchingBuffer,
+  );
+
+  // The expanded bands are only available if the resulting payroll stays
+  // below the first apron; above it, matching is a strict 100%.
+  const expandedCeiling = firstApron - payrollWithoutOutgoing; // exclusive-ish bound
+  const expandedMax = Math.min(expanded, Math.max(expandedCeiling, 0));
+
+  return Math.max(capRoomMax, expandedMax, outgoingSalary);
+}
+
+function apronLine(constants: LeagueState["constants"], hardCap: HardCap): number | null {
+  if (hardCap === "first") return constants.firstApron;
+  if (hardCap === "second") return constants.secondApron;
+  return null;
+}
+
+export function validateTrade(state: LeagueState, trade: Trade): ValidationResult {
+  const { constants } = state;
+  const violations: Violation[] = [];
+  const warnings: TradeWarning[] = [];
+  const explanation: string[] = [];
+
+  const teamById = new Map(state.teams.map((t) => [t.id, t]));
+  const playerOwner = new Map<string, { team: TeamState; player: Player }>();
+  for (const team of state.teams) {
+    for (const player of team.players) playerOwner.set(player.id, { team, player });
+    for (const player of team.twoWayPlayers ?? []) {
+      if (!playerOwner.has(player.id)) {
+        playerOwner.set(player.id, { team, player: { ...player, contractType: "two-way" } });
+      }
+    }
+  }
+
+  // --- Trade window --------------------------------------------------------
+  // In-season trades close at the deadline and reopen after the regular
+  // season under offseason rules (next-season salaries, expiring-contract
+  // restrictions) this engine does not model — hence violation only for
+  // the certain window, warnings outside it.
+  {
+    const seasonStartYear = Number.parseInt(constants.season.slice(0, 4), 10);
+    const leagueYearStart = Number.isFinite(seasonStartYear)
+      ? `${seasonStartYear}-07-01`
+      : undefined;
+    const leagueYearEnd = Number.isFinite(seasonStartYear)
+      ? `${seasonStartYear + 1}-06-30`
+      : undefined;
+    if (
+      constants.tradeDeadline &&
+      constants.regularSeasonEnd &&
+      state.date > constants.tradeDeadline &&
+      state.date <= constants.regularSeasonEnd
+    ) {
+      violations.push({
+        rule: "trade-window",
+        teamId: trade.sides[0]?.teamId ?? "",
+        detail:
+          `Trade date ${state.date} is after the ${constants.season} trade deadline ` +
+          `(${constants.tradeDeadline}) and before the regular season ends ` +
+          `(${constants.regularSeasonEnd}); in-season trading is closed.`,
+      });
+    } else if (
+      constants.regularSeasonEnd &&
+      leagueYearEnd &&
+      state.date > constants.regularSeasonEnd &&
+      state.date <= leagueYearEnd
+    ) {
+      warnings.push({
+        rule: "trade-window",
+        teamId: trade.sides[0]?.teamId ?? "",
+        detail:
+          `Trade date ${state.date} is in the offseason window after the regular season: ` +
+          `trading has reopened, but next-season salaries and expiring-contract rules ` +
+          `apply and are not modelled; figures here use current-season salary.`,
+      });
+    } else if (leagueYearStart && state.date < leagueYearStart) {
+      warnings.push({
+        rule: "trade-window",
+        teamId: trade.sides[0]?.teamId ?? "",
+        detail:
+          `Trade date ${state.date} precedes the ${constants.season} league year ` +
+          `(starts ${leagueYearStart}); prior-season salaries and rules would apply.`,
+      });
+    }
+  }
+
+  const sideByTeam = new Map(trade.sides.map((s) => [s.teamId, s]));
+  for (const side of trade.sides) {
+    if (!teamById.has(side.teamId)) {
+      violations.push({
+        rule: "unknown-team",
+        teamId: side.teamId,
+        detail: `Team "${side.teamId}" is not in the league state.`,
+      });
+    }
+  }
+
+  // Resolve destinations.
+  const destinationOf = (playerId: string, fromTeamId: string): string | undefined => {
+    const explicit = trade.playerDestinations?.[playerId];
+    if (explicit) return explicit;
+    if (trade.sides.length === 2) {
+      return trade.sides.find((s) => s.teamId !== fromTeamId)?.teamId;
+    }
+    return undefined;
+  };
+
+  interface Flow {
+    player: Player;
+    fromTeamId: string;
+    toTeamId: string;
+  }
+  const flows: Flow[] = [];
+  const seenOutgoing = new Set<string>();
+
+  for (const side of trade.sides) {
+    for (const playerId of side.outgoingPlayerIds) {
+      if (seenOutgoing.has(playerId)) {
+        violations.push({
+          rule: "duplicate-player",
+          teamId: side.teamId,
+          detail: `Player "${playerId}" is listed as outgoing more than once.`,
+        });
+        continue;
+      }
+      seenOutgoing.add(playerId);
+      const owned = playerOwner.get(playerId);
+      if (!owned || owned.team.id !== side.teamId) {
+        violations.push({
+          rule: "unknown-player",
+          teamId: side.teamId,
+          detail: `Player "${playerId}" is not on ${side.teamId}'s roster in the league state.`,
+        });
+        continue;
+      }
+      const toTeamId = destinationOf(playerId, side.teamId);
+      if (!toTeamId || !sideByTeam.has(toTeamId)) {
+        violations.push({
+          rule: "unknown-team",
+          teamId: side.teamId,
+          detail: `No destination team resolved for player "${owned.player.name}" (multi-team trades need playerDestinations).`,
+        });
+        continue;
+      }
+      flows.push({ player: owned.player, fromTeamId: side.teamId, toTeamId });
+    }
+  }
+
+  // --- Pick movements ------------------------------------------------------
+  // Normalise the two input forms (Trade.pickMovements, and legacy
+  // outgoingPickIds + pickDestinations) into one flow list, checking
+  // ownership, duplicates, destinations, and frozen picks.
+  const pickOwner = new Map<string, { team: TeamState; pick: DraftPick }>();
+  for (const team of state.teams) {
+    for (const pick of team.picks ?? []) {
+      if (!pickOwner.has(pick.id)) pickOwner.set(pick.id, { team, pick });
+    }
+  }
+  const rawPickMovements: PickMovement[] = [...(trade.pickMovements ?? [])];
+  for (const side of trade.sides) {
+    for (const pickId of side.outgoingPickIds ?? []) {
+      const toTeamId =
+        trade.pickDestinations?.[pickId] ??
+        (trade.sides.length === 2
+          ? trade.sides.find((s) => s.teamId !== side.teamId)?.teamId
+          : undefined);
+      rawPickMovements.push({ pickId, fromTeamId: side.teamId, toTeamId: toTeamId ?? "" });
+    }
+  }
+  interface PickFlow {
+    pick: DraftPick;
+    fromTeamId: string;
+    toTeamId: string;
+  }
+  const pickFlows: PickFlow[] = [];
+  const seenPickIds = new Set<string>();
+  for (const movement of rawPickMovements) {
+    if (seenPickIds.has(movement.pickId)) {
+      violations.push({
+        rule: "duplicate-pick",
+        teamId: movement.fromTeamId,
+        detail: `Pick "${movement.pickId}" is listed as moving more than once.`,
+      });
+      continue;
+    }
+    seenPickIds.add(movement.pickId);
+    const owned = pickOwner.get(movement.pickId);
+    if (!owned || owned.team.id !== movement.fromTeamId) {
+      violations.push({
+        rule: "unknown-pick",
+        teamId: movement.fromTeamId,
+        detail: owned
+          ? `Pick "${movement.pickId}" is held by ${owned.team.id}, not ${movement.fromTeamId}; a team cannot trade a pick it does not hold.`
+          : `Pick "${movement.pickId}" is not in the league state.`,
+      });
+      continue;
+    }
+    if (!movement.toTeamId || !sideByTeam.has(movement.toTeamId)) {
+      violations.push({
+        rule: "unknown-team",
+        teamId: movement.fromTeamId,
+        detail: `No destination team resolved for pick "${movement.pickId}" (multi-team trades need pickMovements or pickDestinations).`,
+      });
+      continue;
+    }
+    if (owned.pick.frozen) {
+      violations.push({
+        rule: "frozen-pick",
+        teamId: movement.fromTeamId,
+        detail:
+          `${movement.fromTeamId}'s ${owned.pick.year} first-round pick is frozen` +
+          (owned.pick.frozenThrough ? ` through ${owned.pick.frozenThrough}` : "") +
+          ` (second-apron penalty) and cannot be traded.`,
+      });
+    }
+    pickFlows.push({ pick: owned.pick, fromTeamId: movement.fromTeamId, toTeamId: movement.toTeamId });
+  }
+
+  // --- Draft-right movements -------------------------------------------------
+  // Zero-salary unsigned drafted players. Ownership, duplicates, and
+  // destinations checked like picks; no salary, roster, or Stepien effect.
+  const draftRightOwner = new Map<string, { team: TeamState; right: DraftRight }>();
+  for (const team of state.teams) {
+    for (const right of team.draftRights ?? []) {
+      if (!draftRightOwner.has(right.id)) draftRightOwner.set(right.id, { team, right });
+    }
+  }
+  interface DraftRightFlow {
+    right: DraftRight;
+    fromTeamId: string;
+    toTeamId: string;
+  }
+  const draftRightFlows: DraftRightFlow[] = [];
+  const seenDraftRightIds = new Set<string>();
+  for (const movement of trade.draftRightMovements ?? []) {
+    if (seenDraftRightIds.has(movement.draftRightId)) {
+      violations.push({
+        rule: "duplicate-draft-right",
+        teamId: movement.fromTeamId,
+        detail: `Draft rights to "${movement.draftRightId}" are listed as moving more than once.`,
+      });
+      continue;
+    }
+    seenDraftRightIds.add(movement.draftRightId);
+    const owned = draftRightOwner.get(movement.draftRightId);
+    if (!owned || owned.team.id !== movement.fromTeamId) {
+      violations.push({
+        rule: "unknown-draft-right",
+        teamId: movement.fromTeamId,
+        detail: owned
+          ? `Draft rights to ${owned.right.playerName} are held by ${owned.team.id}, not ${movement.fromTeamId}; a team cannot trade rights it does not hold.`
+          : `Draft right "${movement.draftRightId}" is not in the league state.`,
+      });
+      continue;
+    }
+    if (!movement.toTeamId || !sideByTeam.has(movement.toTeamId)) {
+      violations.push({
+        rule: "unknown-team",
+        teamId: movement.fromTeamId,
+        detail: `No destination team resolved for draft rights to ${owned.right.playerName}.`,
+      });
+      continue;
+    }
+    draftRightFlows.push({ right: owned.right, fromTeamId: movement.fromTeamId, toTeamId: movement.toTeamId });
+  }
+
+  const teams: TeamResult[] = [];
+  const resultingPayrolls: Record<string, number> = {};
+
+  for (const side of trade.sides) {
+    const team = teamById.get(side.teamId);
+    if (!team) continue;
+
+    const outgoing = flows.filter((f) => f.fromTeamId === team.id);
+    const incoming = flows.filter((f) => f.toTeamId === team.id);
+
+    const isTwoWay = (f: Flow) => f.player.contractType === "two-way";
+    const outgoingStandard = outgoing.filter((f) => !isTwoWay(f));
+    const incomingStandard = incoming.filter((f) => !isTwoWay(f));
+    // Matching figures: BYC can shrink a sign-and-trade sender's outgoing
+    // figure; payroll moves by full standard-contract salary. Two-way
+    // contracts count $0 everywhere except the two-way slot count.
+    const outgoingSalary = outgoing.reduce(
+      (sum, f) => sum + outgoingSalaryOf(f.player, trade.signAndTrades?.[f.player.id]),
+      0,
+    );
+    const outgoingPayrollSalary = outgoingStandard.reduce((sum, f) => sum + f.player.salary, 0);
+    const incomingSalary = incoming.reduce((sum, f) => sum + incomingSalaryOf(f.player), 0);
+
+    const payrollAfter = team.payroll - outgoingPayrollSalary + incomingSalary;
+    const rosterAfter =
+      team.rosterCount -
+      outgoingStandard.length +
+      incomingStandard.length -
+      (side.waivedCount ?? 0);
+    const twoWayBefore =
+      team.twoWayCount ??
+      (team.twoWayPlayers?.length ??
+        team.players.filter((pl) => pl.contractType === "two-way").length);
+    const twoWayCountAfter =
+      twoWayBefore -
+      outgoing.filter(isTwoWay).length +
+      incoming.filter(isTwoWay).length;
+    const aboveSecondApronAfter = payrollAfter > constants.secondApron;
+    const aboveFirstApronAfter = payrollAfter > constants.firstApron;
+
+    // Salary exempt from matching: minimum contracts, and salary absorbed
+    // into a traded player exception (amount + $250k buffer; the buffer is
+    // unavailable above the first apron, prior-season exceptions are
+    // unusable above the first apron, and no exception is usable above
+    // the second apron).
+    let exempt = incoming
+      .filter((f) => f.player.isMinimum && !isTwoWay(f))
+      .reduce((sum, f) => sum + incomingSalaryOf(f.player), 0);
+    const seasonStartYearForTpe = Number.parseInt(constants.season.slice(0, 4), 10);
+    const leagueYearStart = Number.isFinite(seasonStartYearForTpe)
+      ? `${seasonStartYearForTpe}-07-01`
+      : undefined;
+    // Hard cap an exception use itself triggers (MLE/room/BAE absorption).
+    let exceptionHardCap: HardCap = null;
+    for (const tpeId of side.useTradeExceptionIds ?? []) {
+      const tpe = team.tradeExceptions?.find((t) => t.id === tpeId);
+      if (!tpe) {
+        violations.push({
+          rule: "trade-exception",
+          teamId: team.id,
+          detail: `${team.id} declares use of trade exception "${tpeId}", which is not in the league state.`,
+        });
+        continue;
+      }
+      const kind = tpe.kind ?? "tpe";
+      const kindLabel =
+        kind === "tpe"
+          ? "traded player exception"
+          : kind === "non-taxpayer-mle"
+            ? "non-taxpayer mid-level exception"
+            : kind === "taxpayer-mle"
+              ? "taxpayer mid-level exception"
+              : kind === "room"
+                ? "room exception"
+                : "bi-annual exception";
+      if (tpe.expires && tpe.expires < state.date) {
+        violations.push({
+          rule: "trade-exception",
+          teamId: team.id,
+          detail: `${team.id}'s ${fmt(tpe.amount)} ${kindLabel} expired ${tpe.expires}.`,
+        });
+        continue;
+      }
+      if (kind === "tpe" || kind === "taxpayer-mle") {
+        if (aboveSecondApronAfter) {
+          violations.push({
+            rule: "trade-exception",
+            teamId: team.id,
+            detail:
+              `${team.id} finishes above the second apron and cannot use a ${kindLabel}` +
+              `${tpe.fromSignAndTrade ? " created via sign-and-trade" : ""} to acquire salary.`,
+          });
+          continue;
+        }
+      } else if (aboveFirstApronAfter) {
+        // Non-taxpayer MLE / room / BAE use hard-caps at the first apron.
+        violations.push({
+          rule: "trade-exception",
+          teamId: team.id,
+          detail:
+            `${team.id} finishes above the first apron and cannot use the ${kindLabel} ` +
+            `to acquire salary; using it hard-caps a team at the first apron.`,
+          shortfall: payrollAfter - constants.firstApron,
+        });
+        continue;
+      }
+      if (
+        kind === "tpe" &&
+        aboveFirstApronAfter &&
+        tpe.createdDate &&
+        leagueYearStart &&
+        tpe.createdDate < leagueYearStart
+      ) {
+        violations.push({
+          rule: "trade-exception",
+          teamId: team.id,
+          detail:
+            `${team.id} finishes above the first apron and cannot use a trade exception ` +
+            `created in a prior league year (${tpe.createdDate}).`,
+        });
+        continue;
+      }
+      // Only a TPE absorbs amount + $250k; MLE/room/BAE absorption is exact.
+      exempt +=
+        tpe.amount +
+        (kind === "tpe" && !aboveFirstApronAfter ? constants.matchingBuffer : 0);
+      if (kind === "non-taxpayer-mle" || kind === "room" || kind === "bae") {
+        exceptionHardCap = "first";
+      } else if (kind === "taxpayer-mle" && exceptionHardCap === null) {
+        exceptionHardCap = "second";
+      }
+    }
+    const matchableIncoming = Math.max(0, incomingSalary - exempt);
+    const maxIncoming = maxIncomingSalary(constants, team.payroll, outgoingSalary) + exempt;
+
+    resultingPayrolls[team.id] = payrollAfter;
+
+    const aggregating = outgoingStandard.length >= 2 && incomingStandard.length >= 1;
+
+    // --- Salary matching -------------------------------------------------
+    if (matchableIncoming > maxIncoming - exempt) {
+      const shortfall = incomingSalary - maxIncoming;
+      const band = aboveFirstApronAfter
+        ? "the first-apron ceiling (100% matching above the first apron)"
+        : "expanded matching bands";
+      violations.push({
+        rule: "salary-matching",
+        teamId: team.id,
+        detail:
+          `${team.id} takes back ${fmt(incomingSalary)} against ${fmt(outgoingSalary)} outgoing; ` +
+          `${band} allows at most ${fmt(maxIncoming)}.`,
+        shortfall,
+      });
+    }
+
+    // --- Hard cap (existing) ---------------------------------------------
+    const existingLine = apronLine(constants, team.hardCap);
+    if (existingLine !== null && payrollAfter > existingLine) {
+      violations.push({
+        rule: "hard-cap",
+        teamId: team.id,
+        detail:
+          `${team.id} is hard-capped at the ${team.hardCap} apron (${fmt(existingLine)}); ` +
+          `resulting payroll ${fmt(payrollAfter)} exceeds it.`,
+        shortfall: payrollAfter - existingLine,
+      });
+    }
+
+    // --- Aggregation ------------------------------------------------------
+    if (aboveSecondApronAfter && aggregating) {
+      violations.push({
+        rule: "aggregation-ban",
+        teamId: team.id,
+        detail:
+          `${team.id} finishes above the second apron (${fmt(constants.secondApron)}) and cannot ` +
+          `aggregate ${outgoingStandard.length} outgoing salaries to acquire a player.`,
+      });
+    }
+    for (const f of outgoing) {
+      if (
+        aggregating &&
+        f.player.aggregationLockedUntil &&
+        f.player.aggregationLockedUntil > state.date
+      ) {
+        violations.push({
+          rule: "aggregation-lock",
+          teamId: team.id,
+          detail:
+            `${f.player.name} was recently acquired; his salary cannot be aggregated ` +
+            `until ${f.player.aggregationLockedUntil}.`,
+        });
+      }
+    }
+
+    // --- Cash -------------------------------------------------------------
+    const cashOut = side.cashOut ?? 0;
+    if (cashOut > 0 && aboveSecondApronAfter) {
+      violations.push({
+        rule: "cash-ban",
+        teamId: team.id,
+        detail: `${team.id} finishes above the second apron and cannot send cash in a trade.`,
+        shortfall: cashOut,
+      });
+    }
+    const cashTotal = (team.cashSentThisSeason ?? 0) + cashOut;
+    if (cashTotal > constants.cashLimit) {
+      violations.push({
+        rule: "cash-limit",
+        teamId: team.id,
+        detail:
+          `${team.id} would send ${fmt(cashTotal)} in trade cash this season; ` +
+          `the limit is ${fmt(constants.cashLimit)}.`,
+        shortfall: cashTotal - constants.cashLimit,
+      });
+    }
+
+    // --- Roster size ------------------------------------------------------
+    // Offseason/preseason rosters may carry up to 21 standard contracts
+    // (cut to maxRoster by the regular season); the minimum likewise only
+    // binds in-season. Replay evidence: July sign-and-trades and October
+    // preseason deals routinely sit at 16-17.
+    const inSeason =
+      (!constants.regularSeasonStart || state.date >= constants.regularSeasonStart) &&
+      (!constants.regularSeasonEnd || state.date <= constants.regularSeasonEnd);
+    const maxRosterEffective = inSeason
+      ? constants.maxRoster
+      : (constants.maxOffseasonRoster ?? 21);
+    if (rosterAfter > maxRosterEffective) {
+      violations.push({
+        rule: "roster-size",
+        teamId: team.id,
+        detail:
+          `${team.id} would carry ${rosterAfter} standard contracts; the maximum is ` +
+          `${maxRosterEffective}${inSeason ? "" : " in the offseason/preseason"}. ` +
+          `${rosterAfter - maxRosterEffective} player(s) must be waived or rerouted.`,
+        shortfall: rosterAfter - maxRosterEffective,
+      });
+    } else if (inSeason && rosterAfter < constants.minRoster) {
+      warnings.push({
+        rule: "roster-size",
+        teamId: team.id,
+        detail: `${team.id} would carry ${rosterAfter} standard contracts, below the ${constants.minRoster}-man minimum; signings would be required.`,
+      });
+    }
+
+    const maxTwoWay = constants.maxTwoWay ?? 3;
+    if (twoWayCountAfter > maxTwoWay) {
+      violations.push({
+        rule: "two-way-roster",
+        teamId: team.id,
+        detail:
+          `${team.id} would carry ${twoWayCountAfter} two-way contracts; the maximum is ` +
+          `${maxTwoWay} two-way slots (separate from the ${constants.maxRoster}-man standard roster).`,
+        shortfall: twoWayCountAfter - maxTwoWay,
+      });
+    }
+
+    // --- Player-level restrictions ---------------------------------------
+    for (const f of outgoing) {
+      if (f.player.tradeEligibleDate && f.player.tradeEligibleDate > state.date) {
+        violations.push({
+          rule: "trade-eligibility",
+          teamId: team.id,
+          detail: `${f.player.name} cannot be traded until ${f.player.tradeEligibleDate} (recently signed).`,
+        });
+      }
+      if ((f.player.restrictedDestinations ?? []).includes(f.toTeamId)) {
+        violations.push({
+          rule: "restricted-destination",
+          teamId: team.id,
+          detail:
+            `${f.player.name} cannot be traded to ${f.toTeamId} ` +
+            `(destination restriction, e.g. matched offer sheet).`,
+        });
+      }
+      if (f.player.noTradeClause && !(side.consentedPlayerIds ?? []).includes(f.player.id)) {
+        violations.push({
+          rule: "no-trade-clause",
+          teamId: team.id,
+          detail: `${f.player.name} has a no-trade clause and has not consented to this trade.`,
+        });
+      }
+    }
+
+    // --- Picks: Stepien + dynamic frozen -----------------------------------
+    // Held (non-conditional) firsts are the Stepien inventory: swap rights
+    // count (the holder drafts someone that year, just maybe a worse slot);
+    // conditional firsts do not (they may never convey to the holder).
+    // A violation is a consecutive pair of future drafts the trade leaves
+    // with no held first in either year, where the trade sent a held first
+    // in one of those years — pre-existing encumbrance is not re-blamed.
+    const outgoingPicks = pickFlows.filter((f) => f.fromTeamId === team.id);
+    const incomingPicks = pickFlows.filter((f) => f.toTeamId === team.id);
+    const heldFirstCount = (flows: { pick: DraftPick }[], sign: 1 | -1, into: Map<number, number>) => {
+      for (const f of flows) {
+        if (f.pick.round === 1 && !f.pick.conditional) {
+          into.set(f.pick.year, (into.get(f.pick.year) ?? 0) + sign);
+        }
+      }
+      return into;
+    };
+    const heldFirstsAfter = heldFirstCount(
+      incomingPicks, 1,
+      heldFirstCount(outgoingPicks, -1,
+        heldFirstCount((team.picks ?? []).map((pick) => ({ pick })), 1, new Map())),
+    );
+    const firstRoundYearsAfter = [...heldFirstsAfter.entries()]
+      .filter(([, n]) => n > 0).map(([y]) => y).sort((a, b) => a - b);
+
+    const sentHeldFirstYears = new Set(
+      outgoingPicks.filter((f) => f.pick.round === 1 && !f.pick.conditional).map((f) => f.pick.year),
+    );
+    if (sentHeldFirstYears.size > 0) {
+      const seasonStartYear = Number.parseInt(constants.season.slice(0, 4), 10);
+      // Stepien governs consecutive *future* drafts. In the June window
+      // after the regular season ends (still the same league year), the
+      // imminent draft is the current draft, not a future one — replay
+      // evidence: Orlando's June 15, 2025 Bane deal sent the 2025 (#16),
+      // 2026, 2028 and 2030 firsts legally. Future drafts then start the
+      // following year.
+      const juneWindow =
+        constants.regularSeasonEnd !== undefined &&
+        Number.isFinite(seasonStartYear) &&
+        state.date > constants.regularSeasonEnd &&
+        state.date <= `${seasonStartYear + 1}-06-30`;
+      const nextDraftYear = Number.isFinite(seasonStartYear)
+        ? seasonStartYear + (juneWindow ? 2 : 1)
+        : Math.min(...sentHeldFirstYears);
+      const lastYear = Math.max(
+        nextDraftYear + 6,
+        ...(team.picks ?? []).map((p) => p.year),
+        ...sentHeldFirstYears,
+      );
+      for (let year = nextDraftYear; year < lastYear; year += 1) {
+        const stranded =
+          (heldFirstsAfter.get(year) ?? 0) <= 0 && (heldFirstsAfter.get(year + 1) ?? 0) <= 0;
+        const caused = sentHeldFirstYears.has(year) || sentHeldFirstYears.has(year + 1);
+        if (stranded && caused) {
+          const conditionalNote = (team.picks ?? []).some(
+            (p) => p.round === 1 && p.conditional && (p.year === year || p.year === year + 1) &&
+              !outgoingPicks.some((f) => f.pick.id === p.id),
+          )
+            ? " A conditional first in that window does not satisfy the rule, since it may not convey."
+            : "";
+          violations.push({
+            rule: "stepien",
+            teamId: team.id,
+            detail:
+              `Trading ${[...sentHeldFirstYears].sort((a, b) => a - b).join("/")} first-round pick(s) would leave ` +
+              `${team.id} without a held first-round pick in consecutive drafts ${year} and ${year + 1}, ` +
+              `violating the Stepien rule.${conditionalNote}`,
+          });
+        }
+      }
+    }
+
+    // Dynamic frozen pick: a team finishing above the second apron may not
+    // trade its first-round pick seven drafts out (the pick the apron
+    // penalty freezes). Snapshot data also flags already-frozen picks,
+    // enforced above regardless of payroll.
+    if (aboveSecondApronAfter) {
+      const seasonStartYear = Number.parseInt(constants.season.slice(0, 4), 10);
+      const frozenYear = Number.isFinite(seasonStartYear) ? seasonStartYear + 7 : Infinity;
+      for (const f of outgoingPicks) {
+        if (f.pick.round === 1 && !f.pick.frozen && f.pick.year >= frozenYear) {
+          violations.push({
+            rule: "frozen-pick",
+            teamId: team.id,
+            detail:
+              `${team.id} finishes above the second apron; its ${f.pick.year} first-round pick is ` +
+              `the seven-years-out pick the second-apron penalty freezes and cannot be traded.`,
+          });
+        }
+      }
+    }
+
+    // --- Sign-and-trade ----------------------------------------------------
+    const incomingSignAndTrades = incoming.filter((f) => trade.signAndTrades?.[f.player.id]);
+    const outgoingSignAndTrades = outgoing.filter((f) => trade.signAndTrades?.[f.player.id]);
+    for (const f of outgoingSignAndTrades) {
+      const terms = trade.signAndTrades![f.player.id]!;
+      if (terms.years < 3 || terms.years > 4) {
+        violations.push({
+          rule: "sign-and-trade",
+          teamId: team.id,
+          detail:
+            `Sign-and-trade contract for ${f.player.name} runs ${terms.years} season(s); ` +
+            `sign-and-trade deals must run 3 or 4 seasons (not counting option years).`,
+        });
+      }
+      if (!terms.firstYearGuaranteed) {
+        violations.push({
+          rule: "sign-and-trade",
+          teamId: team.id,
+          detail: `Sign-and-trade contract for ${f.player.name} must fully guarantee the first season.`,
+        });
+      }
+      if (terms.wasOnSenderRosterAtSeasonEnd === false) {
+        violations.push({
+          rule: "sign-and-trade",
+          teamId: team.id,
+          detail:
+            `${f.player.name} was not on ${team.id}'s roster at the end of the previous ` +
+            `season; a team can only sign-and-trade its own free agent.`,
+        });
+      }
+      if (constants.regularSeasonStart && state.date >= constants.regularSeasonStart) {
+        violations.push({
+          rule: "sign-and-trade",
+          teamId: team.id,
+          detail:
+            `Sign-and-trade of ${f.player.name} is dated ${state.date}, after the regular ` +
+            `season start (${constants.regularSeasonStart}); sign-and-trades must be ` +
+            `completed in the offseason, before the regular season.`,
+        });
+      }
+      if (
+        terms.previousSalary !== undefined &&
+        f.player.salary > terms.previousSalary * 1.2
+      ) {
+        warnings.push({
+          rule: "base-year-compensation",
+          teamId: team.id,
+          detail:
+            `${f.player.name}'s raise over 20% triggers base-year compensation: ` +
+            `${team.id}'s outgoing matching figure is ${fmt(outgoingSalaryOf(f.player, terms))} ` +
+            `(greater of previous salary and 50% of new), while ${f.toTeamId} counts ` +
+            `${fmt(incomingSalaryOf(f.player))}.`,
+        });
+      }
+      if (aboveSecondApronAfter && incomingSalary > 0) {
+        violations.push({
+          rule: "sign-and-trade",
+          teamId: team.id,
+          detail:
+            `${team.id} finishes above the second apron and cannot take back salary in ` +
+            `exchange for sign-and-traded ${f.player.name}, simultaneously or via a ` +
+            `trade exception.`,
+          shortfall: payrollAfter - constants.secondApron,
+        });
+      }
+    }
+    for (const f of incomingSignAndTrades) {
+      if (payrollAfter > constants.firstApron) {
+        violations.push({
+          rule: "sign-and-trade",
+          teamId: team.id,
+          detail:
+            `${team.id} acquires ${f.player.name} via sign-and-trade and finishes at ` +
+            `${fmt(payrollAfter)}, above the first apron (${fmt(constants.firstApron)}); ` +
+            `a sign-and-trade receiver must finish at or below the first apron and is ` +
+            `hard-capped there for the season.`,
+          shortfall: payrollAfter - constants.firstApron,
+        });
+      }
+      warnings.push({
+        rule: "sign-and-trade",
+        teamId: team.id,
+        detail:
+          `Acquiring ${f.player.name} via sign-and-trade hard-caps ${team.id} at the first ` +
+          `apron for the season; he cannot be re-traded until the later of January 15 and ` +
+          `three months after the trade, and his salary cannot be aggregated before then.`,
+      });
+    }
+
+    // --- Trade exception creation -------------------------------------------
+    // Sending out more matching salary than is taken back (minimum-contract
+    // and existing-exception absorption do not consume the difference)
+    // creates a traded player exception for the difference, usable for one
+    // year to absorb a player earning up to amount + $250k. Aggregate
+    // simplification: real exceptions are created per outgoing player under
+    // non-simultaneous rules; this engine nets the team's matching figures.
+    // A team finishing at/below the cap creates none (cap room supersedes).
+    const createdTradeExceptions: CreatedTradeException[] = [];
+    const createdAmount = outgoingSalary - matchableIncoming;
+    if (createdAmount > 0 && payrollAfter > constants.salaryCap) {
+      const fromSignAndTrade = outgoingSignAndTrades.length > 0;
+      createdTradeExceptions.push({
+        amount: createdAmount,
+        expires: addOneYear(state.date),
+        ...(fromSignAndTrade ? { fromSignAndTrade: true } : {}),
+        detail:
+          `${team.id} sends out ${fmt(outgoingSalary)} in matching salary and takes back ` +
+          `${fmt(matchableIncoming)}, creating a ${fmt(createdAmount)} traded player ` +
+          `exception expiring ${addOneYear(state.date)} (absorbs up to ` +
+          `${fmt(createdAmount + constants.matchingBuffer)}; unusable above the second ` +
+          `apron, and above the first apron once it is a prior-season exception).`,
+      });
+    }
+
+    // --- Hard caps the trade itself triggers (warnings) -------------------
+    let hardCapAfter: HardCap = team.hardCap;
+    if (incomingSignAndTrades.length > 0) {
+      hardCapAfter = "first";
+    } else if (outgoingSignAndTrades.length > 0 && incomingSalary > 0 && hardCapAfter === null) {
+      warnings.push({
+        rule: "hard-cap-trigger",
+        teamId: team.id,
+        detail:
+          `Taking back salary for a sign-and-traded player hard-caps ${team.id} at the ` +
+          `second apron (${fmt(constants.secondApron)}) for the season.`,
+      });
+      hardCapAfter = "second";
+    }
+    const tookBackMoreThan100 =
+      matchableIncoming > outgoingSalary + constants.matchingBuffer && outgoingSalary > 0;
+    if (tookBackMoreThan100 && !aboveFirstApronAfter && hardCapAfter === null) {
+      warnings.push({
+        rule: "hard-cap-trigger",
+        teamId: team.id,
+        detail:
+          `Taking back more than 100% + ${fmt(constants.matchingBuffer)} via the expanded ` +
+          `exception hard-caps ${team.id} at the first apron (${fmt(constants.firstApron)}) for the season.`,
+      });
+      hardCapAfter = "first";
+    }
+    if ((aggregating || cashOut > 0) && !aboveSecondApronAfter && hardCapAfter === null) {
+      warnings.push({
+        rule: "hard-cap-trigger",
+        teamId: team.id,
+        detail:
+          `${aggregating ? "Aggregating salaries" : "Sending cash"} hard-caps ${team.id} at the ` +
+          `second apron (${fmt(constants.secondApron)}) for the season.`,
+      });
+      hardCapAfter = "second";
+    }
+    if (exceptionHardCap === "first" && hardCapAfter !== "first") {
+      warnings.push({
+        rule: "hard-cap-trigger",
+        teamId: team.id,
+        detail:
+          `Absorbing salary via the mid-level/room/bi-annual exception hard-caps ${team.id} ` +
+          `at the first apron (${fmt(constants.firstApron)}) for the season.`,
+      });
+      hardCapAfter = "first";
+    } else if (exceptionHardCap === "second" && hardCapAfter === null) {
+      warnings.push({
+        rule: "hard-cap-trigger",
+        teamId: team.id,
+        detail:
+          `Absorbing salary via the taxpayer mid-level exception hard-caps ${team.id} ` +
+          `at the second apron (${fmt(constants.secondApron)}) for the season.`,
+      });
+      hardCapAfter = "second";
+    }
+
+    teams.push({
+      teamId: team.id,
+      outgoingSalary,
+      incomingSalary,
+      maxIncomingSalary: maxIncoming,
+      payrollBefore: team.payroll,
+      payrollAfter,
+      rosterAfter,
+      hardCapAfter,
+      outgoingPickIds: outgoingPicks.map((f) => f.pick.id),
+      incomingPickIds: incomingPicks.map((f) => f.pick.id),
+      firstRoundYearsAfter,
+      createdTradeExceptions,
+      outgoingDraftRightIds: draftRightFlows
+        .filter((f) => f.fromTeamId === team.id)
+        .map((f) => f.right.id),
+      incomingDraftRightIds: draftRightFlows
+        .filter((f) => f.toTeamId === team.id)
+        .map((f) => f.right.id),
+      twoWayCountAfter,
+    });
+
+    explanation.push(
+      `${team.id}: out ${fmt(outgoingSalary)}, in ${fmt(incomingSalary)} ` +
+        `(max ${fmt(maxIncoming)}), payroll ${fmt(team.payroll)} -> ${fmt(payrollAfter)}, ` +
+        `roster ${team.rosterCount} -> ${rosterAfter}.`,
+    );
+    if (outgoingPicks.length > 0 || incomingPicks.length > 0) {
+      const label = (f: PickFlow) =>
+        `${f.pick.year} round ${f.pick.round}${f.pick.conditional ? " (conditional)" : ""}` +
+        `${f.pick.originalTeamId && f.pick.originalTeamId !== team.id ? ` via ${f.pick.originalTeamId}` : ""}`;
+      explanation.push(
+        `${team.id} picks: out [${outgoingPicks.map(label).join(", ") || "none"}], ` +
+          `in [${incomingPicks.map(label).join(", ") || "none"}]; held firsts after: ` +
+          `${firstRoundYearsAfter.join(", ") || "none"}.`,
+      );
+    }
+    for (const tpe of createdTradeExceptions) {
+      explanation.push(`Trade exception created: ${tpe.detail}`);
+    }
+    const outgoingRights = draftRightFlows.filter((f) => f.fromTeamId === team.id);
+    const incomingRights = draftRightFlows.filter((f) => f.toTeamId === team.id);
+    if (outgoingRights.length > 0 || incomingRights.length > 0) {
+      const label = (f: DraftRightFlow) =>
+        `${f.right.playerName} (${f.right.draftYear}${f.right.pickNumber ? ` #${f.right.pickNumber}` : ""})`;
+      explanation.push(
+        `${team.id} draft rights: out [${outgoingRights.map(label).join(", ") || "none"}], ` +
+          `in [${incomingRights.map(label).join(", ") || "none"}] (zero salary).`,
+      );
+    }
+  }
+
+  for (const v of violations) {
+    explanation.push(
+      `ILLEGAL [${v.rule}] ${v.detail}` +
+        (v.shortfall !== undefined && v.rule !== "roster-size"
+          ? ` Shortfall: ${fmt(v.shortfall)}.`
+          : ""),
+    );
+  }
+  for (const w of warnings) explanation.push(`Note [${w.rule}] ${w.detail}`);
+  explanation.push(
+    violations.length === 0
+      ? "Verdict: LEGAL under the modelled rules."
+      : `Verdict: ILLEGAL — ${violations.length} violation(s).`,
+  );
+
+  return {
+    legal: violations.length === 0,
+    violations,
+    warnings,
+    teams,
+    resultingPayrolls,
+    explanation,
+  };
+}

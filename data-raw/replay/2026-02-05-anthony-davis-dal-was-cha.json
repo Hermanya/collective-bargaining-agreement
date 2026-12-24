@@ -1,0 +1,285 @@
+{
+  "slug": "2026-02-05-anthony-davis-dal-was-cha",
+  "title": "Anthony Davis to Washington (DAL-WAS-CHA three-team)",
+  "date": "2026-02-05",
+  "season": "2025-26",
+  "constants": {
+    "season": "2025-26",
+    "salaryCap": 154647000,
+    "luxuryTax": 187895000,
+    "firstApron": 195945000,
+    "secondApron": 207824000,
+    "matchingCushion": 8527000,
+    "matchingBuffer": 250000,
+    "cashLimit": 7964000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2026-02-05",
+    "regularSeasonStart": "2025-10-21",
+    "regularSeasonEnd": "2026-04-12",
+    "constantsNote": "Cap/tax/aprons: NBA June 30 2025 release. Cash limit $7,964,000 sourced (Hoops Rumors cash tracker). Cushion DERIVED proportionally: $7.5M (2023-24) x cap growth, rounded to nearest $1k; not directly sourced."
+  },
+  "teams": [
+    {
+      "id": "WAS",
+      "payrollBefore": 162607741,
+      "payrollSource": "DERIVED estimate: Mar 6 2026 apron/tax payroll $187,070,382 (Sports Business Classroom) minus net salary added in trade (+$24,462,641 per SalarySwish); contemporaneous report said WAS went from ~$30M below tax to ~$5.5M below, implying a somewhat lower pre-trade figure - treat as approximate",
+      "hardCap": "first",
+      "hardCapNote": "First-apron hard cap already in force (expanded TPE/MLE/BAE triggers per apron tracker). Russell absorbed via non-taxpayer MLE and Exum via minimum exception per tracker/reporting - MLE absorption is NOT modelled in this schema, so pure matching will look short.",
+      "rosterCountBefore": 15,
+      "players": [
+        {
+          "id": "khris-middleton",
+          "name": "Khris Middleton",
+          "salary": 33296296,
+          "note": "Apron hit may exceed base salary due to unlikely incentives (one source lists $36,518,517 apron hit); base salary used"
+        },
+        {
+          "id": "aj-johnson",
+          "name": "AJ Johnson",
+          "salary": 3090480
+        },
+        {
+          "id": "marvin-bagley-iii",
+          "name": "Marvin Bagley III",
+          "salary": 2296274,
+          "isMinimum": true,
+          "note": "Reported as minimum contract"
+        },
+        {
+          "id": "malaki-branham",
+          "name": "Malaki Branham",
+          "salary": 4962033
+        }
+      ],
+      "picks": [
+        {
+          "id": "was-2026-1st-least-favorable",
+          "year": 2026,
+          "round": 1,
+          "conditional": true,
+          "description": "Least favourable of OKC, HOU (top-4 protected) and LAC 2026 firsts; became OKC pick (#30)"
+        },
+        {
+          "id": "was-2027-1st",
+          "year": 2027,
+          "round": 1
+        },
+        {
+          "id": "was-2028-1st",
+          "year": 2028,
+          "round": 1,
+          "description": "Own, subject to swap web (PHX/MIL/POR)"
+        },
+        {
+          "id": "was-2029-1st",
+          "year": 2029,
+          "round": 1
+        },
+        {
+          "id": "gsw-2030-1st",
+          "year": 2030,
+          "round": 1,
+          "conditional": true,
+          "protection": "Top-20 protected; if not conveyed, DAL receives 2030 second (per SalarySwish)"
+        },
+        {
+          "id": "was-2031-1st",
+          "year": 2031,
+          "round": 1
+        },
+        {
+          "id": "phx-2026-2nd",
+          "year": 2026,
+          "round": 2
+        },
+        {
+          "id": "chi-2027-2nd",
+          "year": 2027,
+          "round": 2
+        },
+        {
+          "id": "hou-2029-2nd",
+          "year": 2029,
+          "round": 2
+        }
+      ],
+      "tradeExceptions": [
+        {
+          "id": "was-jv-tpe",
+          "amount": 9900000,
+          "expires": "2026-02-05",
+          "createdDate": "2025-02-05",
+          "note": "Jonas Valanciunas TPE, amount rounded in source ($9.9MM); expiry inferred as one year after creation (deadline day). Reportedly used in this deal (absorbed Hardy). Olynyk TPE $13,445,122 (exp 2026-07-09) reportedly NOT spent here - still available July 2026."
+        },
+        {
+          "id": "was-non-taxpayer-mle-2025",
+          "amount": 5685000,
+          "kind": "non-taxpayer-mle",
+          "note": "Absorbed portion only: D'Angelo Russell ($5,685,000) absorbed into Washington's non-taxpayer MLE per reporting; full MLE amount/remaining balance not sourced, so amount encodes only the salary absorbed in this deal."
+        }
+      ],
+      "cashSentThisSeason": null,
+      "rosterNote": "Estimated 15 (sent 4, received 4); Exum waived Feb 8 2026 after trade"
+    },
+    {
+      "id": "DAL",
+      "payrollBefore": 205461085,
+      "payrollSource": "DERIVED estimate: Mar 6 2026 tax payroll $183,036,411 (Sports Business Classroom) plus net salary shed in trade ($22,424,674 per SalarySwish). Apron payroll (incl. incentives) was higher; contemporaneous report: operating right against second apron before, out of tax/apron territory after.",
+      "hardCap": "second",
+      "hardCapNote": "Second-apron hard cap from taxpayer MLE signing of D'Angelo Russell (Hoops Rumors hard-cap list). Trade created $20,830,154 Davis TPE plus Hardy/Exum TPEs.",
+      "rosterCountBefore": 15,
+      "players": [
+        {
+          "id": "anthony-davis",
+          "name": "Anthony Davis",
+          "salary": 54126450,
+          "note": "Trade-kicker status in this deal not verified; he waived a 15% bonus in the Feb 2025 Luka Doncic trade, no waiver/payment found for Feb 2026 - omitted"
+        },
+        {
+          "id": "jaden-hardy",
+          "name": "Jaden Hardy",
+          "salary": 6000000
+        },
+        {
+          "id": "dangelo-russell",
+          "name": "D'Angelo Russell",
+          "salary": 5685000
+        },
+        {
+          "id": "dante-exum",
+          "name": "Dante Exum",
+          "salary": 2296274,
+          "isMinimum": true,
+          "note": "Minimum contract; waived by WAS Feb 8 2026"
+        }
+      ],
+      "picks": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterNote": "Estimated 15 (sent 4, received 4)"
+    },
+    {
+      "id": "CHA",
+      "payrollBefore": 187177658,
+      "payrollSource": "DERIVED estimate: Mar 6 2026 apron payroll $185,139,691 (Sports Business Classroom) plus net salary shed in trade ($2,037,967 per SalarySwish)",
+      "hardCap": "first",
+      "hardCapNote": "First-apron hard cap (expanded TPE triggers per apron tracker). Tyus Jones had been acquired from Orlando Feb 4, day before this deal; aggregation-lock status not verified.",
+      "rosterCountBefore": 15,
+      "players": [
+        {
+          "id": "tyus-jones",
+          "name": "Tyus Jones",
+          "salary": 7000000
+        }
+      ],
+      "picks": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterNote": "Estimated 15 (sent 1, received 1)"
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "WAS",
+        "outgoingPlayerIds": [
+          "khris-middleton",
+          "aj-johnson",
+          "marvin-bagley-iii",
+          "malaki-branham"
+        ],
+        "useTradeExceptionIds": [
+          "was-jv-tpe",
+          "was-non-taxpayer-mle-2025"
+        ]
+      },
+      {
+        "teamId": "DAL",
+        "outgoingPlayerIds": [
+          "anthony-davis",
+          "jaden-hardy",
+          "dangelo-russell",
+          "dante-exum"
+        ]
+      },
+      {
+        "teamId": "CHA",
+        "outgoingPlayerIds": [
+          "tyus-jones"
+        ]
+      }
+    ],
+    "playerDestinations": {
+      "khris-middleton": "DAL",
+      "aj-johnson": "DAL",
+      "marvin-bagley-iii": "DAL",
+      "malaki-branham": "CHA",
+      "anthony-davis": "WAS",
+      "jaden-hardy": "WAS",
+      "dangelo-russell": "WAS",
+      "dante-exum": "WAS",
+      "tyus-jones": "DAL"
+    },
+    "pickMovements": [
+      {
+        "pickId": "was-2026-1st-least-favorable",
+        "fromTeamId": "WAS",
+        "toTeamId": "DAL"
+      },
+      {
+        "pickId": "gsw-2030-1st",
+        "fromTeamId": "WAS",
+        "toTeamId": "DAL"
+      },
+      {
+        "pickId": "phx-2026-2nd",
+        "fromTeamId": "WAS",
+        "toTeamId": "DAL"
+      },
+      {
+        "pickId": "chi-2027-2nd",
+        "fromTeamId": "WAS",
+        "toTeamId": "DAL"
+      },
+      {
+        "pickId": "hou-2029-2nd",
+        "fromTeamId": "WAS",
+        "toTeamId": "DAL"
+      }
+    ],
+    "signAndTrades": {}
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "Chosen as the biggest well-documented Feb 2026 deadline deal and because it is the Davis-to-Washington move. All nine players, exact salaries, picks/protections verified (SalarySwish trade record + Hoops Rumors). GAPS: payrollBefore all derived from Mar 6 tracker minus trade delta (interim signings/waivers, apron-vs-tax incentive differences); roster counts estimated; WAS absorption mechanics (JV TPE + MLE for Russell + minimum for Exum) only partly modelled - schema has no MLE-absorption field; Davis kicker status unverified; Middleton apron hit vs base salary discrepancy noted.",
+  "sources": [
+    {
+      "url": "https://www.salaryswish.com/trades/453",
+      "supports": "Exact salaries all nine players, cap-hit deltas, pick list, 2030 top-20 protection, TPEs created (Davis $20,830,154)"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/newsstand/page/2?load_after=2026-02-06-06:39:09",
+      "supports": "Finalized Feb 5 2026 three-team structure, pick terms (least-favourable 2026, GSW 2030 top-20, three seconds), WAS +$24M salary, DAL savings/apron exit"
+    },
+    {
+      "url": "https://sportsbusinessclassroom.com/nba-2025-26-apron-tracker/",
+      "supports": "Mar 6 2026 apron payrolls and hard caps: WAS $187,070,382 first, DAL $187,461,433 second, CHA $185,139,691 first"
+    },
+    {
+      "url": "https://sportsbusinessclassroom.com/nba-2025-26-luxury-tax-tracker/",
+      "supports": "Mar 6 2026 tax payrolls DAL $183,036,411, WAS $187,070,382"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/2025/07/nba-teams-with-hard-caps-for-2025-26.html",
+      "supports": "Hard caps: CHA/WAS first apron, DAL second (taxpayer MLE Russell)"
+    },
+    {
+      "url": "https://bleacherreport.com/articles/25387775-wizards-mavs-updated-rosters-salary-cap-nba-draft-picks-after-anthony-davis-trade",
+      "supports": "WAS from ~$30M below tax to ~$5.5M below; WAS used past-deal exceptions (Olynyk/Valanciunas per Gozlan); DAL $20.8M TPE"
+    },
+    {
+      "url": "https://basketball.realgm.com/nba/teams/Washington-Wizards/30/draft-picks",
+      "supports": "WAS first-round inventory 2027-2033"
+    }
+  ]
+}

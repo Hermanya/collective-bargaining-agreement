@@ -1,0 +1,82 @@
+{
+  "teamId": "IND",
+  "name": "Indiana Pacers",
+  "payroll": 206779934,
+  "hardCap": "first",
+  "rosterCount": 14,
+  "players": [
+    {
+      "name": "Tyrese Haliburton",
+      "salary": 48924624,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "Pascal Siakam",
+      "salary": 48924624
+    },
+    {
+      "name": "Ivica Zubac",
+      "salary": 20342140
+    },
+    {
+      "name": "Andrew Nembhard",
+      "salary": 19550160
+    },
+    {
+      "name": "Obi Toppin",
+      "salary": 15000000
+    },
+    {
+      "name": "T.J. McConnell",
+      "salary": 11000000
+    },
+    {
+      "name": "Aaron Nesmith",
+      "salary": 11000000,
+      "tradeKickerPct": 0.075
+    },
+    {
+      "name": "Jarace Walker",
+      "salary": 8478542
+    },
+    {
+      "name": "Kelly Oubre Jr.",
+      "salary": 8050000
+    },
+    {
+      "name": "Ben Sheppard",
+      "salary": 5031669
+    },
+    {
+      "name": "Jay Huff",
+      "salary": 2667944
+    },
+    {
+      "name": "Quenton Jackson",
+      "salary": 2584539
+    },
+    {
+      "name": "Larry Nance Jr.",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Johnny Furphy",
+      "salary": 2296271
+    }
+  ],
+  "twoWays": [
+    "Kobe Brown",
+    "Jalen Slawson",
+    "Braden Smith"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 1075459,
+      "expires": "2027-06-24",
+      "from": "Kam Jones"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/pacers",
+  "asOf": "2026-12-06"
+}

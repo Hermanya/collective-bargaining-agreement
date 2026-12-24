@@ -1,0 +1,99 @@
+{
+  "teamId": "DAL",
+  "name": "Dallas Mavericks",
+  "payroll": 190674985,
+  "hardCap": "first",
+  "rosterCount": 15,
+  "twoWayCount": 3,
+  "players": [
+    {
+      "name": "Kyrie Irving",
+      "salary": 39491282,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "P.J. Washington",
+      "salary": 19813044
+    },
+    {
+      "name": "Daniel Gafford",
+      "salary": 17263584
+    },
+    {
+      "name": "Santi Aldama",
+      "salary": 17007043
+    },
+    {
+      "name": "Cooper Flagg",
+      "salary": 14517480
+    },
+    {
+      "name": "Zaccharie Risacher",
+      "salary": 13826040
+    },
+    {
+      "name": "Caleb Martin",
+      "salary": 10001494
+    },
+    {
+      "name": "Naji Marshall",
+      "salary": 9428571,
+      "tradeKickerPct": 0.05,
+      "notes": "Cannot be traded before Feb. 2, 2027 — Signed a three-year contract extension on Aug. 2, 2026."
+    },
+    {
+      "name": "Max Christie",
+      "salary": 8285714
+    },
+    {
+      "name": "Dereck Lively II",
+      "salary": 7239131
+    },
+    {
+      "name": "Morez Johnson",
+      "salary": 6754800
+    },
+    {
+      "name": "Marcus Sasser",
+      "salary": 5198983
+    },
+    {
+      "name": "Sergio De Larrea",
+      "salary": 3182280
+    },
+    {
+      "name": "Tarik Biberovic",
+      "salary": 3000000
+    },
+    {
+      "name": "Moussa Cisse",
+      "salary": 2185116,
+      "isMinimum": true,
+      "notes": "Can block a trade"
+    }
+  ],
+  "twoWays": [
+    "Walter Clayton Jr.",
+    "Jett Howard",
+    "Tobi Lawal"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 7004114,
+      "expires": "2027-02-05",
+      "from": "Anthony Davis"
+    },
+    {
+      "amount": 2909520,
+      "expires": "2027-02-05",
+      "from": "Jaden Hardy"
+    },
+    {
+      "amount": 2150917,
+      "expires": "2027-07-19",
+      "from": "Ryan Nembhard"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/mavericks",
+  "asOf": "2026-12-06"
+}

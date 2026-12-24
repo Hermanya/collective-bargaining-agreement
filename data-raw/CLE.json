@@ -1,0 +1,101 @@
+{
+  "teamId": "CLE",
+  "name": "Cleveland Cavaliers",
+  "payroll": 208969955,
+  "hardCap": "first",
+  "rosterCount": 14,
+  "players": [
+    {
+      "name": "Donovan Mitchell",
+      "salary": 50105628,
+      "notes": "Cannot be traded before Jan. 8, 2027"
+    },
+    {
+      "name": "Evan Mobley",
+      "salary": 50105628,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "James Harden",
+      "salary": 30647619,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "Jarrett Allen",
+      "salary": 28000000
+    },
+    {
+      "name": "Peyton Watson",
+      "salary": 20465116
+    },
+    {
+      "name": "Sam Merrill",
+      "salary": 9160715
+    },
+    {
+      "name": "Jaylon Tyson",
+      "salary": 3658560
+    },
+    {
+      "name": "Thomas Bryant",
+      "salary": 2449421,
+      "isMinimum": true,
+      "notes": "Can block a trade"
+    },
+    {
+      "name": "Mario Hezonja",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Nae'Qwan Tomlin",
+      "salary": 2411090,
+      "isMinimum": true
+    },
+    {
+      "name": "Craig Porter",
+      "salary": 2406205
+    },
+    {
+      "name": "Tyrese Proctor",
+      "salary": 2150917
+    },
+    {
+      "name": "Khalifa Diop",
+      "salary": 1357763
+    },
+    {
+      "name": "Meleek Thomas",
+      "salary": 1357763
+    }
+  ],
+  "twoWays": [
+    "Norchad Omier",
+    "Zack Austin",
+    "Ernest Udeh, Jr."
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 16660836,
+      "expires": "2027-08-20",
+      "from": "Max Strus"
+    },
+    {
+      "amount": 10000000,
+      "expires": "2027-02-05",
+      "from": "Lonzo Ball"
+    },
+    {
+      "amount": 1439674,
+      "expires": "2027-02-01",
+      "from": "De'Andre Hunter"
+    },
+    {
+      "amount": 263397,
+      "expires": "2027-02-04",
+      "from": "Darius Garland"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/cavaliers",
+  "asOf": "2026-12-06"
+}

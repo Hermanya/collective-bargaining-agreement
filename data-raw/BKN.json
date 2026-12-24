@@ -1,0 +1,78 @@
+{
+  "teamId": "BKN",
+  "name": "Brooklyn Nets",
+  "payroll": 160056358,
+  "hardCap": "none",
+  "rosterCount": 15,
+  "twoWayCount": 3,
+  "players": [
+    {
+      "name": "Michael Porter Jr.",
+      "salary": 40806150
+    },
+    {
+      "name": "Julius Randle",
+      "salary": 33333334
+    },
+    {
+      "name": "Terance Mann",
+      "salary": 15500000
+    },
+    {
+      "name": "Day'Ron Sharpe",
+      "salary": 10000000
+    },
+    {
+      "name": "Moritz Wagner",
+      "salary": 9000000
+    },
+    {
+      "name": "Keon Ellis",
+      "salary": 9000000
+    },
+    {
+      "name": "Mikel Brown Jr.",
+      "salary": 8787000
+    },
+    {
+      "name": "Egor Demin",
+      "salary": 7233720
+    },
+    {
+      "name": "Noah Clowney",
+      "salary": 5414034
+    },
+    {
+      "name": "Josh Minott",
+      "salary": 4500000
+    },
+    {
+      "name": "Nolan Traoré",
+      "salary": 4002000
+    },
+    {
+      "name": "Drake Powell",
+      "salary": 3540600
+    },
+    {
+      "name": "Ben Saraf",
+      "salary": 3028560
+    },
+    {
+      "name": "Joshua Jefferson",
+      "salary": 2969520
+    },
+    {
+      "name": "Danny Wolf",
+      "salary": 2941440
+    }
+  ],
+  "twoWays": [
+    "Chaney Johnson",
+    "Tyler Bilodeau",
+    "Grant Nelson"
+  ],
+  "tradeExceptions": [],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/nets",
+  "asOf": "2026-12-06"
+}

@@ -1,0 +1,242 @@
+{
+  "slug": "2025-02-06-middleton-kuzma",
+  "title": "Khris Middleton / Kyle Kuzma four-team trade (MIL-WAS-NYK-SAS)",
+  "date": "2025-02-06",
+  "season": "2024-25",
+  "constants": {
+    "season": "2024-25",
+    "salaryCap": 140588000,
+    "luxuryTax": 170814000,
+    "firstApron": 178132000,
+    "secondApron": 188931000,
+    "matchingCushion": 7752000,
+    "matchingBuffer": 250000,
+    "cashLimit": 7240000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2025-02-06",
+    "regularSeasonStart": "2024-10-22",
+    "regularSeasonEnd": "2025-04-13"
+  },
+  "constantsNote": "Levels/cash limit: Hoops Rumors cap announcement; cushion $7.752M per NBA CBA 101 (2024-25). Dates: NBA key dates via Bleacher Report.",
+  "teams": [
+    {
+      "id": "MIL",
+      "payrollBefore": 195431000,
+      "payrollSource": "Derived: reported ~$6.5M above second apron ($188.931M) before trade (Hoops Rumors). Apron Team Salary approx.",
+      "hardCap": null,
+      "hardCapNote": "No hard cap before; above second apron. Aggregating + sending cash in this deal hard-caps MIL at second apron, legal only because MIL finishes below it.",
+      "rosterCountBefore": 15,
+      "rosterCountNote": "estimated",
+      "players": [
+        {
+          "id": "khris-middleton",
+          "name": "Khris Middleton",
+          "salary": 31000000
+        },
+        {
+          "id": "aj-johnson",
+          "name": "AJ Johnson",
+          "salary": 2795294
+        },
+        {
+          "id": "delon-wright",
+          "name": "Delon Wright",
+          "salary": 2087519,
+          "isMinimum": true
+        }
+      ],
+      "picks": [
+        {
+          "id": "mil-2028-1st-swap",
+          "year": 2028,
+          "round": 1,
+          "originalTeamId": "MIL",
+          "conditional": true,
+          "description": "WAS right to swap own 2028 1st for least favorable of MIL/POR 2028 1st"
+        }
+      ],
+      "picksNote": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": 0
+    },
+    {
+      "id": "WAS",
+      "payrollBefore": 168734000,
+      "payrollSource": "Derived approx: end-of-season apron payroll $177,224,214 (Sports Business Classroom apron tracker, updated 4/22/25) minus trade delta; later deadline moves not stripped out.",
+      "hardCap": "first",
+      "hardCapNote": "Hard-capped at first apron (NTMLE Saddiq Bey etc., apron tracker).",
+      "rosterCountBefore": 15,
+      "rosterCountNote": "estimated",
+      "players": [
+        {
+          "id": "kyle-kuzma",
+          "name": "Kyle Kuzma",
+          "salary": 23522727,
+          "tradeKickerPct": 0.03968
+        },
+        {
+          "id": "patrick-baldwin-jr",
+          "name": "Patrick Baldwin Jr.",
+          "salary": 2448840
+        }
+      ],
+      "picks": [
+        {
+          "id": "was-2025-2nd-2nd-most-fav-det-phx-gsw",
+          "year": 2025,
+          "round": 2,
+          "description": "Second-most favorable of DET/PHX/GSW 2025 2nd"
+        }
+      ],
+      "picksNote": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null
+    },
+    {
+      "id": "NYK",
+      "payrollBefore": 188873000,
+      "payrollSource": "Derived approx from end-of-season apron payroll $188,877,650 (apron tracker) minus trade delta.",
+      "hardCap": "second",
+      "hardCapNote": "Hard-capped at second apron (aggregation in Bridges/Towns deals, apron tracker).",
+      "rosterCountBefore": 15,
+      "rosterCountNote": "estimated",
+      "players": [
+        {
+          "id": "jericho-sims",
+          "name": "Jericho Sims",
+          "salary": 2092344
+        }
+      ],
+      "picks": null,
+      "picksNote": "No first-round picks move; Stepien unchecked.",
+      "tradeExceptions": [],
+      "cashSentThisSeason": null
+    },
+    {
+      "id": "SAS",
+      "payrollBefore": 165190000,
+      "payrollSource": "Derived approx from end-of-season apron payroll $167,638,808 (apron tracker) minus Baldwin salary.",
+      "hardCap": "first",
+      "hardCapNote": "Hard-capped at first apron (ETPE De'Aaron Fox, apron tracker). Baldwin absorbed into remaining room exception (~$3.4M left, Pounding The Rock/Hoops Rumors), modelled as a trade exception.",
+      "rosterCountBefore": 14,
+      "rosterCountNote": "estimated",
+      "players": [],
+      "picks": [
+        {
+          "id": "sas-2026-2nd-uta-top55",
+          "year": 2026,
+          "round": 2,
+          "originalTeamId": "UTA",
+          "conditional": true,
+          "protection": {
+            "topN": 55,
+            "range": "31-55",
+            "description": "Top-55 protected; did not convey"
+          }
+        }
+      ],
+      "picksNote": null,
+      "tradeExceptions": [
+        {
+          "id": "sas-room-exception-remainder",
+          "amount": 3400000,
+          "note": "Room MLE remainder used as de facto TPE; amount approximate as reported",
+          "kind": "room"
+        }
+      ],
+      "cashSentThisSeason": null
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "MIL",
+        "outgoingPlayerIds": [
+          "khris-middleton",
+          "aj-johnson",
+          "delon-wright"
+        ],
+        "cashOut": 7130000
+      },
+      {
+        "teamId": "WAS",
+        "outgoingPlayerIds": [
+          "kyle-kuzma",
+          "patrick-baldwin-jr"
+        ]
+      },
+      {
+        "teamId": "NYK",
+        "outgoingPlayerIds": [
+          "jericho-sims"
+        ]
+      },
+      {
+        "teamId": "SAS",
+        "outgoingPlayerIds": [],
+        "useTradeExceptionIds": [
+          "sas-room-exception-remainder"
+        ]
+      }
+    ],
+    "playerDestinations": {
+      "khris-middleton": "WAS",
+      "aj-johnson": "WAS",
+      "delon-wright": "NYK",
+      "kyle-kuzma": "MIL",
+      "patrick-baldwin-jr": "SAS",
+      "jericho-sims": "MIL"
+    },
+    "pickMovements": [
+      {
+        "pickId": "mil-2028-1st-swap",
+        "fromTeamId": "MIL",
+        "toTeamId": "WAS"
+      },
+      {
+        "pickId": "was-2025-2nd-2nd-most-fav-det-phx-gsw",
+        "fromTeamId": "WAS",
+        "toTeamId": "MIL"
+      },
+      {
+        "pickId": "sas-2026-2nd-uta-top55",
+        "fromTeamId": "SAS",
+        "toTeamId": "MIL"
+      }
+    ],
+    "signAndTrades": {}
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "Final deal was FOUR teams, not MIL-WAS only: Baldwin went WAS->SAS (waived by SAS Feb 7), Jericho Sims NYK->MIL, Delon Wright MIL->NYK, draft rights Hugo Besson MIL->NYK and Mathias Lessort NYK->WAS (not modelled as players), MIL cash $1M WAS + $2M NYK + $4.13M SAS = $7.13M (under $7.24M limit). KEY APRON FINDING: MIL was ~$6.5M ABOVE second apron before; aggregating Middleton+Johnson (+Wright) and sending cash was legal because MIL finished BELOW second apron (approx $185.4M on these figures; end-of-season apron payroll $185,621,334, hard-capped at second apron via cash out). Kuzma 15% trade kicker was partially waived ($2.8M triggered of ~$7.5M; modelled as effective 3.968% = $933,333/yr on 2024-25 salary, cap hit $24,456,060). Middleton salary modelled at $31.0M base: his $666,667 likely playoff bonus became unlikely in WAS (cap hit $31.7M->$31.0M; apron hit $34.0M incl. unlikely bonuses, not modelled). WAS matching on modelled figures exceeds expanded ceiling by ~$72k, likely due to unmodelled likely incentives in Kuzma outgoing salary. PayrollBefore for WAS/NYK/SAS derived from end-of-season apron tracker, not pre-trade snapshots. First-round pick inventories incomplete (only moving picks listed); Stepien unchecked. Roster counts estimated except SAS (Baldwin filled 15th spot).",
+  "sources": [
+    {
+      "url": "https://www.hoopsrumors.com/2024/12/2024-25-in-season-nba-trades.html",
+      "supports": "Final four-team terms, cash amounts, pick swap/second details, Feb 6 completion"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/milwaukee-bucks/page/81",
+      "supports": "MIL ~$6.5M above second apron before; Kuzma kicker reduction; Baldwin to SAS; cash permitted because MIL finished below second apron"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/players/khris-middleton/page/7",
+      "supports": "Middleton cap hit adjustment $31.7M->$31.0M in WAS; apron hits"
+    },
+    {
+      "url": "https://www.salaryswish.com/trades/players/kyle-kuzma",
+      "supports": "Exact cap hits: Kuzma 23,522,727; Sims 2,092,344; Wright 2,087,519; Baldwin 2,448,840; Johnson 2,795,294; Middleton 31,666,667 pre-adjustment"
+    },
+    {
+      "url": "https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/",
+      "supports": "End-of-season apron payrolls and hard-cap triggers (MIL second via cash out; WAS/NYK/SAS)"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/2024/06/salary-cap-tax-line-set-for-2024-25-nba-season.html",
+      "supports": "2024-25 cap/tax/aprons/cash limit"
+    },
+    {
+      "url": "https://fanspo.com/nba/players/kyle-kuzma/1628398/contract",
+      "supports": "Kuzma base/cap hit, 15% kicker triggered $2,799,999 total"
+    }
+  ]
+}

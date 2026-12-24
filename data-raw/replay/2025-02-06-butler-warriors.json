@@ -1,0 +1,294 @@
+{
+  "slug": "2025-02-06-butler-warriors",
+  "title": "Jimmy Butler five-team trade (MIA-GSW-UTA-DET-TOR)",
+  "date": "2025-02-06",
+  "season": "2024-25",
+  "constants": {
+    "season": "2024-25",
+    "salaryCap": 140588000,
+    "luxuryTax": 170814000,
+    "firstApron": 178132000,
+    "secondApron": 188931000,
+    "matchingCushion": 7752000,
+    "matchingBuffer": 250000,
+    "cashLimit": 7240000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2025-02-06",
+    "regularSeasonStart": "2024-10-22",
+    "regularSeasonEnd": "2025-04-13"
+  },
+  "constantsNote": "Levels/cash limit: Hoops Rumors cap announcement; cushion $7.752M per NBA CBA 101 (2024-25). Dates: NBA key dates via Bleacher Report.",
+  "teams": [
+    {
+      "id": "GSW",
+      "payrollBefore": 177812817,
+      "payrollSource": "Derived: projected $1.8M below first apron after trade (Marks via Hoops Rumors) minus trade delta. Approx apron salary.",
+      "hardCap": "first",
+      "hardCapNote": "Hard-capped at first apron pre-existing (NTMLE Melton; S&T Hield/Anderson; apron tracker). Finished just below first apron.",
+      "rosterCountBefore": 14,
+      "rosterCountNote": "estimated",
+      "players": [
+        {
+          "id": "andrew-wiggins",
+          "name": "Andrew Wiggins",
+          "salary": 26276786
+        },
+        {
+          "id": "kyle-anderson",
+          "name": "Kyle Anderson",
+          "salary": 8780488
+        },
+        {
+          "id": "dennis-schroder",
+          "name": "Dennis Schroder",
+          "salary": 13025250
+        },
+        {
+          "id": "lindy-waters-iii",
+          "name": "Lindy Waters III",
+          "salary": 2196970,
+          "isMinimum": true
+        }
+      ],
+      "picks": [
+        {
+          "id": "gsw-2025-1st-top10",
+          "year": 2025,
+          "round": 1,
+          "originalTeamId": "GSW",
+          "conditional": true,
+          "protection": {
+            "topN": 10,
+            "description": "Top-10 protected 2025 and 2026; unprotected 2027"
+          }
+        },
+        {
+          "id": "gsw-2031-2nd-least-fav-min",
+          "year": 2031,
+          "round": 2,
+          "conditional": true,
+          "description": "Least favorable of GSW/MIN 2031 2nd"
+        }
+      ],
+      "picksNote": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null
+    },
+    {
+      "id": "MIA",
+      "payrollBefore": 183955479,
+      "payrollSource": "Derived: ~$2.8M over tax after trade (Hoops Rumors) minus trade delta. Approx.",
+      "hardCap": "first",
+      "hardCapNote": "Hard-capped at first apron (NTMLE Kyle Anderson via S&T; apron tracker). Finished below first apron, above tax.",
+      "rosterCountBefore": 14,
+      "rosterCountNote": "estimated",
+      "players": [
+        {
+          "id": "jimmy-butler",
+          "name": "Jimmy Butler",
+          "salary": 48798677
+        },
+        {
+          "id": "josh-richardson",
+          "name": "Josh Richardson",
+          "salary": 3051153,
+          "isMinimum": true
+        }
+      ],
+      "picks": [
+        {
+          "id": "mia-2026-2nd-lal",
+          "year": 2026,
+          "round": 2,
+          "originalTeamId": "LAL"
+        },
+        {
+          "id": "mia-2031-2nd-most-fav-ind",
+          "year": 2031,
+          "round": 2,
+          "conditional": true,
+          "description": "Most favorable of MIA/IND 2031 2nd"
+        }
+      ],
+      "picksNote": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null
+    },
+    {
+      "id": "DET",
+      "payrollBefore": 135561723,
+      "payrollSource": "Derived approx: end-of-season apron payroll $142,808,943 (apron tracker) minus trade delta. Under cap before, absorbed salary.",
+      "hardCap": "second",
+      "hardCapNote": "Hard-capped at second apron via cash out (PHI Martin deal Feb 5 / GSW; apron tracker).",
+      "rosterCountBefore": 15,
+      "rosterCountNote": "estimated",
+      "players": [
+        {
+          "id": "kj-martin",
+          "name": "KJ Martin",
+          "salary": 7975000
+        }
+      ],
+      "picks": [
+        {
+          "id": "det-2028-2nd-least-fav",
+          "year": 2028,
+          "round": 2,
+          "conditional": true,
+          "description": "Least favorable of five possible 2028 2nds"
+        }
+      ],
+      "picksNote": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null
+    },
+    {
+      "id": "UTA",
+      "payrollBefore": 155436164,
+      "payrollSource": "Derived approx: end-of-season apron payroll $154,923,317 (apron tracker) minus trade delta.",
+      "hardCap": "first",
+      "hardCapNote": "Hard-capped at first apron (ETPE Westbrook/Tucker; apron tracker).",
+      "rosterCountBefore": 15,
+      "rosterCountNote": "estimated",
+      "players": [
+        {
+          "id": "pj-tucker",
+          "name": "P.J. Tucker",
+          "salary": 11539000
+        }
+      ],
+      "picks": null,
+      "picksNote": "No first-round picks move; Stepien unchecked.",
+      "tradeExceptions": [],
+      "cashSentThisSeason": null
+    },
+    {
+      "id": "TOR",
+      "payrollBefore": 171780403,
+      "payrollSource": "Derived approx: end-of-season apron payroll $176,868,326 (apron tracker) minus trade delta.",
+      "hardCap": "first",
+      "hardCapNote": "Hard-capped at first apron (ETPE Vezenkov/Tucker; apron tracker). Taking Tucker $11.539M for Mitchell $6.451M via expanded TPE.",
+      "rosterCountBefore": 15,
+      "rosterCountNote": "estimated",
+      "players": [
+        {
+          "id": "davion-mitchell",
+          "name": "Davion Mitchell",
+          "salary": 6451077
+        }
+      ],
+      "picks": null,
+      "picksNote": "No first-round picks move; Stepien unchecked.",
+      "tradeExceptions": [],
+      "cashSentThisSeason": null
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "GSW",
+        "outgoingPlayerIds": [
+          "andrew-wiggins",
+          "kyle-anderson",
+          "dennis-schroder",
+          "lindy-waters-iii"
+        ]
+      },
+      {
+        "teamId": "MIA",
+        "outgoingPlayerIds": [
+          "jimmy-butler",
+          "josh-richardson"
+        ]
+      },
+      {
+        "teamId": "DET",
+        "outgoingPlayerIds": [
+          "kj-martin"
+        ],
+        "waivedCount": 1
+      },
+      {
+        "teamId": "UTA",
+        "outgoingPlayerIds": [
+          "pj-tucker"
+        ],
+        "waivedCount": 1
+      },
+      {
+        "teamId": "TOR",
+        "outgoingPlayerIds": [
+          "davion-mitchell"
+        ]
+      }
+    ],
+    "playerDestinations": {
+      "andrew-wiggins": "MIA",
+      "kyle-anderson": "MIA",
+      "dennis-schroder": "DET",
+      "lindy-waters-iii": "DET",
+      "jimmy-butler": "GSW",
+      "josh-richardson": "UTA",
+      "kj-martin": "UTA",
+      "pj-tucker": "TOR",
+      "davion-mitchell": "MIA"
+    },
+    "pickMovements": [
+      {
+        "pickId": "gsw-2025-1st-top10",
+        "fromTeamId": "GSW",
+        "toTeamId": "MIA"
+      },
+      {
+        "pickId": "gsw-2031-2nd-least-fav-min",
+        "fromTeamId": "GSW",
+        "toTeamId": "DET"
+      },
+      {
+        "pickId": "mia-2026-2nd-lal",
+        "fromTeamId": "MIA",
+        "toTeamId": "TOR"
+      },
+      {
+        "pickId": "mia-2031-2nd-most-fav-ind",
+        "fromTeamId": "MIA",
+        "toTeamId": "UTA"
+      },
+      {
+        "pickId": "det-2028-2nd-least-fav",
+        "fromTeamId": "DET",
+        "toTeamId": "UTA"
+      }
+    ],
+    "signAndTrades": {}
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "All nine player movements sourced. Final routing differs from initial reports: Schroder GSW->DET (initially reported to UTA), Anderson GSW->MIA (initially TOR), Richardson MIA->UTA (initially DET), Tucker UTA->TOR (initially MIA), Mitchell TOR->MIA, Martin DET->UTA (Martin had just been acquired by DET from PHI Feb 5 in separate deal). MIA sent cash to GSW/TOR/UTA per Basketball-Reference but amounts not sourced, so cashOut omitted (null). Butler $407,123 trade bonus reportedly likely waived to stay under first apron; not modelled. Butler extension (declining 2025-26 option, 2yr ~$111M) agreed in conjunction, not a sign-and-trade. Waivers for roster room: UTA waived Jalen Hood-Schifino (2-in/1-out) and later Richardson (Feb 9); DET waived Wendell Moore Jr. PayrollBefore derived/approximate as noted; roster counts estimated. First-round inventories incomplete; Stepien unchecked.",
+  "sources": [
+    {
+      "url": "https://www.hoopsrumors.com/2025/02/heat-officially-trade-jimmy-butler-to-warriors-in-five-team-deal.html",
+      "supports": "Official five-team terms incl. picks; UTA waived Hood-Schifino"
+    },
+    {
+      "url": "https://www.salaryswish.com/trades/heat",
+      "supports": "Exact salaries all nine players; pick protections; TPEs generated"
+    },
+    {
+      "url": "https://www.basketball-reference.com/teams/UTA/2025_transactions.html",
+      "supports": "Formal routing incl. MIA cash to GSW/TOR/UTA; Richardson waived Feb 9"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/players/jimmy-butler/page/17",
+      "supports": "GSW $1.8M below first apron after (ex-bonus); Butler $407,123 trade bonus; extension"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/miami-heat/page/89",
+      "supports": "MIA ~$2.8M over tax after, below first apron"
+    },
+    {
+      "url": "https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/",
+      "supports": "End-of-season apron payrolls and hard-cap triggers all five teams"
+    }
+  ]
+}

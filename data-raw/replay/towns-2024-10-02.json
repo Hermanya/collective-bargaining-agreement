@@ -1,0 +1,244 @@
+{
+  "slug": "towns-2024-10-02",
+  "title": "Karl-Anthony Towns three-team trade (MIN-NYK-CHA)",
+  "date": "2024-10-02",
+  "season": "2024-25",
+  "constants": {
+    "season": "2024-25",
+    "salaryCap": 140588000,
+    "luxuryTax": 170814000,
+    "firstApron": 178132000,
+    "secondApron": 188931000,
+    "matchingCushion": 7752000,
+    "matchingBuffer": 250000,
+    "cashLimit": 7240000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2025-02-06",
+    "regularSeasonStart": "2024-10-22",
+    "regularSeasonEnd": "2025-04-13"
+  },
+  "constantsNote": "2024-25 announced cap/tax/aprons (Hoops Rumors); matching cushion $7,752,000 and cash limit $7,240,000 sourced (reigncreativellc CBA summary; Hoops Rumors glossary approx $7.75M).",
+  "teams": [
+    {
+      "id": "MIN",
+      "payrollBefore": 207575856,
+      "payrollSource": "Derived: Sports Business Classroom 2024-25 Apron Tracker end-of-season apron payroll (updated 2025-04-22) minus this trade's net payroll delta; ignores subsequent moves/incentive flips, so approximate pre-trade Apron Team Salary. https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/ End MIN $205,543,620 minus net -$2,032,236 (Randle at post-bonus $33,073,920).",
+      "hardCap": null,
+      "hardCapNote": "Above second apron, not hard-capped. Created a $4,686,880 TPE in this trade (usable despite second apron); created, not used, so not listed in tradeExceptions.",
+      "rosterCountBefore": 15,
+      "players": [
+        {
+          "id": "karl-anthony-towns",
+          "name": "Karl-Anthony Towns",
+          "salary": 49205800
+        }
+      ],
+      "picks": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterCountNote": "estimated (see accuracyNotes)",
+      "picksNote": "No first-round picks sent by this team; inventory omitted, Stepien not applicable."
+    },
+    {
+      "id": "NYK",
+      "payrollBefore": 186010748,
+      "payrollSource": "Matching-basis derived: Hoops Rumors projected NYK payroll $185,351,521 for 12 players after the trade (hard cap $188,931,000); adding back net -$659,227 gives ~$186.0M including the three sign-and-trade salaries, which were not on NYK payroll before signing. End-of-season apron payroll $188,877,650.",
+      "hardCap": "second",
+      "hardCapNote": "Already second-apron hard-capped from Bridges aggregation (July 2024); this trade's aggregation + $7.2M cash also trigger second-apron hard cap.",
+      "rosterCountBefore": 20,
+      "players": [
+        {
+          "id": "julius-randle",
+          "name": "Julius Randle",
+          "salary": 28939680,
+          "tradeKickerPct": 0.142857
+        },
+        {
+          "id": "donte-divincenzo",
+          "name": "Donte DiVincenzo",
+          "salary": 11445000
+        },
+        {
+          "id": "keita-bates-diop",
+          "name": "Keita Bates-Diop",
+          "salary": 2654644,
+          "isMinimum": true
+        },
+        {
+          "id": "daquan-jeffries",
+          "name": "DaQuan Jeffries",
+          "salary": 2425404
+        },
+        {
+          "id": "charlie-brown-jr",
+          "name": "Charlie Brown Jr.",
+          "salary": 2237692
+        },
+        {
+          "id": "duane-washington-jr",
+          "name": "Duane Washington Jr.",
+          "salary": 2162607
+        }
+      ],
+      "picks": [
+        {
+          "id": "det-2025-first-top13",
+          "year": 2025,
+          "round": 1,
+          "conditional": true,
+          "protection": {
+            "topN": 13,
+            "description": "Detroit 2025 first, top-13 protected (2026 top-11, 2027 top-9, then 2027 second)"
+          }
+        },
+        {
+          "id": "was-2025-first-top10",
+          "year": 2025,
+          "round": 1,
+          "conditional": true,
+          "protection": {
+            "topN": 10,
+            "description": "Washington 2025 first, top-10 protected (2026 top-8, then seconds)"
+          }
+        },
+        {
+          "id": "nyk-2026-first",
+          "year": 2026,
+          "round": 1
+        },
+        {
+          "id": "nyk-2028-first",
+          "year": 2028,
+          "round": 1,
+          "protection": {
+            "description": "Own, least favorable vs BKN swap right"
+          }
+        },
+        {
+          "id": "nyk-2030-first",
+          "year": 2030,
+          "round": 1
+        },
+        {
+          "id": "nyk-2032-first",
+          "year": 2032,
+          "round": 1
+        }
+      ],
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterCountNote": "estimated (see accuracyNotes)",
+      "picksNote": null
+    },
+    {
+      "id": "CHA",
+      "payrollBefore": 160669544,
+      "payrollSource": "Derived: Sports Business Classroom 2024-25 Apron Tracker end-of-season apron payroll (updated 2025-04-22) minus this trade's net payroll delta; ignores subsequent moves/incentive flips, so approximate pre-trade Apron Team Salary. https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/ End CHA $167,495,247 minus incoming S&T salaries $6,825,703.",
+      "hardCap": null,
+      "hardCapNote": "No hard cap before; acquiring three sign-and-trade players (and cash) in this trade triggers first-apron hard cap.",
+      "rosterCountBefore": 13,
+      "players": [],
+      "picks": null,
+      "tradeExceptions": [
+        {
+          "id": "cha-room-exception-2024",
+          "amount": 7983000,
+          "expires": "2025-06-30",
+          "createdDate": "2024-07-01",
+          "kind": "room"
+        }
+      ],
+      "cashSentThisSeason": null,
+      "rosterCountNote": "estimated (see accuracyNotes)",
+      "picksNote": "No first-round picks sent by this team; inventory omitted, Stepien not applicable."
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "MIN",
+        "outgoingPlayerIds": [
+          "karl-anthony-towns"
+        ]
+      },
+      {
+        "teamId": "NYK",
+        "outgoingPlayerIds": [
+          "julius-randle",
+          "donte-divincenzo",
+          "keita-bates-diop",
+          "daquan-jeffries",
+          "charlie-brown-jr",
+          "duane-washington-jr"
+        ],
+        "cashOut": 7200000
+      },
+      {
+        "teamId": "CHA",
+        "outgoingPlayerIds": [],
+        "useTradeExceptionIds": [
+          "cha-room-exception-2024"
+        ]
+      }
+    ],
+    "playerDestinations": {
+      "karl-anthony-towns": "NYK",
+      "julius-randle": "MIN",
+      "donte-divincenzo": "MIN",
+      "keita-bates-diop": "MIN",
+      "daquan-jeffries": "CHA",
+      "charlie-brown-jr": "CHA",
+      "duane-washington-jr": "CHA"
+    },
+    "pickMovements": [
+      {
+        "pickId": "det-2025-first-top13",
+        "fromTeamId": "NYK",
+        "toTeamId": "MIN"
+      }
+    ],
+    "signAndTrades": {
+      "daquan-jeffries": {
+        "years": 3,
+        "firstYearGuaranteed": true
+      },
+      "charlie-brown-jr": {
+        "years": 3,
+        "firstYearGuaranteed": true
+      },
+      "duane-washington-jr": {
+        "years": 3,
+        "firstYearGuaranteed": true
+      }
+    }
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "Agreed Sept 27, official Oct 2, 2024. NYK also received draft rights to James Nnaji from CHA (zero salary, excluded). CHA also received least favorable of DEN/PHI 2025 second (from MIN), GSW 2026 second and NYK 2031 second (from NYK), and $7.2M cash from NYK (cash limit $7,240,000). Towns 10% kicker voided at max salary. Randle received full 15% trade bonus: cap hit $33,073,920, bonus $4,134,240; encoded tradeKickerPct=4134240/28939680=0.142857. Bates-Diop minimum contract (exempt). Jeffries/Brown/Washington each signed 3-year S&T deals, first year guaranteed, years 2-3 non-guaranteed, each $1 over minimum deliberately so they could be aggregated; previousSalary not found/omitted. CHA absorbed them via $7,983,000 room exception (first use of MLE/room/BAE as trade exception; createdDate league-year start approximate). NYK matching outgoing $49,865,027 >= Towns $49,205,800 (100% match above first apron). MIN waived Jaedon LeDee for roster room; CHA waived Washington shortly after (returned to Partizan). Preseason roster counts estimated (NYK camp roster 20 incl. S&T rights; validator min/max may false-flag 6-out/1-in). MIN/CHA send no firsts, picks null. NYK 2027/2029/2031 firsts owed to BKN (not held, omitted).",
+  "sources": [
+    {
+      "url": "https://www.hoopsrumors.com/2024/10/knicks-officially-acquire-karl-anthony-towns-in-three-team-trade-with-wolves-hornets.html",
+      "supports": "full terms, Randle bonus, Towns kicker voided, S&T salaries, room exception, MIN TPE, $7.2M cash"
+    },
+    {
+      "url": "https://www.salaryswish.com/trades/players/karl-anthony-towns",
+      "supports": "exact salaries/cash"
+    },
+    {
+      "url": "https://www.si.com/nba/timberwolves/onsi/minnesota-timberwolves-news/the-towns-randle-divincenzo-trade-is-now-official-between-wolves-knicks-01j978wzfr4a",
+      "supports": "LeDee waiver"
+    },
+    {
+      "url": "https://www.sportsnet.ca/nba/raptors-905-secure-foundational-piece-in-charlie-brown-jr/sn-amp/",
+      "supports": "S&T trio 3-year deals, first year guaranteed, $1 over minimum"
+    },
+    {
+      "url": "https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/",
+      "supports": "end-of-season apron payrolls/hard caps"
+    },
+    {
+      "url": "https://www.ultimateknicks.com/forum/topic.asp?t=66464&page=3",
+      "supports": "NYK draft capital after Bridges trade"
+    }
+  ]
+}

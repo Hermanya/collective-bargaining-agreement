@@ -1,0 +1,214 @@
+{
+  "slug": "bane-2025-06-15",
+  "title": "Desmond Bane trade (MEM-ORL)",
+  "date": "2025-06-15",
+  "season": "2024-25",
+  "constants": {
+    "season": "2024-25",
+    "salaryCap": 140588000,
+    "luxuryTax": 170814000,
+    "firstApron": 178132000,
+    "secondApron": 188931000,
+    "matchingCushion": 7752000,
+    "matchingBuffer": 250000,
+    "cashLimit": 7240000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2025-02-06",
+    "regularSeasonStart": "2024-10-22",
+    "regularSeasonEnd": "2025-04-13"
+  },
+  "constantsNote": "2024-25 announced cap/tax/aprons (Hoops Rumors); matching cushion $7,752,000 and cash limit $7,240,000 sourced (reigncreativellc CBA summary; Hoops Rumors glossary approx $7.75M).",
+  "teams": [
+    {
+      "id": "MEM",
+      "payrollBefore": 165242649,
+      "payrollSource": "Derived: Sports Business Classroom 2024-25 Apron Tracker end-of-season apron payroll (updated 2025-04-22) minus this trade's net payroll delta; ignores subsequent moves/incentive flips, so approximate pre-trade Apron Team Salary. https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/ End MEM $166,894,399 minus net +$1,651,750.",
+      "hardCap": "first",
+      "hardCapNote": "Hard-capped at first apron in 2024-25 (NTMLE Pippen Jr./Huff; expanded TPE). Note 2025-26 test in accuracyNotes.",
+      "rosterCountBefore": 14,
+      "players": [
+        {
+          "id": "desmond-bane",
+          "name": "Desmond Bane",
+          "salary": 34005250
+        }
+      ],
+      "picks": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterCountNote": "estimated (see accuracyNotes)",
+      "picksNote": "No first-round picks sent by this team; inventory omitted, Stepien not applicable."
+    },
+    {
+      "id": "ORL",
+      "payrollBefore": 154610988,
+      "payrollSource": "Derived: Sports Business Classroom 2024-25 Apron Tracker end-of-season apron payroll (updated 2025-04-22) minus this trade's net payroll delta; ignores subsequent moves/incentive flips, so approximate pre-trade Apron Team Salary. https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/ End ORL $152,959,238 minus net -$1,651,750.",
+      "hardCap": null,
+      "hardCapNote": "No 2024-25 hard cap; aggregating Caldwell-Pope+Anthony triggers second-apron hard cap for 2025-26 (see accuracyNotes).",
+      "rosterCountBefore": 15,
+      "players": [
+        {
+          "id": "kentavious-caldwell-pope",
+          "name": "Kentavious Caldwell-Pope",
+          "salary": 22757000
+        },
+        {
+          "id": "cole-anthony",
+          "name": "Cole Anthony",
+          "salary": 12900000
+        }
+      ],
+      "picks": [
+        {
+          "id": "orl-2025-first-16",
+          "year": 2025,
+          "round": 1,
+          "protection": {
+            "description": "Own 2025 first, No. 16"
+          }
+        },
+        {
+          "id": "den-2025-first-top5",
+          "year": 2025,
+          "round": 1,
+          "conditional": true,
+          "protection": {
+            "topN": 5,
+            "description": "Denver 2025 first, top-5 protected (Aaron Gordon trade); conveyed at No. 25"
+          }
+        },
+        {
+          "id": "orl-2026-first-most-favorable",
+          "year": 2026,
+          "round": 1,
+          "protection": {
+            "description": "Most favorable of ORL 2026 first / less favorable of PHX-WAS (WAS top-8 protected) \u2014 commonly described as likely PHX pick"
+          }
+        },
+        {
+          "id": "orl-2027-first",
+          "year": 2027,
+          "round": 1
+        },
+        {
+          "id": "orl-2028-first",
+          "year": 2028,
+          "round": 1
+        },
+        {
+          "id": "orl-2029-first",
+          "year": 2029,
+          "round": 1
+        },
+        {
+          "id": "orl-2029-first-swap-top2",
+          "year": 2029,
+          "round": 1,
+          "conditional": true,
+          "protection": {
+            "topN": 2,
+            "description": "Swap right: MEM may swap its 2029 first for ORL 2029 first, top-2 protected; if not conveyed ORL 2029 second to MEM"
+          }
+        },
+        {
+          "id": "orl-2030-first",
+          "year": 2030,
+          "round": 1
+        },
+        {
+          "id": "orl-2031-first",
+          "year": 2031,
+          "round": 1
+        },
+        {
+          "id": "orl-2032-first",
+          "year": 2032,
+          "round": 1
+        }
+      ],
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterCountNote": "estimated (see accuracyNotes)",
+      "picksNote": null
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "MEM",
+        "outgoingPlayerIds": [
+          "desmond-bane"
+        ]
+      },
+      {
+        "teamId": "ORL",
+        "outgoingPlayerIds": [
+          "kentavious-caldwell-pope",
+          "cole-anthony"
+        ]
+      }
+    ],
+    "playerDestinations": {
+      "desmond-bane": "ORL",
+      "kentavious-caldwell-pope": "MEM",
+      "cole-anthony": "MEM"
+    },
+    "pickMovements": [
+      {
+        "pickId": "orl-2025-first-16",
+        "fromTeamId": "ORL",
+        "toTeamId": "MEM"
+      },
+      {
+        "pickId": "orl-2026-first-most-favorable",
+        "fromTeamId": "ORL",
+        "toTeamId": "MEM"
+      },
+      {
+        "pickId": "orl-2028-first",
+        "fromTeamId": "ORL",
+        "toTeamId": "MEM"
+      },
+      {
+        "pickId": "orl-2030-first",
+        "fromTeamId": "ORL",
+        "toTeamId": "MEM"
+      },
+      {
+        "pickId": "orl-2029-first-swap-top2",
+        "fromTeamId": "ORL",
+        "toTeamId": "MEM"
+      }
+    ],
+    "signAndTrades": {}
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "Completed/official June 15, 2025, i.e. in the 2024-25 league year, so encoded with 2024-25 salaries/constants per task rule (Bane $34,005,250; Caldwell-Pope $22,757,000; Anthony $12,900,000; ORL outgoing $35,657,000 = 100% match). IMPORTANT nuance: under CBA Art. VII post-regular-season/pre-June 30 trades, hard-cap triggers are tested against NEXT season \u2014 Gozlan reported ORL was required to match 100% because projected above the 2025-26 first apron ($195.9M), and aggregating hard-caps ORL at the 2025-26 second apron ($207.8M). 2025-26 salaries for reference: Bane $36,725,670, Caldwell-Pope $21,621,500, Anthony $13,100,000 (also a 100% match). Bane's 15% trade bonus was voided (would exceed max), no kicker encoded. MEM sends no firsts, picks null. June offseason roster counts estimated (MEM 14 with options pending, ORL 15); min/max roster rules do not strictly apply in June. payrollBefore derived from end-of-season apron tracker.",
+  "sources": [
+    {
+      "url": "https://www.hoopsrumors.com/2025/06/magic-to-acquire-desmond-bane-from-grizzlies-in-three-player-deal.html",
+      "supports": "official June 15, terms, Gozlan next-season apron mechanics, kicker voided, 2025-26 salaries"
+    },
+    {
+      "url": "https://hoopsmatic.com/salary-season-finder/player/desmond-bane/",
+      "supports": "2024-25 salary"
+    },
+    {
+      "url": "https://hoopsmatic.com/salary-season-finder/player/kentavious-caldwell-pope/",
+      "supports": "2024-25 salary"
+    },
+    {
+      "url": "https://hoopsmatic.com/salary-season-finder/player/cole-anthony/",
+      "supports": "2024-25 salary"
+    },
+    {
+      "url": "https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/",
+      "supports": "end-of-season apron payrolls/hard caps"
+    },
+    {
+      "url": "https://basketball.realgm.com/nba/teams/Orlando-Magic/21/draft-picks",
+      "supports": "ORL first-round inventory incl. 2026 most-favorable and 2029 swap terms"
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "slug": "2025-06-30-lakers-bulls-cash-draft-picks",
+  "title": "Lakers buy up in draft: No.55 + $2.5M cash for No.45 (LAL-CHI)",
+  "date": "2025-06-30",
+  "season": "2024-25",
+  "constants": {
+    "season": "2024-25",
+    "salaryCap": 140588000,
+    "luxuryTax": 170814000,
+    "firstApron": 178132000,
+    "secondApron": 188931000,
+    "matchingCushion": 7752000,
+    "matchingBuffer": 250000,
+    "cashLimit": 7240000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2025-02-06",
+    "regularSeasonStart": "2024-10-22",
+    "regularSeasonEnd": "2025-04-13",
+    "constantsNote": "Cap/tax/aprons/cash limit: NBA June 30 2024 release via Hoops Rumors. Cushion DERIVED proportionally: $7.5M (2023-24) x cap growth, rounded to nearest $1k; not directly sourced."
+  },
+  "teams": [
+    {
+      "id": "LAL",
+      "payrollBefore": 188260871,
+      "payrollSource": "End-of-season apron payroll Apr 22 2025 tracker (Sports Business Classroom); June 30 payroll not separately sourced",
+      "hardCap": "second",
+      "hardCapNote": "Second-apron hard cap in 2024-25 (aggregation, Kleber deal). Sending cash June 30 also hard-capped LAL at second apron for 2025-26. Payroll below 2024-25 second apron ($188,931,000) so cash send was permitted.",
+      "rosterCountBefore": 15,
+      "players": [],
+      "picks": [
+        {
+          "id": "lal-2025-2nd-55",
+          "year": 2025,
+          "round": 2,
+          "description": "No.55 pick, draft rights to Lachlan Olbrich"
+        }
+      ],
+      "tradeExceptions": [],
+      "cashSentThisSeason": 0,
+      "rosterNote": "Estimated 15; draft-rights-only trade, no roster change. cashSentThisSeason=0 before this deal (season total after: $2.5M, $4.74M of $7.24M limit left)"
+    },
+    {
+      "id": "CHI",
+      "payrollBefore": 168731854,
+      "payrollSource": "End-of-season apron payroll Apr 22 2025 tracker (Sports Business Classroom); June 30 payroll not separately sourced",
+      "hardCap": "first",
+      "hardCapNote": "First-apron hard cap (non-taxpayer MLE, Jalen Smith). Cash received in 2024-25 totalled $4.5M ($2M Kings + $2.5M Lakers), $2.74M of receive limit left.",
+      "rosterCountBefore": 15,
+      "players": [],
+      "picks": [
+        {
+          "id": "chi-2025-2nd-45",
+          "year": 2025,
+          "round": 2,
+          "description": "No.45 pick, draft rights to Rocco Zikarsky (originally Sacramento's pick via DeRozan deal)"
+        }
+      ],
+      "tradeExceptions": [],
+      "cashSentThisSeason": 0,
+      "rosterNote": "Estimated 15; draft-rights-only trade"
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "LAL",
+        "outgoingPlayerIds": [],
+        "cashOut": 2500000
+      },
+      {
+        "teamId": "CHI",
+        "outgoingPlayerIds": []
+      }
+    ],
+    "playerDestinations": {},
+    "pickMovements": [
+      {
+        "pickId": "lal-2025-2nd-55",
+        "fromTeamId": "LAL",
+        "toTeamId": "CHI"
+      },
+      {
+        "pickId": "chi-2025-2nd-45",
+        "fromTeamId": "CHI",
+        "toTeamId": "LAL"
+      }
+    ],
+    "signAndTrades": {}
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "Cash amount, picks, completion date (June 30 2025, booked to 2024-25 league year), season cash totals and limit all verified. LAL subsequently flipped No.45 + $3.25M cash (2025-26 books) to Minnesota for No.36 - separate deal, not modelled. GAPS: payrollBefore is end-of-season apron figure, not June 30 snapshot; roster counts estimated (offseason).",
+  "sources": [
+    {
+      "url": "https://www.hoopsrumors.com/2025/06/lakers-trading-55th-pick-cash-to-bulls-for-45th-pick.html",
+      "supports": "Official June 30 2025; Bulls received $2.5MM cash + No.55 rights for No.45 rights; LAL hard-capped second apron 2025-26 for sending cash"
+    },
+    {
+      "url": "https://sportsbusinessclassroom.com/nba-available-cash-in-trade-2024-25/",
+      "supports": "2024-25 cash limit $7,240,000; LAL out $2.5M (CHI), $4.74M left to send, updated June 30 2025"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/hoops-rumors-originals/page/50",
+      "supports": "Cash tracker: CHI received $2M Kings + $2.5M Lakers, $2.74M receive room left"
+    },
+    {
+      "url": "https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/",
+      "supports": "Apron payrolls/hard caps: LAL $188,260,871 second-apron hard cap, CHI $168,731,854 first-apron hard cap"
+    },
+    {
+      "url": "https://www.basketball-reference.com/teams/LAL/2025_transactions.html",
+      "supports": "June 30 2025 transaction record"
+    }
+  ]
+}

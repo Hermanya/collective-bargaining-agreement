@@ -1,0 +1,629 @@
+import type {
+  DraftPick,
+  DraftRight,
+  LeagueState,
+  Player,
+  Trade,
+  ValidationResult,
+} from "./types.ts";
+import { fmt, incomingSalaryOf, validateTrade } from "./validate.ts";
+
+/**
+ * Value model: surplus-value accounting for trades and completion ranking.
+ *
+ * Transparent and inspectable by design — every number below is a published
+ * constant or a caller input, and every evaluation carries its line items.
+ * There is no performance model in this package and it does not pretend to
+ * know who is good:
+ *
+ * - Caller-supplied player values are primary. Supply `values` keyed by
+ *   player id, either as gross `valueDollars` (what the player is worth to
+ *   the acquiring team for the current season, before subtracting salary)
+ *   or as `wins` (wins above replacement, converted at `dollarsPerWin`).
+ * - The default fallback is labelled as such wherever it is used: gross
+ *   value = salary, i.e. "the market thinks salary = value", so default
+ *   surplus is ~0 and only contract structure moves it (trade kicker paid
+ *   by the receiver, poison-pill cap hit, option control/risk when
+ *   contract years are modelled). The snapshot carries no age or
+ *   contract-years data, so the default cannot do better. Real ranking
+ *   needs caller values.
+ * - Pick value is an expected-surplus curve by expected slot (see
+ *   PICK_VALUE_CURVE), discounted by years out, adjusted for protections,
+ *   conditionality and swaps, with the conveying team's payroll as a weak
+ *   standing proxy when the caller supplies no expected slot.
+ *
+ * Surplus of an asset = gross value - salary obligation. A team's net
+ * surplus is surplus in - surplus out. Imbalance = half the sum of
+ * |net surplus| over teams: the surplus transferred from the losing side
+ * to the winning side. A perfectly fair trade has imbalance 0.
+ */
+
+export interface PlayerValuationInput {
+  /** Gross current-season value in dollars, before subtracting salary. */
+  valueDollars?: number;
+  /** Wins above replacement for the current season; converted at
+   *  dollarsPerWin. Ignored when valueDollars is present. */
+  wins?: number;
+  /** Caller note, carried into the line item for auditability. */
+  note?: string;
+}
+
+export interface ValuationOptions {
+  /** Caller player values by player id. Primary input; see module doc. */
+  values?: Record<string, PlayerValuationInput>;
+  /** Dollars per win above replacement. Default VALUE_MODEL_CONSTANTS.dollarsPerWin. */
+  dollarsPerWin?: number;
+  /** Expected draft slot (1-60) by conveying/original team id, for pick
+   *  valuation. Omit and a payroll-percentile proxy is used (labelled). */
+  expectedSlots?: Record<string, number>;
+}
+
+export const VALUE_MODEL_CONSTANTS = {
+  /** Heuristic market price of a win above replacement, 2026-27 cap era.
+   *  Labelled heuristic, not a fitted estimate: order-of-magnitude anchor
+   *  is total league payroll (~30 x ~$190M) spread over the wins-above-
+   *  replacement pool, in line with public $/win conversions (Pelton's
+   *  WARP-to-dollars net-value work). Override via options.dollarsPerWin. */
+  dollarsPerWin: 4_000_000,
+  /** Default valuation: gross value = salary. Adjustments below are the
+   *  only default surplus sources, all contract structure. */
+  defaultValuation: "salary-as-value",
+  /** Team-option year: control is worth this fraction of the option salary. */
+  teamOptionControlPct: 0.05,
+  /** Player-option year: the player keeps the upside, the team keeps the
+   *  downside; charged at this fraction of the option salary. */
+  playerOptionRiskPct: 0.05,
+  /** A created trade exception is an option, often expiring unused; valued
+   *  at this fraction of its face amount. */
+  tradeExceptionValueFactor: 0.2,
+  /** Draft rights: fraction of the pick-curve value at the original slot,
+   *  decaying per year since the draft (stash value decays as the player
+   *  ages abroad and the rights approach irrelevance). */
+  draftRightValueFactor: 0.25,
+  draftRightDecayPerYear: 0.85,
+  /** Pick curve discount per draft beyond the next one. */
+  pickDiscountPerYearOut: 0.92,
+  /** Conditional pick rights (may not convey) are worth this fraction. */
+  conditionalPickFactor: 0.5,
+  /** Swap rights are an option on the slot difference, worth a fraction of
+   *  the underlying pick's curve value. */
+  swapPickFactors: { more: 0.45, less: 0.25, unknown: 0.35 },
+} as const;
+
+/**
+ * Expected surplus value (dollars) of a draft pick by slot, before
+ * year/protection/conditional adjustments: a two-exponential decay,
+ *   value(slot) = 38M * exp(-0.16*(slot-1)) + 14M * exp(-0.045*(slot-1))
+ * Shape follows public draft-value research — Kevin Pelton's ESPN draft
+ * value chart (steep at the top: #1 >> #3 >> #14 >> #25, roughly
+ * 4000/2670/1320/700 points) and wins-above-replacement expectation
+ * curves over the rookie contract (Pelton; Kram/The Ringer 2021, #1 pick
+ * ~20 WARP over four seasons). The dollar scale is a labelled heuristic
+ * for the 2026-27 cap era (rookie-scale salary already netted out), not a
+ * fitted estimate: #1 ~$52M surplus, #14 ~$12.5M, #30 ~$4.2M, #60 ~$1M.
+ * Monotone decreasing in slot by construction.
+ */
+export const PICK_VALUE_CURVE = {
+  starComponentDollars: 38_000_000,
+  starDecay: 0.16,
+  rotationComponentDollars: 14_000_000,
+  rotationDecay: 0.045,
+} as const;
+
+/** Curve value at an exact slot (1-60), no adjustments. */
+export function pickCurveValueDollars(slot: number): number {
+  const s = Math.min(60, Math.max(1, slot));
+  const c = PICK_VALUE_CURVE;
+  return Math.round(
+    c.starComponentDollars * Math.exp(-c.starDecay * (s - 1)) +
+      c.rotationComponentDollars * Math.exp(-c.rotationDecay * (s - 1)),
+  );
+}
+
+export type ValuationSource = "caller" | "caller-wins" | "default-salary";
+
+export interface PlayerValue {
+  playerId: string;
+  playerName: string;
+  /** Gross current-season value before salary. */
+  grossValue: number;
+  /** Salary obligation the receiver counts (kicker/poison-pill included). */
+  salary: number;
+  /** grossValue - salary, plus documented contract-structure adjustments. */
+  surplus: number;
+  source: ValuationSource;
+  /** Human-readable derivation, e.g. "caller value $60,000,000 - salary ...". */
+  detail: string;
+}
+
+/** Value one player under the model. Exported for inspection/reuse. */
+export function valuePlayer(
+  player: Player,
+  options: ValuationOptions = {},
+): PlayerValue {
+  const salary = incomingSalaryOf(player);
+  const input = options.values?.[player.id];
+  const dollarsPerWin = options.dollarsPerWin ?? VALUE_MODEL_CONSTANTS.dollarsPerWin;
+  let grossValue: number;
+  let source: ValuationSource;
+  let detail: string;
+  if (input?.valueDollars !== undefined) {
+    grossValue = input.valueDollars;
+    source = "caller";
+    detail = `caller gross value ${fmt(grossValue)}`;
+  } else if (input?.wins !== undefined) {
+    grossValue = Math.round(input.wins * dollarsPerWin);
+    source = "caller-wins";
+    detail = `caller ${input.wins} wins x ${fmt(dollarsPerWin)}/win = ${fmt(grossValue)} gross`;
+  } else if (player.contractType === "two-way") {
+    grossValue = 0;
+    source = "default-salary";
+    detail = "default: two-way contract valued at $0";
+  } else {
+    grossValue = player.salary;
+    source = "default-salary";
+    detail = `default (labelled fallback): market thinks salary = value, gross = salary ${fmt(player.salary)}`;
+  }
+  if (input?.note) detail += ` (${input.note})`;
+
+  let surplus = grossValue - salary;
+  const adjustments: string[] = [];
+  if (source === "default-salary" && salary !== player.salary) {
+    // Kicker/poison-pill: receiver's cap figure exceeds the salary the
+    // market priced, so default surplus goes negative by the difference.
+    adjustments.push(
+      `receiver counts ${fmt(salary)} (kicker/poison-pill) against ${fmt(player.salary)} salary`,
+    );
+  }
+  // Option control/risk, only when contract years are modelled (the
+  // snapshot does not carry them; caller states may).
+  for (const year of player.years ?? []) {
+    if (year.option === "team") {
+      const adj = Math.round(year.salary * VALUE_MODEL_CONSTANTS.teamOptionControlPct);
+      surplus += adj;
+      adjustments.push(`team option ${year.season} control +${fmt(adj)}`);
+    } else if (year.option === "player") {
+      const adj = Math.round(year.salary * VALUE_MODEL_CONSTANTS.playerOptionRiskPct);
+      surplus -= adj;
+      adjustments.push(`player option ${year.season} risk -${fmt(adj)}`);
+    }
+  }
+  detail += `; salary ${fmt(salary)}; surplus ${fmt(surplus)}`;
+  if (adjustments.length > 0) detail += ` [${adjustments.join("; ")}]`;
+  return { playerId: player.id, playerName: player.name, grossValue, salary, surplus, source, detail };
+}
+
+export interface PickValue {
+  pickId: string;
+  year: number;
+  round: 1 | 2;
+  /** Expected slot used (1-60). */
+  expectedSlot: number;
+  slotSource: "caller" | "payroll-proxy" | "round-midpoint";
+  /** Expected surplus value in dollars. */
+  value: number;
+  detail: string;
+}
+
+/**
+ * Expected slot proxy from payroll percentile: higher payroll ~ better
+ * team ~ later pick. Weak proxy (payroll is not standing — a capped-out
+ * bad team breaks it), labelled wherever used; caller expectedSlots win.
+ */
+function payrollProxySlot(state: LeagueState, teamId: string | undefined): number | null {
+  if (!teamId) return null;
+  const team = state.teams.find((t) => t.id === teamId);
+  if (!team || state.teams.length < 2) return null;
+  const below = state.teams.filter((t) => t.payroll < team.payroll).length;
+  const percentile = below / (state.teams.length - 1);
+  return Math.round(1 + 29 * percentile);
+}
+
+/** Value one pick right under the model. `senderTeamId` is the fallback
+ *  conveying team when originalTeamId is unknown. */
+export function valuePick(
+  state: LeagueState,
+  pick: DraftPick,
+  options: ValuationOptions = {},
+  senderTeamId?: string,
+): PickValue {
+  const conveyingTeamId = pick.originalTeamId ?? pick.fromTeamId ?? senderTeamId;
+  let expectedSlot: number;
+  let slotSource: PickValue["slotSource"];
+  const callerSlot =
+    conveyingTeamId !== undefined ? options.expectedSlots?.[conveyingTeamId] : undefined;
+  if (callerSlot !== undefined) {
+    expectedSlot = Math.min(60, Math.max(1, Math.round(callerSlot)));
+    slotSource = "caller";
+  } else {
+    const proxy = payrollProxySlot(state, conveyingTeamId);
+    if (proxy !== null) {
+      expectedSlot = pick.round === 2 ? proxy + 30 : proxy;
+      slotSource = "payroll-proxy";
+    } else {
+      expectedSlot = pick.round === 2 ? 45 : 15;
+      slotSource = "round-midpoint";
+    }
+  }
+  if (pick.round === 2 && expectedSlot <= 30) expectedSlot += 30;
+  if (pick.round === 1 && expectedSlot > 30) expectedSlot -= 30;
+
+  const seasonStartYear = Number.parseInt(state.constants.season.slice(0, 4), 10) || 2026;
+  const yearsOut = Math.max(0, pick.year - (seasonStartYear + 1));
+  let value = pickCurveValueDollars(expectedSlot);
+  const factors: string[] = [`curve at slot ${expectedSlot} (${slotSource}) = ${fmt(value)}`];
+  if (yearsOut > 0) {
+    const f = VALUE_MODEL_CONSTANTS.pickDiscountPerYearOut ** yearsOut;
+    value = Math.round(value * f);
+    factors.push(`${yearsOut} draft(s) out x${f.toFixed(2)}`);
+  }
+  const protection = typeof pick.protection === "object" ? pick.protection : undefined;
+  if (protection?.topN !== undefined && protection.topN > 0) {
+    // The valuable tail is kept by the sender; deeper protection, bigger cut.
+    const f = 1 - 0.5 * Math.exp(-protection.topN / 6);
+    value = Math.round(value * f);
+    factors.push(`top-${protection.topN} protected x${f.toFixed(2)}`);
+  }
+  if (pick.conditional) {
+    value = Math.round(value * VALUE_MODEL_CONSTANTS.conditionalPickFactor);
+    factors.push(`conditional x${VALUE_MODEL_CONSTANTS.conditionalPickFactor}`);
+  }
+  if (pick.swap) {
+    const f =
+      pick.swap.favorable === "more"
+        ? VALUE_MODEL_CONSTANTS.swapPickFactors.more
+        : pick.swap.favorable === "less"
+          ? VALUE_MODEL_CONSTANTS.swapPickFactors.less
+          : VALUE_MODEL_CONSTANTS.swapPickFactors.unknown;
+    value = Math.round(value * f);
+    factors.push(`swap right x${f}`);
+  }
+  return {
+    pickId: pick.id,
+    year: pick.year,
+    round: pick.round,
+    expectedSlot,
+    slotSource,
+    value,
+    detail: `${pick.year} round ${pick.round} pick: ${factors.join(", ")} = ${fmt(value)}`,
+  };
+}
+
+/** Value an unsigned draft right: decayed fraction of its original slot. */
+export function valueDraftRight(
+  state: LeagueState,
+  right: DraftRight,
+): { value: number; detail: string } {
+  const seasonStartYear = Number.parseInt(state.constants.season.slice(0, 4), 10) || 2026;
+  const slot = right.pickNumber ?? (right.round === 2 ? 45 : 15);
+  const yearsSince = Math.max(0, seasonStartYear - right.draftYear);
+  const value = Math.round(
+    pickCurveValueDollars(slot) *
+      VALUE_MODEL_CONSTANTS.draftRightValueFactor *
+      VALUE_MODEL_CONSTANTS.draftRightDecayPerYear ** yearsSince,
+  );
+  return {
+    value,
+    detail:
+      `${right.playerName} draft rights (${right.draftYear}${right.pickNumber ? ` #${right.pickNumber}` : ""}): ` +
+      `${VALUE_MODEL_CONSTANTS.draftRightValueFactor} x curve at slot ${slot}, decayed ${yearsSince} year(s) = ${fmt(value)}`,
+  };
+}
+
+export interface ValueLineItem {
+  kind: "player" | "pick" | "cash" | "draft-right" | "trade-exception";
+  id: string;
+  label: string;
+  fromTeamId: string;
+  toTeamId: string;
+  grossValue: number;
+  salary: number;
+  surplus: number;
+  source: ValuationSource | "curve" | "face" | "heuristic";
+  detail: string;
+}
+
+export interface TeamValueResult {
+  teamId: string;
+  surplusIn: number;
+  surplusOut: number;
+  /** surplusIn - surplusOut. Positive: the team gains surplus value. */
+  netSurplus: number;
+  grossIn: number;
+  grossOut: number;
+  salaryIn: number;
+  salaryOut: number;
+  assetsIn: ValueLineItem[];
+  assetsOut: ValueLineItem[];
+}
+
+export interface TradeValueEvaluation {
+  legal: boolean;
+  validation: ValidationResult;
+  teams: TeamValueResult[];
+  /** Half the sum of |netSurplus|: surplus transferred loser -> winner.
+   *  0 is perfectly fair under the supplied values. */
+  imbalanceDollars: number;
+  fairness: {
+    /** "even" | "lean" | "lopsided" | "theft" by imbalance bands. */
+    label: "even" | "lean" | "lopsided" | "theft";
+    summary: string;
+    /** Team gaining the most surplus, when imbalance is meaningful. */
+    winnerTeamId?: string;
+    loserTeamId?: string;
+  };
+  valuation: {
+    dollarsPerWin: number;
+    callerValuedPlayerIds: string[];
+    defaultValuedPlayerIds: string[];
+    /** True when any moved player fell back to salary-as-value. */
+    usedDefaultValuation: boolean;
+    notes: string[];
+  };
+  explanation: string[];
+}
+
+const FAIRNESS_BANDS: { maxImbalance: number; label: TradeValueEvaluation["fairness"]["label"] }[] = [
+  { maxImbalance: 2_000_000, label: "even" },
+  { maxImbalance: 8_000_000, label: "lean" },
+  { maxImbalance: 20_000_000, label: "lopsided" },
+  { maxImbalance: Number.POSITIVE_INFINITY, label: "theft" },
+];
+
+/**
+ * Evaluate a trade's surplus exchange: validateTrade plus per-team value
+ * accounting. Works on illegal trades too (grading a rumour includes
+ * "illegal AND lopsided"); unknown ids are skipped with a note, since
+ * validation already flags them.
+ */
+export function evaluateTrade(
+  state: LeagueState,
+  trade: Trade,
+  options: ValuationOptions = {},
+): TradeValueEvaluation {
+  const validation = validateTrade(state, trade);
+  const teamById = new Map(state.teams.map((t) => [t.id, t]));
+  const playerById = new Map<string, { player: Player; teamId: string }>();
+  for (const team of state.teams) {
+    for (const player of [...team.players, ...(team.twoWayPlayers ?? [])]) {
+      playerById.set(player.id, { player, teamId: team.id });
+    }
+  }
+  const pickById = new Map<string, { pick: DraftPick; teamId: string }>();
+  const rightById = new Map<string, { right: DraftRight; teamId: string }>();
+  for (const team of state.teams) {
+    for (const pick of team.picks ?? []) pickById.set(pick.id, { pick, teamId: team.id });
+    for (const right of team.draftRights ?? []) rightById.set(right.id, { right, teamId: team.id });
+  }
+
+  const sideTeamIds = [...new Set(trade.sides.map((s) => s.teamId))];
+  const destinationOf = (
+    id: string,
+    fromTeamId: string,
+    explicit: Record<string, string> | undefined,
+  ): string | null => {
+    if (explicit?.[id]) return explicit[id];
+    if (sideTeamIds.length === 2) return sideTeamIds.find((t) => t !== fromTeamId) ?? null;
+    return null;
+  };
+
+  const items: ValueLineItem[] = [];
+  const notes: string[] = [];
+  const callerValued = new Set<string>();
+  const defaultValued = new Set<string>();
+
+  for (const side of trade.sides) {
+    for (const playerId of side.outgoingPlayerIds) {
+      const found = playerById.get(playerId);
+      const toTeamId = destinationOf(playerId, side.teamId, trade.playerDestinations);
+      if (!found || !toTeamId) {
+        notes.push(`Player "${playerId}" not valued (unknown id or destination; see validation).`);
+        continue;
+      }
+      const v = valuePlayer(found.player, options);
+      (v.source === "default-salary" ? defaultValued : callerValued).add(playerId);
+      items.push({
+        kind: "player",
+        id: playerId,
+        label: found.player.name,
+        fromTeamId: side.teamId,
+        toTeamId,
+        grossValue: v.grossValue,
+        salary: v.salary,
+        surplus: v.surplus,
+        source: v.source,
+        detail: v.detail,
+      });
+    }
+  }
+
+  const pickMovements = [
+    ...(trade.pickMovements ?? []),
+    ...trade.sides.flatMap((side) =>
+      (side.outgoingPickIds ?? []).map((pickId) => ({
+        pickId,
+        fromTeamId: side.teamId,
+        toTeamId: destinationOf(pickId, side.teamId, trade.pickDestinations) ?? "",
+      })),
+    ),
+  ];
+  for (const movement of pickMovements) {
+    const found = pickById.get(movement.pickId);
+    if (!found || !movement.toTeamId) {
+      notes.push(`Pick "${movement.pickId}" not valued (unknown id or destination; see validation).`);
+      continue;
+    }
+    const v = valuePick(state, found.pick, options, movement.fromTeamId);
+    items.push({
+      kind: "pick",
+      id: movement.pickId,
+      label: `${v.year} round ${v.round} pick`,
+      fromTeamId: movement.fromTeamId,
+      toTeamId: movement.toTeamId,
+      grossValue: v.value,
+      salary: 0,
+      surplus: v.value,
+      source: "curve",
+      detail: v.detail,
+    });
+  }
+
+  for (const movement of trade.draftRightMovements ?? []) {
+    const found = rightById.get(movement.draftRightId);
+    if (!found) {
+      notes.push(`Draft right "${movement.draftRightId}" not valued (unknown id; see validation).`);
+      continue;
+    }
+    const v = valueDraftRight(state, found.right);
+    items.push({
+      kind: "draft-right",
+      id: movement.draftRightId,
+      label: `${found.right.playerName} draft rights`,
+      fromTeamId: movement.fromTeamId,
+      toTeamId: movement.toTeamId,
+      grossValue: v.value,
+      salary: 0,
+      surplus: v.value,
+      source: "heuristic",
+      detail: v.detail,
+    });
+  }
+
+  for (const side of trade.sides) {
+    const cash = side.cashOut ?? 0;
+    if (cash <= 0) continue;
+    const others = sideTeamIds.filter((t) => t !== side.teamId);
+    if (others.length === 0) continue;
+    // Cash has no destination field in the Trade shape; two-team deals are
+    // unambiguous, multi-team cash is split evenly and labelled.
+    const share = Math.round(cash / others.length);
+    for (const toTeamId of others) {
+      items.push({
+        kind: "cash",
+        id: `cash-${side.teamId}-to-${toTeamId}`,
+        label: "Cash considerations",
+        fromTeamId: side.teamId,
+        toTeamId,
+        grossValue: share,
+        salary: 0,
+        surplus: share,
+        source: "face",
+        detail:
+          others.length === 1
+            ? `cash ${fmt(cash)} at face value`
+            : `cash ${fmt(cash)} split evenly across ${others.length} teams (no destination modelled)`,
+      });
+    }
+  }
+
+  // Created trade exceptions are assets the trade mints for the shedding
+  // team, valued at an option-value fraction of face.
+  for (const teamResult of validation.teams) {
+    for (const exception of teamResult.createdTradeExceptions) {
+      const value = Math.round(exception.amount * VALUE_MODEL_CONSTANTS.tradeExceptionValueFactor);
+      items.push({
+        kind: "trade-exception",
+        id: `tpe-${teamResult.teamId}-${exception.amount}`,
+        label: "Created trade exception",
+        fromTeamId: teamResult.teamId,
+        toTeamId: teamResult.teamId,
+        grossValue: value,
+        salary: 0,
+        surplus: value,
+        source: "heuristic",
+        detail: `${fmt(exception.amount)} exception expiring ${exception.expires} valued at ${VALUE_MODEL_CONSTANTS.tradeExceptionValueFactor} x face = ${fmt(value)}`,
+      });
+    }
+  }
+
+  const involvedTeamIds = [
+    ...new Set([
+      ...sideTeamIds,
+      ...items.flatMap((i) => [i.fromTeamId, i.toTeamId]),
+    ]),
+  ].filter((id) => teamById.has(id));
+  const teams: TeamValueResult[] = involvedTeamIds.sort().map((teamId) => {
+    const assetsIn = items.filter((i) => i.toTeamId === teamId);
+    const assetsOut = items.filter((i) => i.fromTeamId === teamId && i.toTeamId !== teamId);
+    const sum = (list: ValueLineItem[], key: "surplus" | "grossValue" | "salary") =>
+      list.reduce((acc, i) => acc + i[key], 0);
+    const surplusIn = sum(assetsIn, "surplus");
+    const surplusOut = sum(assetsOut, "surplus");
+    return {
+      teamId,
+      surplusIn,
+      surplusOut,
+      netSurplus: surplusIn - surplusOut,
+      grossIn: sum(assetsIn, "grossValue"),
+      grossOut: sum(assetsOut, "grossValue"),
+      salaryIn: sum(assetsIn, "salary"),
+      salaryOut: sum(assetsOut, "salary"),
+      assetsIn,
+      assetsOut,
+    };
+  });
+
+  const imbalanceDollars = Math.round(
+    teams.reduce((acc, t) => acc + Math.abs(t.netSurplus), 0) / 2,
+  );
+  const label = FAIRNESS_BANDS.find((b) => imbalanceDollars <= b.maxImbalance)!.label;
+  const sorted = [...teams].sort((a, b) => b.netSurplus - a.netSurplus);
+  const winner = sorted[0];
+  const loser = sorted[sorted.length - 1];
+  const usedDefaultValuation = defaultValued.size > 0;
+  const summary =
+    label === "even"
+      ? `Even under the supplied values: imbalance ${fmt(imbalanceDollars)}.`
+      : `${winner!.teamId} gains ${fmt(winner!.netSurplus)} surplus, ${loser!.teamId} loses ${fmt(-loser!.netSurplus)}; ` +
+        `imbalance ${fmt(imbalanceDollars)} (${label}) under the supplied values.`;
+
+  if (usedDefaultValuation) {
+    notes.push(
+      "Default valuation used for: " +
+        [...defaultValued].sort().join(", ") +
+        ". Default is salary-as-value (surplus ~0 before contract structure); " +
+        "supply options.values for real ranking — this package bundles no performance data.",
+    );
+  }
+  notes.push(
+    "Pick values are an expected-surplus curve heuristic (see PICK_VALUE_CURVE), " +
+      "slot from caller expectedSlots or a labelled payroll-percentile proxy.",
+  );
+
+  const explanation = [
+    validation.legal
+      ? "Verdict: LEGAL under the modelled CBA rules."
+      : `Verdict: ILLEGAL — ${validation.violations.length} violation(s); value accounting below is still shown.`,
+    ...teams.map(
+      (t) =>
+        `${t.teamId}: surplus in ${fmt(t.surplusIn)}, out ${fmt(t.surplusOut)}, net ${fmt(t.netSurplus)}` +
+        ` (gross ${fmt(t.grossIn)} in / ${fmt(t.grossOut)} out; salary ${fmt(t.salaryIn)} in / ${fmt(t.salaryOut)} out).`,
+    ),
+    `Fairness: ${summary}`,
+    ...(usedDefaultValuation
+      ? ["Caution: some players used the default salary-as-value fallback; fairness is only as good as the caller values supplied."]
+      : []),
+  ];
+
+  return {
+    legal: validation.legal,
+    validation,
+    teams,
+    imbalanceDollars,
+    fairness: {
+      label,
+      summary,
+      ...(label !== "even" && winner && loser
+        ? { winnerTeamId: winner.teamId, loserTeamId: loser.teamId }
+        : {}),
+    },
+    valuation: {
+      dollarsPerWin: options.dollarsPerWin ?? VALUE_MODEL_CONSTANTS.dollarsPerWin,
+      callerValuedPlayerIds: [...callerValued].sort(),
+      defaultValuedPlayerIds: [...defaultValued].sort(),
+      usedDefaultValuation,
+      notes,
+    },
+    explanation,
+  };
+}

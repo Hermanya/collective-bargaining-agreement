@@ -1,0 +1,102 @@
+{
+  "teamId": "OKC",
+  "name": "Oklahoma City Thunder",
+  "payroll": 218148521,
+  "hardCap": null,
+  "rosterCount": 15,
+  "players": [
+    {
+      "name": "Chet Holmgren",
+      "salary": 41240250
+    },
+    {
+      "name": "Jalen Williams",
+      "salary": 41240250
+    },
+    {
+      "name": "Shai Gilgeous-Alexander",
+      "salary": 40806150,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "Isaiah Hartenstein",
+      "salary": 23148148,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "Alex Caruso",
+      "salary": 19550160
+    },
+    {
+      "name": "Jaylin Williams",
+      "salary": 7774648
+    },
+    {
+      "name": "Cason Wallace",
+      "salary": 7420806,
+      "notes": "Rookie extension signed"
+    },
+    {
+      "name": "Aday Mara",
+      "salary": 5791680
+    },
+    {
+      "name": "Nikola Topic",
+      "salary": 5429760
+    },
+    {
+      "name": "Kenrich Williams",
+      "salary": 5000000,
+      "notes": "Can block a trade"
+    },
+    {
+      "name": "Thomas Sorber",
+      "salary": 4887720
+    },
+    {
+      "name": "Bennett Stirtz",
+      "salary": 4717320
+    },
+    {
+      "name": "Jared McCain",
+      "salary": 4422600
+    },
+    {
+      "name": "Nique Clifford",
+      "salary": 3263400
+    },
+    {
+      "name": "Ajay Mitchell",
+      "salary": 2850000
+    }
+  ],
+  "twoWays": [
+    "Micah Peavy",
+    "Brooks Barnhizer",
+    "Josh Dix"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 17722222,
+      "expires": "2027-07-19",
+      "from": "Luguentz Dort"
+    },
+    {
+      "amount": 11323006,
+      "expires": "2027-07-06",
+      "from": "Isaiah Joe"
+    },
+    {
+      "amount": 5764638,
+      "expires": "2027-07-06",
+      "from": "Aaron Wiggins"
+    },
+    {
+      "amount": 2449522,
+      "expires": "2027-02-04",
+      "from": "Ousmane Dieng"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/thunder",
+  "asOf": "2026-12-06"
+}

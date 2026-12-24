@@ -1,0 +1,134 @@
+{
+  "slug": "2025-02-01-mo-bamba-minimum-lac-uta",
+  "title": "Mo Bamba minimum absorbed via minimum exception (LAC-UTA)",
+  "date": "2025-02-01",
+  "season": "2024-25",
+  "constants": {
+    "season": "2024-25",
+    "salaryCap": 140588000,
+    "luxuryTax": 170814000,
+    "firstApron": 178132000,
+    "secondApron": 188931000,
+    "matchingCushion": 7752000,
+    "matchingBuffer": 250000,
+    "cashLimit": 7240000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2025-02-06",
+    "regularSeasonStart": "2024-10-22",
+    "regularSeasonEnd": "2025-04-13",
+    "constantsNote": "Cap/tax/aprons/cash limit: NBA June 30 2024 release via Hoops Rumors. Cushion DERIVED proportionally: $7.5M (2023-24) x cap growth, rounded to nearest $1k; not directly sourced."
+  },
+  "teams": [
+    {
+      "id": "LAC",
+      "payrollBefore": 173284000,
+      "payrollSource": "DERIVED approximate: ~$2.47M above $170.814M tax before trade (Hoops Rumors); after trade ~$4.07M below tax. Net salary shed $6,539,000.",
+      "hardCap": "first",
+      "hardCapNote": "First-apron hard cap (non-taxpayer MLE, Derrick Jones Jr.). Created TPEs $6.54M and $2.1M. Also sent cash (amount not found) and 2030 second.",
+      "rosterCountBefore": 15,
+      "players": [
+        {
+          "id": "pj-tucker",
+          "name": "P.J. Tucker",
+          "salary": 11539000
+        },
+        {
+          "id": "mo-bamba",
+          "name": "Mohamed Bamba",
+          "salary": 2087519,
+          "isMinimum": true,
+          "note": "One-year veteran minimum; $2,613,120 base salary, $2,087,519 cap hit (minimum-salary reimbursement). Waived by UTA Feb 2 2025 to complete Luka Doncic deal roster room"
+        }
+      ],
+      "picks": [
+        {
+          "id": "lac-2030-2nd",
+          "year": 2030,
+          "round": 2
+        }
+      ],
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterNote": "Estimated 15 (2-for-2)"
+    },
+    {
+      "id": "UTA",
+      "payrollBefore": 143653620,
+      "payrollSource": "Exact team salary entering Feb 1 2025 per Hoops Rumors cap check-in; rose to $150,192,620 after trade",
+      "hardCap": null,
+      "hardCapNote": "No hard cap verified before trade; taking back >100% via expanded TPE would trigger first-apron hard cap (tracker later lists UTA first-apron hard cap via ETPE Tucker/Westbrook). Bamba absorbed via minimum salary exception, so matching only needed for Tucker.",
+      "rosterCountBefore": 15,
+      "players": [
+        {
+          "id": "drew-eubanks",
+          "name": "Drew Eubanks",
+          "salary": 5000000
+        },
+        {
+          "id": "patty-mills",
+          "name": "Patty Mills",
+          "salary": 2087519,
+          "isMinimum": true,
+          "note": "Identical one-year minimum contract/cap hit to Bamba"
+        }
+      ],
+      "picks": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterNote": "Estimated 15 (2-for-2); Bamba waived next day"
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "LAC",
+        "outgoingPlayerIds": [
+          "pj-tucker",
+          "mo-bamba"
+        ]
+      },
+      {
+        "teamId": "UTA",
+        "outgoingPlayerIds": [
+          "drew-eubanks",
+          "patty-mills"
+        ]
+      }
+    ],
+    "playerDestinations": {
+      "pj-tucker": "UTA",
+      "mo-bamba": "UTA",
+      "drew-eubanks": "LAC",
+      "patty-mills": "LAC"
+    },
+    "pickMovements": [
+      {
+        "pickId": "lac-2030-2nd",
+        "fromTeamId": "LAC",
+        "toTeamId": "UTA"
+      }
+    ],
+    "signAndTrades": {}
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "Minimum status of Bamba (and Mills), exact cap hits, UTA payroll before/after, and minimum-exception absorption all explicitly documented by Hoops Rumors. GAPS: LAC payrollBefore derived from rounded tax-distance report; cash amount LAC->UTA not found (cashOut omitted, cashSentThisSeason null); roster counts estimated.",
+  "sources": [
+    {
+      "url": "https://www.hoopsrumors.com/2025/02/cap-roster-check-ins-clippers-jazz-trade-10-day-deals.html",
+      "supports": "Exact cap hits (Tucker $11,539,000, Eubanks $5,000,000, Bamba/Mills $2,087,519), Bamba minimum absorbed via minimum exception, UTA payroll $143,653,620->$150,192,620, matching math"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/2025/02/clippers-trading-tucker-bamba-to-jazz-for-eubanks-mills.html",
+      "supports": "Structure incl. 2030 second + cash, both Bamba/Mills expiring minimums, LAC tax position before/after, TPEs created"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/2024/07/clippers-mo-bamba-agree-to-one-year-deal.html",
+      "supports": "Bamba signed veteran minimum: $2.61M salary, $2.09M cap hit"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/2025/02/jazz-waive-mo-bamba.html",
+      "supports": "Bamba waived Feb 2 2025 for roster room in Doncic deal; minimum-contract history"
+    }
+  ]
+}

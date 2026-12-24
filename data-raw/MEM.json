@@ -1,0 +1,91 @@
+{
+  "teamId": "MEM",
+  "name": "Memphis Grizzlies",
+  "payroll": 163463773,
+  "hardCap": "first",
+  "rosterCount": 15,
+  "twoWayCount": 3,
+  "players": [
+    {
+      "name": "Jerami Grant",
+      "salary": 34206898
+    },
+    {
+      "name": "Isaiah Stewart",
+      "salary": 15000000
+    },
+    {
+      "name": "Cameron Boozer",
+      "salary": 11849760
+    },
+    {
+      "name": "Ty Jerome",
+      "salary": 9220050,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "Quinten Post",
+      "salary": 9000000
+    },
+    {
+      "name": "Taylor Hendricks",
+      "salary": 7805900
+    },
+    {
+      "name": "Zach Edey",
+      "salary": 6332760
+    },
+    {
+      "name": "Cedric Coward",
+      "salary": 6001080
+    },
+    {
+      "name": "Kris Murray",
+      "salary": 5315004
+    },
+    {
+      "name": "Karim Lopez",
+      "salary": 3746760
+    },
+    {
+      "name": "Olivier-Maxence Prosper",
+      "salary": 2497812,
+      "isMinimum": true
+    },
+    {
+      "name": "Scotty Pippen Jr.",
+      "salary": 2461462
+    },
+    {
+      "name": "Cam Spencer",
+      "salary": 2411090
+    },
+    {
+      "name": "GG Jackson",
+      "salary": 2406205
+    },
+    {
+      "name": "Jaylen Wells",
+      "salary": 2296271
+    }
+  ],
+  "twoWays": [
+    "Richie Saunders",
+    "Javon Small",
+    "Jahmai Mashack"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 28872920,
+      "expires": "2027-02-03",
+      "from": "Jaren Jackson Jr."
+    },
+    {
+      "amount": 2163172,
+      "expires": "2027-06-29",
+      "from": "Ja Morant"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/grizzlies",
+  "asOf": "2026-12-06"
+}

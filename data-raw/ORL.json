@@ -1,0 +1,90 @@
+{
+  "teamId": "ORL",
+  "name": "Orlando Magic",
+  "payroll": 221621520,
+  "hardCap": null,
+  "rosterCount": 15,
+  "players": [
+    {
+      "name": "Franz Wagner",
+      "salary": 41754690
+    },
+    {
+      "name": "Paolo Banchero",
+      "salary": 41240250
+    },
+    {
+      "name": "Desmond Bane",
+      "salary": 39446090
+    },
+    {
+      "name": "Jalen Suggs",
+      "salary": 32400000
+    },
+    {
+      "name": "Wendell Carter Jr.",
+      "salary": 18102000
+    },
+    {
+      "name": "Anthony Black",
+      "salary": 10106316
+    },
+    {
+      "name": "Goga Bitadze",
+      "salary": 7608696
+    },
+    {
+      "name": "Tristan Da Silva",
+      "salary": 3991200
+    },
+    {
+      "name": "Jase Richardson",
+      "salary": 3132360
+    },
+    {
+      "name": "Jamal Cain",
+      "salary": 2584539,
+      "isMinimum": true
+    },
+    {
+      "name": "Jevon Carter",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Nikola Vucevic",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Jonathan Isaac",
+      "salary": 2449421,
+      "isMinimum": true,
+      "notes": "Can block a trade"
+    },
+    {
+      "name": "Kevin Porter Jr.",
+      "salary": 2431769,
+      "isMinimum": true,
+      "notes": "Cannot be traded this season"
+    },
+    {
+      "name": "Noah Penda",
+      "salary": 2150917
+    }
+  ],
+  "twoWays": [
+    "Colin Castleton",
+    "Izaiyah Nelson",
+    "Alex Morales"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 7000000,
+      "expires": "2027-02-04",
+      "from": "Tyus Jones"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/magic",
+  "asOf": "2026-12-06"
+}

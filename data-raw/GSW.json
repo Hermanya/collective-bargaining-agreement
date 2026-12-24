@@ -1,0 +1,93 @@
+{
+  "teamId": "GSW",
+  "name": "Golden State Warriors",
+  "payroll": 221338432,
+  "hardCap": "second",
+  "rosterCount": 15,
+  "players": [
+    {
+      "name": "Stephen Curry",
+      "salary": 62587158
+    },
+    {
+      "name": "Jimmy Butler",
+      "salary": 56832773
+    },
+    {
+      "name": "Draymond Green",
+      "salary": 27678571,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "Kristaps Porzingis",
+      "salary": 20000000
+    },
+    {
+      "name": "Moses Moody",
+      "salary": 12500000
+    },
+    {
+      "name": "Al Horford",
+      "salary": 6822000,
+      "tradeKickerPct": 0.15,
+      "notes": "Can block a trade"
+    },
+    {
+      "name": "Yaxel Lendeborg",
+      "salary": 6096240
+    },
+    {
+      "name": "De'Anthony Melton",
+      "salary": 6064000,
+      "notes": "Can block a trade"
+    },
+    {
+      "name": "Brandin Podziemski",
+      "salary": 5679459,
+      "notes": "Rookie extension signed"
+    },
+    {
+      "name": "Gui Santos",
+      "salary": 4629630
+    },
+    {
+      "name": "Georges Niang",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Brandon Williams",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Charles Bassey",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Gary Payton II",
+      "salary": 2449421,
+      "isMinimum": true,
+      "notes": "Can block a trade"
+    },
+    {
+      "name": "Will Richard",
+      "salary": 2150917
+    }
+  ],
+  "twoWays": [
+    "Graham Ike",
+    "LJ Cryer",
+    "Malevy Leons"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 2221677,
+      "expires": "2027-02-05",
+      "from": "Trayce Jackson-Davis"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/warriors",
+  "asOf": "2026-12-06"
+}

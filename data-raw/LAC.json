@@ -1,0 +1,109 @@
+{
+  "teamId": "LAC",
+  "name": "Los Angeles Clippers",
+  "payroll": 183207324,
+  "hardCap": "first",
+  "rosterCount": 15,
+  "twoWayCount": 3,
+  "players": [
+    {
+      "name": "Darius Garland",
+      "salary": 42166510
+    },
+    {
+      "name": "Brandon Ingram",
+      "salary": 40000000
+    },
+    {
+      "name": "Max Strus",
+      "salary": 16660836
+    },
+    {
+      "name": "Rui Hachimura",
+      "salary": 14000000
+    },
+    {
+      "name": "Derrick Jones Jr.",
+      "salary": 10476190,
+      "tradeKickerPct": 0.05
+    },
+    {
+      "name": "Keaton Wagler",
+      "salary": 9674760
+    },
+    {
+      "name": "Brook Lopez",
+      "salary": 9187500
+    },
+    {
+      "name": "Gradey Dick",
+      "salary": 7131511
+    },
+    {
+      "name": "Isaiah Jackson",
+      "salary": 7000000
+    },
+    {
+      "name": "Bradley Beal",
+      "salary": 6424800,
+      "tradeKickerPct": 0.15,
+      "notes": "Can block a trade"
+    },
+    {
+      "name": "Kris Dunn",
+      "salary": 5684800
+    },
+    {
+      "name": "Jordan Miller",
+      "salary": 5300000,
+      "tradeKickerPct": 0.03,
+      "notes": "Cannot be traded before Jan. 15, 2027 — Re-signed with his own team, over the cap, for a raise above 20%."
+    },
+    {
+      "name": "Yanic Konan Niederhauser",
+      "salary": 2880960
+    },
+    {
+      "name": "Kobe Sanders",
+      "salary": 2622139
+    },
+    {
+      "name": "Baba Miller",
+      "salary": 1705630
+    }
+  ],
+  "twoWays": [
+    "Cam Christie",
+    "Nick Martinelli",
+    "Jalen Pickett"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 3168490,
+      "expires": "2027-09-14",
+      "from": "Kawhi Leonard"
+    },
+    {
+      "amount": 2654880,
+      "expires": "2027-02-05",
+      "from": "Kobe Brown"
+    },
+    {
+      "amount": 2296274,
+      "expires": "2027-02-05",
+      "from": "Chris Paul"
+    },
+    {
+      "amount": 1314427,
+      "expires": "2027-02-05",
+      "from": "Ivica Zubac"
+    },
+    {
+      "amount": 339164,
+      "expires": "2027-07-08",
+      "from": "John Collins"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/clippers",
+  "asOf": "2026-12-06"
+}

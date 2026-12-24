@@ -1,0 +1,21 @@
+# Standalone hosted MCP endpoint for collective-bargaining-agreement.
+# NOT deployed yet — see docs/hosted-endpoint.md for the deploy steps and
+# the alternative (mounting at /cba-mcp on the existing starikov.dev worker).
+#
+# One-command deploy once approved:  npx wrangler deploy
+# Local dev:                         npx wrangler dev
+name = "collective-bargaining-agreement-mcp"
+main = "src/http.ts"
+compatibility_date = "2026-12-24"
+
+# To serve at starikov.dev/cba-mcp from this standalone worker, uncomment
+# (route takes precedence over the site worker for this path only; the
+# zone must be on the same Cloudflare account):
+# routes = [
+#   { pattern = "starikov.dev/cba-mcp", zone_name = "starikov.dev" },
+#   { pattern = "starikov.dev/cba-mcp/*", zone_name = "starikov.dev" },
+# ]
+
+# Stateless, read-only, no bindings needed. Optional abuse guardrail:
+# a Cloudflare rate-limiting rule on the route (e.g. 60 req/min/IP) —
+# complete_trade is the only CPU-heavy tool and is node-budgeted.

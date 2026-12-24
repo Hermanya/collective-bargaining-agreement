@@ -1,0 +1,106 @@
+{
+  "slug": "2025-07-07-holiday-simons",
+  "title": "Jrue Holiday / Anfernee Simons (BOS-POR)",
+  "date": "2025-07-07",
+  "season": "2025-26",
+  "constants": {
+    "season": "2025-26",
+    "salaryCap": 154647000,
+    "luxuryTax": 187895000,
+    "firstApron": 195945000,
+    "secondApron": 207824000,
+    "matchingCushion": 8527000,
+    "matchingBuffer": 250000,
+    "cashLimit": 7964000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2026-02-05",
+    "regularSeasonStart": "2025-10-21",
+    "regularSeasonEnd": "2026-04-12"
+  },
+  "constantsNote": "Levels/cash limit/cushion ($8.527M expanded TPE): Hoops Rumors cap announcement 2025-26. Dates: NBA key dates via Bleacher Report. Agreed June 23, 2025, completed July 7, 2025 in 2025-26 league year; 2025-26 salaries apply.",
+  "teams": [
+    {
+      "id": "BOS",
+      "payrollBefore": 227700000,
+      "payrollSource": "Projected 2025-26 payroll ~$227.7M before Holiday/Porzingis trades (Cap Crunch). Standalone: modelled finish ~$223.0M, still above second apron (Marks: ~$18M above second apron after this deal).",
+      "hardCap": null,
+      "hardCapNote": "No hard cap; above second apron before and after this deal alone. Ducking second apron required Porzingis deal too.",
+      "rosterCountBefore": 12,
+      "rosterCountNote": "12 contracts entering offseason; estimated",
+      "players": [
+        {
+          "id": "jrue-holiday",
+          "name": "Jrue Holiday",
+          "salary": 32400000
+        }
+      ],
+      "picks": null,
+      "picksNote": "No first-round picks move; Stepien unchecked.",
+      "tradeExceptions": [],
+      "cashSentThisSeason": null
+    },
+    {
+      "id": "POR",
+      "payrollBefore": 176573571,
+      "payrollSource": "Derived: projected ~$6.6M below tax / $14.7M below first apron after trade (Keith Smith via Hoops Rumors) = ~$181.3M, minus delta +$4,721,429.",
+      "hardCap": null,
+      "hardCapNote": "No hard cap before; taking back more than 100% (Holiday $32.4M vs Simons $27.68M) hard-caps POR at first apron for 2025-26.",
+      "rosterCountBefore": 15,
+      "rosterCountNote": "estimated",
+      "players": [
+        {
+          "id": "anfernee-simons",
+          "name": "Anfernee Simons",
+          "salary": 27678571
+        }
+      ],
+      "picks": null,
+      "picksNote": "No first-round picks move; Stepien unchecked.",
+      "tradeExceptions": [],
+      "cashSentThisSeason": null
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "BOS",
+        "outgoingPlayerIds": [
+          "jrue-holiday"
+        ]
+      },
+      {
+        "teamId": "POR",
+        "outgoingPlayerIds": [
+          "anfernee-simons"
+        ]
+      }
+    ],
+    "playerDestinations": {
+      "jrue-holiday": "POR",
+      "anfernee-simons": "BOS"
+    },
+    "pickMovements": [],
+    "signAndTrades": {}
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "CORRECTION: final deal was straight 1-for-1 \u2014 the originally reported 2030/2031 second-round picks to BOS were removed after Holiday medical review. Salaries exact. PayrollBefore derived from projections. Sequencing vs Porzingis deal (same official date) not modelled; if sequenced second, BOS before ~$205.2M and finishes ~$200.4M below second apron.",
+  "sources": [
+    {
+      "url": "https://www.nbcsportsboston.com/nba/boston-celtics/jrue-holiday-trade-blazers-draft-picks/718535/",
+      "supports": "Official July 7; picks removed, 1-for-1 swap; $4.7M saving"
+    },
+    {
+      "url": "https://www.salaryswish.com/trades/players/jrue-holiday",
+      "supports": "Exact salaries Holiday 32,400,000 / Simons 27,678,571; July 7 date"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/dallas-mavericks/page/75",
+      "supports": "BOS ~$18M above second apron after deal; POR hard-capped at first apron, ~$6.6M below tax after"
+    },
+    {
+      "url": "https://thecapcrunch.substack.com/p/the-boston-celtics-a-2025-26-offseason",
+      "supports": "BOS projected payroll $227.7M before trades"
+    }
+  ]
+}

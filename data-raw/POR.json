@@ -1,0 +1,84 @@
+{
+  "teamId": "POR",
+  "name": "Portland Trail Blazers",
+  "payroll": 192093473,
+  "hardCap": "first",
+  "rosterCount": 14,
+  "twoWayCount": 3,
+  "players": [
+    {
+      "name": "Ja Morant",
+      "salary": 42166510
+    },
+    {
+      "name": "Jrue Holiday",
+      "salary": 34800000
+    },
+    {
+      "name": "Shaedon Sharpe",
+      "salary": 20089287
+    },
+    {
+      "name": "Toumani Camara",
+      "salary": 18080358
+    },
+    {
+      "name": "Robert Williams III",
+      "salary": 14000000
+    },
+    {
+      "name": "Scoot Henderson",
+      "salary": 13585523
+    },
+    {
+      "name": "Damian Lillard",
+      "salary": 13398800,
+      "notes": "No-trade clause"
+    },
+    {
+      "name": "Deni Avdija",
+      "salary": 13125000
+    },
+    {
+      "name": "Donovan Clingan",
+      "salary": 7519920
+    },
+    {
+      "name": "Hansen Yang",
+      "salary": 4643520
+    },
+    {
+      "name": "Micah Potter",
+      "salary": 2801346,
+      "isMinimum": true
+    },
+    {
+      "name": "Vit Krejci",
+      "salary": 2667944
+    },
+    {
+      "name": "Sidy Cissoko",
+      "salary": 2497812,
+      "isMinimum": true
+    },
+    {
+      "name": "Branden Carlson",
+      "salary": 2449421,
+      "isMinimum": true
+    }
+  ],
+  "twoWays": [
+    "John Tonje",
+    "Chris Youngblood",
+    "Jayson Kent"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 3132000,
+      "expires": "2027-06-29",
+      "from": "Kris Murray"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/trail-blazers",
+  "asOf": "2026-12-06"
+}

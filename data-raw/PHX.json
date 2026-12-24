@@ -1,0 +1,96 @@
+{
+  "teamId": "PHX",
+  "name": "Phoenix Suns",
+  "payroll": 212745987,
+  "hardCap": "second",
+  "rosterCount": 14,
+  "players": [
+    {
+      "name": "Devin Booker",
+      "salary": 57078728,
+      "tradeKickerPct": 0.1
+    },
+    {
+      "name": "Dejounte Murray",
+      "salary": 32785071
+    },
+    {
+      "name": "Miles Bridges",
+      "salary": 22826087
+    },
+    {
+      "name": "Dillon Brooks",
+      "salary": 20992727,
+      "notes": "Cannot be traded before Feb. 8, 2027"
+    },
+    {
+      "name": "Mark Williams",
+      "salary": 11728395,
+      "notes": "Cannot be traded before Jan. 15, 2027"
+    },
+    {
+      "name": "Collin Gillespie",
+      "salary": 10714286,
+      "notes": "Cannot be traded before Jan. 15, 2027"
+    },
+    {
+      "name": "Khaman Maluach",
+      "salary": 6316680
+    },
+    {
+      "name": "Luke Kennard",
+      "salary": 6064000
+    },
+    {
+      "name": "Jordan Goodwin",
+      "salary": 5864198,
+      "notes": "Cannot be traded before Jan. 15, 2027"
+    },
+    {
+      "name": "Koa Peat",
+      "salary": 2926800
+    },
+    {
+      "name": "Ryan Dunn",
+      "salary": 2784240
+    },
+    {
+      "name": "Jamaree Bouyea",
+      "salary": 2584539,
+      "isMinimum": true
+    },
+    {
+      "name": "Oso Ighodaro",
+      "salary": 2296271,
+      "notes": "Cannot be traded this season"
+    },
+    {
+      "name": "Rasheer Fleming",
+      "salary": 2150917
+    }
+  ],
+  "twoWays": [
+    "Pat Spencer",
+    "Drew Timme",
+    "Duop Reath"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 5000000,
+      "expires": "2027-02-05",
+      "from": "Nick Richards"
+    },
+    {
+      "amount": 3466095,
+      "expires": "2027-12-03",
+      "from": "Jalen Green"
+    },
+    {
+      "amount": 2048494,
+      "expires": "2027-02-05",
+      "from": "Nigel Hayes-Davis"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/suns",
+  "asOf": "2026-12-06"
+}

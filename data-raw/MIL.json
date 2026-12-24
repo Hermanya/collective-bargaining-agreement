@@ -1,0 +1,92 @@
+{
+  "teamId": "MIL",
+  "name": "Milwaukee Bucks",
+  "payroll": 192535790,
+  "hardCap": "first",
+  "rosterCount": 15,
+  "twoWayCount": 3,
+  "players": [
+    {
+      "name": "Tyler Herro",
+      "salary": 33000000
+    },
+    {
+      "name": "Myles Turner",
+      "salary": 26584164,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "Kyle Kuzma",
+      "salary": 20490152
+    },
+    {
+      "name": "Gary Trent Jr.",
+      "salary": 15200000,
+      "notes": "Cannot be traded this season — The NBA ruled on Dec. 19, 2026 that the Bucks may not trade his contract, now one season long, or re-sign him; he cannot be traded this season."
+    },
+    {
+      "name": "Caris LeVert",
+      "salary": 14809200
+    },
+    {
+      "name": "A.J. Green",
+      "salary": 10044644
+    },
+    {
+      "name": "Brayden Burries",
+      "salary": 6417360
+    },
+    {
+      "name": "Jaime Jaquez Jr.",
+      "salary": 5939141
+    },
+    {
+      "name": "Ousmane Dieng",
+      "salary": 5750000
+    },
+    {
+      "name": "Nate Ament",
+      "salary": 5502000
+    },
+    {
+      "name": "Kel'el Ware",
+      "salary": 4654920
+    },
+    {
+      "name": "Ryan Rollins",
+      "salary": 4000000
+    },
+    {
+      "name": "Kasparas Jakučionis",
+      "salary": 3841680
+    },
+    {
+      "name": "Jericho Sims",
+      "salary": 2801346,
+      "isMinimum": true
+    },
+    {
+      "name": "Bogoljub Marković",
+      "salary": 1357763
+    }
+  ],
+  "twoWays": [
+    "Pete Nance",
+    "Kam Jones",
+    "Cormac Ryan"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 25456566,
+      "expires": "2027-07-06",
+      "from": "Giannis Antetokounmpo"
+    },
+    {
+      "amount": 85673,
+      "expires": "2027-07-06",
+      "from": "Bobby Portis"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/bucks",
+  "asOf": "2026-12-06"
+}

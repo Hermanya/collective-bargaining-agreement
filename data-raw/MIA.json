@@ -1,0 +1,78 @@
+{
+  "teamId": "MIA",
+  "name": "Miami Heat",
+  "payroll": 206189256,
+  "hardCap": "first",
+  "rosterCount": 14,
+  "players": [
+    {
+      "name": "Giannis Antetokounmpo",
+      "salary": 58456566
+    },
+    {
+      "name": "Bam Adebayo",
+      "salary": 49488300
+    },
+    {
+      "name": "Andrew Wiggins",
+      "salary": 30169644
+    },
+    {
+      "name": "Nikola Jovic",
+      "salary": 16200000
+    },
+    {
+      "name": "Bobby Portis",
+      "salary": 14521414
+    },
+    {
+      "name": "Davion Mitchell",
+      "salary": 12400000
+    },
+    {
+      "name": "Tim Hardaway Jr.",
+      "salary": 6065000
+    },
+    {
+      "name": "Klay Thompson",
+      "salary": 5600000,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "Dru Smith",
+      "salary": 2584539
+    },
+    {
+      "name": "Nick Richards",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Simone Fontecchio",
+      "salary": 2449421,
+      "isMinimum": true,
+      "notes": "Can block a trade"
+    },
+    {
+      "name": "Pelle Larsson",
+      "salary": 2296271,
+      "notes": "Cannot be traded this season"
+    },
+    {
+      "name": "Myron Gardner",
+      "salary": 2150917
+    },
+    {
+      "name": "Ryan Conwell",
+      "salary": 1357763
+    }
+  ],
+  "twoWays": [
+    "Vladislav Goldin",
+    "Keshad Johnson",
+    "Tre Donaldson"
+  ],
+  "tradeExceptions": [],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/heat",
+  "asOf": "2026-12-06"
+}

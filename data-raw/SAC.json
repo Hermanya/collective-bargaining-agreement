@@ -1,0 +1,99 @@
+{
+  "teamId": "SAC",
+  "name": "Sacramento Kings",
+  "payroll": 201977281,
+  "hardCap": "first",
+  "rosterCount": 15,
+  "players": [
+    {
+      "name": "Zach LaVine",
+      "salary": 48967380
+    },
+    {
+      "name": "Domantas Sabonis",
+      "salary": 45472000
+    },
+    {
+      "name": "De'Andre Hunter",
+      "salary": 24910714
+    },
+    {
+      "name": "Keegan Murray",
+      "salary": 24137936
+    },
+    {
+      "name": "Malik Monk",
+      "salary": 20190035
+    },
+    {
+      "name": "Darius Acuff Jr.",
+      "salary": 8021640
+    },
+    {
+      "name": "Precious Achiuwa",
+      "salary": 5477000
+    },
+    {
+      "name": "Alex Karaban",
+      "salary": 2948280
+    },
+    {
+      "name": "Ben Simmons",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Daeqwon Plowden",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Maxime Raynaud",
+      "salary": 2150918
+    },
+    {
+      "name": "Dylan Cardwell",
+      "salary": 2150917
+    },
+    {
+      "name": "Mason Plumlee",
+      "salary": 2139724,
+      "isMinimum": true,
+      "notes": "Cannot be traded before Feb. 11, 2027"
+    },
+    {
+      "name": "Gabe Vincent",
+      "salary": 1970799,
+      "isMinimum": true,
+      "notes": "Cannot be traded this season"
+    },
+    {
+      "name": "Emanuel Sharp",
+      "salary": 1357763
+    }
+  ],
+  "twoWays": [
+    "Leaky Black",
+    "Sean Pedulla",
+    "Jonathan Mogbo"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 5426400,
+      "expires": "2027-02-01",
+      "from": "Dario Saric"
+    },
+    {
+      "amount": 4923720,
+      "expires": "2027-06-30",
+      "from": "Devin Carter"
+    },
+    {
+      "amount": 3263400,
+      "expires": "2027-11-08",
+      "from": "Nique Clifford"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/kings",
+  "asOf": "2026-12-06"
+}

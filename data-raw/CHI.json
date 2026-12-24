@@ -1,0 +1,74 @@
+{
+  "teamId": "CHI",
+  "name": "Chicago Bulls",
+  "payroll": 168296457,
+  "hardCap": "first",
+  "rosterCount": 14,
+  "twoWayCount": 3,
+  "players": [
+    {
+      "name": "Josh Giddey",
+      "salary": 25000000
+    },
+    {
+      "name": "Nicolas Claxton",
+      "salary": 23320738
+    },
+    {
+      "name": "Norman Powell",
+      "salary": 21500000
+    },
+    {
+      "name": "Patrick Williams",
+      "salary": 18000000
+    },
+    {
+      "name": "Isaac Okoro",
+      "salary": 11814814
+    },
+    {
+      "name": "Caleb Wilson",
+      "salary": 10683720
+    },
+    {
+      "name": "Buddy Hield",
+      "salary": 9658536
+    },
+    {
+      "name": "Jalen Smith",
+      "salary": 9428571
+    },
+    {
+      "name": "Zach Collins",
+      "salary": 8500000
+    },
+    {
+      "name": "Tre Jones",
+      "salary": 8000000
+    },
+    {
+      "name": "Matas Buzelis",
+      "salary": 5715360
+    },
+    {
+      "name": "Noa Essengue",
+      "salary": 5701200
+    },
+    {
+      "name": "Dailyn Swain",
+      "salary": 4965480
+    },
+    {
+      "name": "Leonard Miller",
+      "salary": 2406205
+    }
+  ],
+  "twoWays": [
+    "Tobe Awaka",
+    "Jaylin Sellers",
+    "Jordan Hawkins"
+  ],
+  "tradeExceptions": [],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/bulls",
+  "asOf": "2026-12-06"
+}

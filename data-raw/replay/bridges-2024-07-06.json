@@ -1,0 +1,262 @@
+{
+  "slug": "bridges-2024-07-06",
+  "title": "Mikal Bridges trade (BKN-NYK)",
+  "date": "2024-07-06",
+  "season": "2024-25",
+  "constants": {
+    "season": "2024-25",
+    "salaryCap": 140588000,
+    "luxuryTax": 170814000,
+    "firstApron": 178132000,
+    "secondApron": 188931000,
+    "matchingCushion": 7752000,
+    "matchingBuffer": 250000,
+    "cashLimit": 7240000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2025-02-06",
+    "regularSeasonStart": "2024-10-22",
+    "regularSeasonEnd": "2025-04-13"
+  },
+  "constantsNote": "2024-25 announced cap/tax/aprons (Hoops Rumors); matching cushion $7,752,000 and cash limit $7,240,000 sourced (reigncreativellc CBA summary; Hoops Rumors glossary approx $7.75M).",
+  "teams": [
+    {
+      "id": "BKN",
+      "payrollBefore": 155000000,
+      "payrollSource": "Approximate: after Claxton re-signing BKN was sending out around $155M in salaries before Bridges completion (Yardbarker/Nets cap situation). Later offseason check-in ~$167.6M after other moves; end-of-season apron payroll $176,066,723.",
+      "hardCap": null,
+      "hardCapNote": "No hard cap before; acquiring Milton via sign-and-trade and using a prior-year TPE in this trade trigger first-apron hard cap.",
+      "rosterCountBefore": 14,
+      "players": [
+        {
+          "id": "mikal-bridges",
+          "name": "Mikal Bridges",
+          "salary": 23300000
+        },
+        {
+          "id": "keita-bates-diop",
+          "name": "Keita Bates-Diop",
+          "salary": 2654644,
+          "isMinimum": true
+        }
+      ],
+      "picks": null,
+      "tradeExceptions": [
+        {
+          "id": "bkn-prior-tpe-2024",
+          "amount": 20300000,
+          "expires": "2025-02-06",
+          "createdDate": "2024-02-08"
+        }
+      ],
+      "cashSentThisSeason": null,
+      "rosterCountNote": "estimated (see accuracyNotes)",
+      "picksNote": "No first-round picks sent by this team; inventory omitted, Stepien not applicable."
+    },
+    {
+      "id": "NYK",
+      "payrollBefore": 172100000,
+      "payrollSource": "Approximate derived: NBC reported NYK had about $15M room under second apron after expanded deal (~$173.9M), minus net +$1,773,542 gives ~$172.1M before (matching basis incl. Milton S&T salary not previously on payroll).",
+      "hardCap": null,
+      "hardCapNote": "No hard cap before; aggregating Bogdanovic+Milton+Diakite triggers second-apron hard cap (expansion avoided first-apron hard cap).",
+      "rosterCountBefore": 14,
+      "players": [
+        {
+          "id": "bojan-bogdanovic",
+          "name": "Bojan Bogdanovic",
+          "salary": 19032850
+        },
+        {
+          "id": "shake-milton",
+          "name": "Shake Milton",
+          "salary": 2875000
+        },
+        {
+          "id": "mamadi-diakite",
+          "name": "Mamadi Diakite",
+          "salary": 1392150
+        }
+      ],
+      "picks": [
+        {
+          "id": "nyk-2025-first",
+          "year": 2025,
+          "round": 1
+        },
+        {
+          "id": "mil-2025-first-top4",
+          "year": 2025,
+          "round": 1,
+          "conditional": true,
+          "protection": {
+            "topN": 4,
+            "description": "Milwaukee 2025 first, top-4 protected"
+          }
+        },
+        {
+          "id": "det-2025-first-top13",
+          "year": 2025,
+          "round": 1,
+          "conditional": true,
+          "protection": {
+            "topN": 13,
+            "description": "Detroit 2025 first, top-13 protected"
+          }
+        },
+        {
+          "id": "was-2025-first-top10",
+          "year": 2025,
+          "round": 1,
+          "conditional": true,
+          "protection": {
+            "topN": 10,
+            "description": "Washington 2025 first, top-10 protected"
+          }
+        },
+        {
+          "id": "nyk-2026-first",
+          "year": 2026,
+          "round": 1
+        },
+        {
+          "id": "nyk-2027-first",
+          "year": 2027,
+          "round": 1
+        },
+        {
+          "id": "nyk-2028-first",
+          "year": 2028,
+          "round": 1
+        },
+        {
+          "id": "nyk-2028-first-swap",
+          "year": 2028,
+          "round": 1,
+          "protection": {
+            "description": "Swap right: BKN may swap a 2028 first for NYK 2028 first, unprotected (NYK retains a 2028 first either way)"
+          }
+        },
+        {
+          "id": "nyk-2029-first",
+          "year": 2029,
+          "round": 1
+        },
+        {
+          "id": "nyk-2030-first",
+          "year": 2030,
+          "round": 1
+        },
+        {
+          "id": "nyk-2031-first",
+          "year": 2031,
+          "round": 1
+        },
+        {
+          "id": "nyk-2032-first",
+          "year": 2032,
+          "round": 1
+        }
+      ],
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterCountNote": "estimated (see accuracyNotes)",
+      "picksNote": null
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "BKN",
+        "outgoingPlayerIds": [
+          "mikal-bridges",
+          "keita-bates-diop"
+        ],
+        "useTradeExceptionIds": [
+          "bkn-prior-tpe-2024"
+        ]
+      },
+      {
+        "teamId": "NYK",
+        "outgoingPlayerIds": [
+          "bojan-bogdanovic",
+          "shake-milton",
+          "mamadi-diakite"
+        ]
+      }
+    ],
+    "playerDestinations": {
+      "mikal-bridges": "NYK",
+      "keita-bates-diop": "NYK",
+      "bojan-bogdanovic": "BKN",
+      "shake-milton": "BKN",
+      "mamadi-diakite": "BKN"
+    },
+    "pickMovements": [
+      {
+        "pickId": "nyk-2025-first",
+        "fromTeamId": "NYK",
+        "toTeamId": "BKN"
+      },
+      {
+        "pickId": "mil-2025-first-top4",
+        "fromTeamId": "NYK",
+        "toTeamId": "BKN"
+      },
+      {
+        "pickId": "nyk-2027-first",
+        "fromTeamId": "NYK",
+        "toTeamId": "BKN"
+      },
+      {
+        "pickId": "nyk-2029-first",
+        "fromTeamId": "NYK",
+        "toTeamId": "BKN"
+      },
+      {
+        "pickId": "nyk-2031-first",
+        "fromTeamId": "NYK",
+        "toTeamId": "BKN"
+      },
+      {
+        "pickId": "nyk-2028-first-swap",
+        "fromTeamId": "NYK",
+        "toTeamId": "BKN"
+      }
+    ],
+    "signAndTrades": {
+      "shake-milton": {
+        "years": 3,
+        "firstYearGuaranteed": true,
+        "previousSalary": 552938
+      }
+    }
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "Agreed June 25, 2024; expanded July 4 (Milton S&T + Diakite + Bates-Diop) so NYK reached 100% matching and avoided first-apron hard cap; completed July 6, 2024 in 2024-25 league year. NYK also received draft rights to Juan Pablo Vaulet (zero salary, excluded) and least favorable of DET/MIL/ORL 2026 second; BKN also received its own 2025 second back. Five firsts = four unprotected NYK firsts (2025/2027/2029/2031) + MIL 2025 top-4 protected, plus unprotected 2028 swap. Milton S&T: 3 years, $9,162,405 total, year 1 $2,875,000 guaranteed, years 2-3 non-guaranteed; previousSalary $552,938 (2023-24 NYK minimum deal per SalarySwish; he had also been on a $5M MIN/DET deal bought out). Diakite encoded at $1,392,150 guaranteed/matching portion; his cap hit was $2,273,252 \u2014 only guaranteed portion counted as outgoing matching, giving exactly $19,032,850+$2,875,000+$1,392,150=$23,300,000=Bridges. Bates-Diop minimum, exempt from NYK matching. BKN absorbed Bogdanovic into existing ~$20.3M TPE (amount rounded in reports; createdDate/expiry approximate, prior-season TPE) creating a $23.3M Bridges TPE. BKN sends no firsts, picks null. July roster counts/payrolls estimated; Bogdanovic guarantee had been increased to make trade work (full salary counted).",
+  "sources": [
+    {
+      "url": "https://www.hoopsrumors.com/2024/07/nets-knicks-officially-complete-mikal-bridges-trade.html",
+      "supports": "official July 6 terms"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/2024/07/knicks-nets-expanding-trade-to-include-milton-bates-diop.html",
+      "supports": "expansion, BKN ~$20.3M TPE, exact $23.3M matching"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/players/shake-milton/page/2",
+      "supports": "Milton contract, Diakite guarantee, matching sum"
+    },
+    {
+      "url": "https://www.salaryswish.com/trades/players/mikal-bridges",
+      "supports": "salaries"
+    },
+    {
+      "url": "https://www.salaryswish.com/players/malik-shake-milton",
+      "supports": "Milton previous salary/contract history"
+    },
+    {
+      "url": "https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/",
+      "supports": "end-of-season apron payrolls/hard caps"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "teamId": "BOS",
+  "name": "Boston Celtics",
+  "payroll": 198722406,
+  "hardCap": "first",
+  "rosterCount": 14,
+  "players": [
+    {
+      "name": "Jayson Tatum",
+      "salary": 58456566
+    },
+    {
+      "name": "Paul George",
+      "salary": 54126380
+    },
+    {
+      "name": "Derrick White",
+      "salary": 30348000,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "Mitchell Robinson",
+      "salary": 15044000
+    },
+    {
+      "name": "Sam Hauser",
+      "salary": 10848215
+    },
+    {
+      "name": "Payton Pritchard",
+      "salary": 7767857,
+      "notes": "Cannot be traded this season"
+    },
+    {
+      "name": "Ron Harper Jr.",
+      "salary": 3150752
+    },
+    {
+      "name": "Chris Cenac Jr.",
+      "salary": 2988120
+    },
+    {
+      "name": "Hugo González",
+      "salary": 2923560
+    },
+    {
+      "name": "Luka Garza",
+      "salary": 2801346,
+      "isMinimum": true
+    },
+    {
+      "name": "Baylor Scheierman",
+      "salary": 2744040
+    },
+    {
+      "name": "Neemias Queta",
+      "salary": 2667944,
+      "notes": "Cannot be traded before Jan. 6, 2027"
+    },
+    {
+      "name": "Mike Conley",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Jordan Walsh",
+      "salary": 2406205
+    }
+  ],
+  "twoWays": [
+    "Amari Williams",
+    "Dillon Mitchell",
+    "Devin Carter"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 27678571,
+      "expires": "2027-02-05",
+      "from": "Anfernee Simons"
+    },
+    {
+      "amount": 2952348,
+      "expires": "2027-07-06",
+      "from": "Jaylen Brown"
+    },
+    {
+      "amount": 2546675,
+      "expires": "2027-02-05",
+      "from": "Xavier Tillman Sr."
+    },
+    {
+      "amount": 2378870,
+      "expires": "2027-02-05",
+      "from": "Josh Minott"
+    },
+    {
+      "amount": 2296274,
+      "expires": "2027-02-05",
+      "from": "Chris Boucher"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/celtics",
+  "asOf": "2026-12-06"
+}

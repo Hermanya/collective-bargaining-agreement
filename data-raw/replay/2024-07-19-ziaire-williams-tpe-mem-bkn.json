@@ -1,0 +1,133 @@
+{
+  "slug": "2024-07-19-ziaire-williams-tpe-mem-bkn",
+  "title": "Ziaire Williams absorbed into Royce O'Neale TPE (MEM-BKN)",
+  "date": "2024-07-19",
+  "season": "2024-25",
+  "constants": {
+    "season": "2024-25",
+    "salaryCap": 140588000,
+    "luxuryTax": 170814000,
+    "firstApron": 178132000,
+    "secondApron": 188931000,
+    "matchingCushion": 7752000,
+    "matchingBuffer": 250000,
+    "cashLimit": 7240000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2025-02-06",
+    "regularSeasonStart": "2024-10-22",
+    "regularSeasonEnd": "2025-04-13",
+    "constantsNote": "Cap/tax/aprons/cash limit: NBA June 30 2024 release via Hoops Rumors. Cushion DERIVED proportionally: $7.5M (2023-24) x cap growth, rounded to nearest $1k; not directly sourced."
+  },
+  "teams": [
+    {
+      "id": "BKN",
+      "payrollBefore": 162654247,
+      "payrollSource": "DERIVED approximate: after trade ~$4.3M below $170.814M tax (NetsDaily) = ~$166.514M, minus net salary added ($6,133,005-$2,273,252=$3,859,753)",
+      "hardCap": "first",
+      "hardCapNote": "First-apron hard cap already in force (Shake Milton sign-and-trade; prior-season TPE use in Bridges deal). Williams absorbed into O'Neale TPE.",
+      "rosterCountBefore": 14,
+      "players": [
+        {
+          "id": "mamadi-diakite",
+          "name": "Mamadi Diakite",
+          "salary": 2273252,
+          "note": "Partially guaranteed $1,392,150; outgoing matching figure may be guaranteed portion only - full cap hit used here, see accuracyNotes"
+        }
+      ],
+      "picks": null,
+      "tradeExceptions": [
+        {
+          "id": "bkn-oneale-tpe",
+          "amount": 9500000,
+          "expires": "2025-02-08",
+          "createdDate": "2024-02-08",
+          "note": "Created sending Royce O'Neale ($9.5M) to Phoenix Feb 8 2024; expiry inferred one year after creation. Hoops Rumors confirms Nets used this TPE for Williams."
+        }
+      ],
+      "cashSentThisSeason": null,
+      "rosterNote": "14 guaranteed contracts after trade per NetsDaily (1-for-1)"
+    },
+    {
+      "id": "MEM",
+      "payrollBefore": 164673753,
+      "payrollSource": "DERIVED approximate: after trade ~$10M below tax / ~$14M below first apron (Marks) = ~$160.814M, plus net salary shed ($3,859,753)",
+      "hardCap": null,
+      "hardCapNote": "No hard cap verified at trade date. Created $6,133,005 TPE. Diakite waived Aug 27 2024, $1,392,150 guarantee stretched $464,050/yr x3.",
+      "rosterCountBefore": 15,
+      "players": [
+        {
+          "id": "ziaire-williams",
+          "name": "Ziaire Williams",
+          "salary": 6133005
+        }
+      ],
+      "picks": [
+        {
+          "id": "dal-2030-2nd",
+          "year": 2030,
+          "round": 2,
+          "description": "Dallas 2030 second-round pick held by Memphis"
+        }
+      ],
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterNote": "Estimated 15 (Diakite occupied 15th spot after trade per Hoops Rumors check-in). Draft rights to Nemanja Dangubic also went BKN->MEM ($0, not modelled as player)"
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "MEM",
+        "outgoingPlayerIds": [
+          "ziaire-williams"
+        ]
+      },
+      {
+        "teamId": "BKN",
+        "outgoingPlayerIds": [
+          "mamadi-diakite"
+        ],
+        "useTradeExceptionIds": [
+          "bkn-oneale-tpe"
+        ]
+      }
+    ],
+    "playerDestinations": {
+      "ziaire-williams": "BKN",
+      "mamadi-diakite": "MEM"
+    },
+    "pickMovements": [
+      {
+        "pickId": "dal-2030-2nd",
+        "fromTeamId": "MEM",
+        "toTeamId": "BKN"
+      }
+    ],
+    "signAndTrades": {}
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "TPE identity/amount ($9.5M O'Neale), Williams salary, structure verified. GAPS: payrollBefore derived from rounded contemporaneous tax-distance reports; TPE expiry inferred (one-year rule) not directly sourced; Diakite outgoing matching figure ambiguous (full $2,273,252 cap hit vs $1,392,150 guaranteed); Dangubic draft rights not in schema players.",
+  "sources": [
+    {
+      "url": "https://www.hoopsrumors.com/2024/07/grizzlies-to-trade-z-williams-second-rounder-to-nets-for-diakite.html",
+      "supports": "Official July 19 2024; Williams $6.13M; Nets use trade exception (likely $9.5M O'Neale); MEM ~$10M below tax/$14M below first apron after; MEM creates TPE"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/2024/11/largest-trade-exceptions-available-this-season-3.html",
+      "supports": "Confirms $9.5MM O'Neale TPE created at 2024 deadline and used to acquire Williams"
+    },
+    {
+      "url": "https://www.salaryswish.com/trades/players/ziaire-williams",
+      "supports": "Exact salaries Williams $6,133,005, Diakite $2,273,252, net change $3,859,753"
+    },
+    {
+      "url": "https://www.netsdaily.com/2024/7/19/24202059/woj-brooklyn-nets-get-ziaire-williams-trading-mamadi-diakite-to-memphis-grizzlies",
+      "supports": "BKN ~$4.3M below tax after trade, 14 guaranteed contracts, Diakite partial guarantee $1.39M"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/2024/08/grizzlies-to-waive-mamadi-diakite.html",
+      "supports": "Diakite waived Aug 27 2024, guarantee stretched"
+    }
+  ]
+}

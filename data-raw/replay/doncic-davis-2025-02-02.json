@@ -1,0 +1,225 @@
+{
+  "slug": "doncic-davis-2025-02-02",
+  "title": "Luka Doncic / Anthony Davis three-team trade (DAL-LAL-UTA)",
+  "date": "2025-02-02",
+  "season": "2024-25",
+  "constants": {
+    "season": "2024-25",
+    "salaryCap": 140588000,
+    "luxuryTax": 170814000,
+    "firstApron": 178132000,
+    "secondApron": 188931000,
+    "matchingCushion": 7752000,
+    "matchingBuffer": 250000,
+    "cashLimit": 7240000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2025-02-06",
+    "regularSeasonStart": "2024-10-22",
+    "regularSeasonEnd": "2025-04-13"
+  },
+  "constantsNote": "2024-25 announced cap/tax/aprons (Hoops Rumors); matching cushion $7,752,000 and cash limit $7,240,000 sourced (reigncreativellc CBA summary; Hoops Rumors glossary approx $7.75M).",
+  "teams": [
+    {
+      "id": "DAL",
+      "payrollBefore": 175914000,
+      "payrollSource": "Approximate: reported $5.1M over the $170,814,000 tax line before the trade (Bobby Marks via Bleacher Report), i.e. ~$175.9M; after Davis waived his kicker DAL was ~$628K under tax. End-of-season apron payroll was $178,128,841 after later moves.",
+      "hardCap": "first",
+      "hardCapNote": "Hard-capped at first apron from July 2024 Klay Thompson sign-and-trade (also Naji Marshall NTMLE, expanded TPE).",
+      "rosterCountBefore": 15,
+      "players": [
+        {
+          "id": "luka-doncic",
+          "name": "Luka Doncic",
+          "salary": 43031940
+        },
+        {
+          "id": "maxi-kleber",
+          "name": "Maxi Kleber",
+          "salary": 11000000
+        },
+        {
+          "id": "markieff-morris",
+          "name": "Markieff Morris",
+          "salary": 2087519,
+          "isMinimum": true
+        }
+      ],
+      "picks": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterCountNote": "estimated (see accuracyNotes)",
+      "picksNote": "No first-round picks sent by this team; inventory omitted, Stepien not applicable."
+    },
+    {
+      "id": "LAL",
+      "payrollBefore": 186383549,
+      "payrollSource": "Derived: Sports Business Classroom 2024-25 Apron Tracker end-of-season apron payroll (updated 2025-04-22) minus this trade's net payroll delta; ignores subsequent moves/incentive flips, so approximate pre-trade Apron Team Salary. https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/ End LAL $188,260,871 minus net +$1,877,322.",
+      "hardCap": null,
+      "hardCapNote": "No hard cap before; aggregating Davis+Christie+Hood-Schifino in this trade triggers second-apron hard cap.",
+      "rosterCountBefore": 15,
+      "players": [
+        {
+          "id": "anthony-davis",
+          "name": "Anthony Davis",
+          "salary": 43219440
+        },
+        {
+          "id": "max-christie",
+          "name": "Max Christie",
+          "salary": 7142857
+        },
+        {
+          "id": "jalen-hood-schifino",
+          "name": "Jalen Hood-Schifino",
+          "salary": 3879840
+        }
+      ],
+      "picks": [
+        {
+          "id": "lal-2026-first",
+          "year": 2026,
+          "round": 1
+        },
+        {
+          "id": "lal-2027-first-top4",
+          "year": 2027,
+          "round": 1,
+          "conditional": true,
+          "protection": {
+            "topN": 4,
+            "description": "Top-4 protected, owed to UTA; not held outright"
+          }
+        },
+        {
+          "id": "lal-2028-first",
+          "year": 2028,
+          "round": 1
+        },
+        {
+          "id": "lal-2029-first",
+          "year": 2029,
+          "round": 1
+        },
+        {
+          "id": "lal-2030-first",
+          "year": 2030,
+          "round": 1
+        },
+        {
+          "id": "lal-2031-first",
+          "year": 2031,
+          "round": 1
+        },
+        {
+          "id": "lal-2032-first",
+          "year": 2032,
+          "round": 1
+        }
+      ],
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterCountNote": "estimated (see accuracyNotes)",
+      "picksNote": null
+    },
+    {
+      "id": "UTA",
+      "payrollBefore": 151043477,
+      "payrollSource": "Derived: Sports Business Classroom 2024-25 Apron Tracker end-of-season apron payroll (updated 2025-04-22) minus this trade's net payroll delta; ignores subsequent moves/incentive flips, so approximate pre-trade Apron Team Salary. https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/ End UTA $154,923,317 minus Hood-Schifino $3,879,840.",
+      "hardCap": "first",
+      "hardCapNote": "Hard-capped at first apron via expanded TPE use Feb 1, 2025 (Westbrook/Tucker).",
+      "rosterCountBefore": 15,
+      "players": [],
+      "picks": null,
+      "tradeExceptions": [
+        {
+          "id": "uta-room-exception-2024",
+          "amount": 7983000,
+          "expires": "2025-06-30",
+          "createdDate": "2024-07-01",
+          "kind": "room"
+        }
+      ],
+      "cashSentThisSeason": null,
+      "rosterCountNote": "estimated (see accuracyNotes)",
+      "picksNote": "No first-round picks sent by this team; inventory omitted, Stepien not applicable."
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "DAL",
+        "outgoingPlayerIds": [
+          "luka-doncic",
+          "maxi-kleber",
+          "markieff-morris"
+        ]
+      },
+      {
+        "teamId": "LAL",
+        "outgoingPlayerIds": [
+          "anthony-davis",
+          "max-christie",
+          "jalen-hood-schifino"
+        ]
+      },
+      {
+        "teamId": "UTA",
+        "outgoingPlayerIds": [],
+        "cashOut": 110000,
+        "useTradeExceptionIds": [
+          "uta-room-exception-2024"
+        ],
+        "waivedCount": 1
+      }
+    ],
+    "playerDestinations": {
+      "luka-doncic": "LAL",
+      "maxi-kleber": "LAL",
+      "markieff-morris": "LAL",
+      "anthony-davis": "DAL",
+      "max-christie": "DAL",
+      "jalen-hood-schifino": "UTA"
+    },
+    "pickMovements": [
+      {
+        "pickId": "lal-2029-first",
+        "fromTeamId": "LAL",
+        "toTeamId": "DAL"
+      }
+    ],
+    "signAndTrades": {}
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "Terms: LAL also received $55,000 cash from UTA and DAL $55,000 cash from UTA (encoded as UTA cashOut $110,000 total); UTA received 2025 second via LAC (from LAL) and DAL 2025 second (seconds not in pickMovements, firsts only). Davis waived his 15% trade kicker, so no tradeKickerPct encoded. Morris is a minimum contract, exempt from LAL matching: LAL incoming excl. Morris $54,031,940 vs outgoing $54,242,137 (100% match above first apron). UTA absorbed Hood-Schifino into its $7,983,000 room exception used as a trade exception (createdDate is league-year start, approximate; expiry end of league year). UTA waived Mo Bamba to make roster room. DAL/UTA send no firsts, picks null (Stepien not applicable). payrollBefore values are approximate/derived as noted per team; roster counts estimated at 15 (in-season). cashSentThisSeason unknown (null) except this trade's cash.",
+  "sources": [
+    {
+      "url": "https://www.hoopsrumors.com/dallas-mavericks/page/93?load_after=2025-02-01-15:53:39",
+      "supports": "terms, $55K cash to each of LAL/DAL, UTA room exception, Bamba waiver"
+    },
+    {
+      "url": "https://www.salaryswish.com/trades/378",
+      "supports": "exact 2024-25 salaries"
+    },
+    {
+      "url": "https://bleacherreport.com/articles/10153182-espn-anthony-davis-waived-trade-kicker-as-star-eyes-mavs-contract-after-lakers-deal",
+      "supports": "Davis kicker waived, DAL first-apron hard cap, tax position before/after"
+    },
+    {
+      "url": "https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/",
+      "supports": "end-of-season apron payrolls and hard-cap triggers"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/2024/06/salary-cap-tax-line-set-for-2024-25-nba-season.html",
+      "supports": "2024-25 cap/tax/aprons"
+    },
+    {
+      "url": "https://reigncreativellc.com/blog/nba-trade-rules/",
+      "supports": "matching cushion $7,752,000 and cash limit $7,240,000 for 2024-25"
+    },
+    {
+      "url": "https://basketball.realgm.com/nba/draft/future_drafts/detailed",
+      "supports": "LAL future first-round inventory (2025 owed ATL, 2027 top-4 to UTA)"
+    }
+  ]
+}

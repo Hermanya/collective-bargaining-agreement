@@ -1,0 +1,90 @@
+{
+  "teamId": "WAS",
+  "name": "Washington Wizards",
+  "payroll": 194462525,
+  "hardCap": "first",
+  "rosterCount": 15,
+  "players": [
+    {
+      "name": "Anthony Davis",
+      "salary": 58456566
+    },
+    {
+      "name": "Trae Young",
+      "salary": 49488300,
+      "tradeKickerPct": 0.075
+    },
+    {
+      "name": "AJ Dybantsa",
+      "salary": 14748000
+    },
+    {
+      "name": "Alexandre Sarr",
+      "salary": 12370680
+    },
+    {
+      "name": "Bilal Coulibaly",
+      "salary": 9240012
+    },
+    {
+      "name": "Tre Johnson",
+      "salary": 8649600
+    },
+    {
+      "name": "Deandre Ayton",
+      "salary": 8104000
+    },
+    {
+      "name": "Tre Mann",
+      "salary": 8000000
+    },
+    {
+      "name": "Khris Middleton",
+      "salary": 5591122
+    },
+    {
+      "name": "Carlton Carrington",
+      "salary": 4900560
+    },
+    {
+      "name": "Will Riley",
+      "salary": 3688320
+    },
+    {
+      "name": "KyShawn George",
+      "salary": 3108000
+    },
+    {
+      "name": "Tristan Vukcevic",
+      "salary": 3000000
+    },
+    {
+      "name": "Justin Champagnie",
+      "salary": 2667944
+    },
+    {
+      "name": "Anthony Gill",
+      "salary": 2449421,
+      "isMinimum": true
+    }
+  ],
+  "twoWays": [
+    "Felix Okpara",
+    "Jamir Watkins",
+    "Reece Beekman"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 6000000,
+      "expires": "2027-07-07",
+      "from": "Jaden Hardy"
+    },
+    {
+      "amount": 5969250,
+      "expires": "2027-07-08",
+      "from": "D'Angelo Russell"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/wizards",
+  "asOf": "2026-12-06"
+}

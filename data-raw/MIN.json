@@ -1,0 +1,96 @@
+{
+  "teamId": "MIN",
+  "name": "Minnesota Timberwolves",
+  "payroll": 216680954,
+  "hardCap": "second",
+  "rosterCount": 14,
+  "players": [
+    {
+      "name": "Anthony Edwards",
+      "salary": 48924624,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "LaMelo Ball",
+      "salary": 40770520
+    },
+    {
+      "name": "Rudy Gobert",
+      "salary": 36500000,
+      "tradeKickerPct": 0.075
+    },
+    {
+      "name": "Jaden McDaniels",
+      "salary": 26200000,
+      "notes": "Cannot be traded this season"
+    },
+    {
+      "name": "Ayo Dosunmu",
+      "salary": 19310345,
+      "notes": "Cannot be traded before Jan. 15, 2027"
+    },
+    {
+      "name": "Donte DiVincenzo",
+      "salary": 12535000
+    },
+    {
+      "name": "Jonathan Kuminga",
+      "salary": 6064000
+    },
+    {
+      "name": "Cody Williams",
+      "salary": 6015600
+    },
+    {
+      "name": "Joan Beringer",
+      "salary": 4411200
+    },
+    {
+      "name": "Jaylen Clark",
+      "salary": 3086420,
+      "notes": "Cannot be traded before Jan. 15, 2027"
+    },
+    {
+      "name": "Terrence Shannon Jr.",
+      "salary": 2801640
+    },
+    {
+      "name": "Nah'Shon Hyland",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Trey Lyles",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Isaiah Evans",
+      "salary": 1357763
+    }
+  ],
+  "twoWays": [
+    "Johni Broome",
+    "Zyon Pullin",
+    "Rocco Zikarsky"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 10774038,
+      "expires": "2027-02-03",
+      "from": "Mike Conley"
+    },
+    {
+      "amount": 6576120,
+      "expires": "2027-02-05",
+      "from": "Rob Dillingham"
+    },
+    {
+      "amount": 2498412,
+      "expires": "2027-08-30",
+      "from": "Josh Green"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/timberwolves",
+  "asOf": "2026-12-06"
+}

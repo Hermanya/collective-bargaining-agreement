@@ -1,0 +1,91 @@
+{
+  "teamId": "DEN",
+  "name": "Denver Nuggets",
+  "payroll": 224836337,
+  "hardCap": null,
+  "rosterCount": 14,
+  "players": [
+    {
+      "name": "Nikola Jokic",
+      "salary": 59033114,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "Jamal Murray",
+      "salary": 50105628
+    },
+    {
+      "name": "Aaron Gordon",
+      "salary": 31978037,
+      "tradeKickerPct": 0.03
+    },
+    {
+      "name": "Cameron Johnson",
+      "salary": 23062500
+    },
+    {
+      "name": "Christian Braun",
+      "salary": 21551726
+    },
+    {
+      "name": "Zeke Nnaji",
+      "salary": 7466667
+    },
+    {
+      "name": "Spencer Jones",
+      "salary": 6000000,
+      "notes": "Cannot be traded before Jan. 15, 2027 \u00b7 Can block a trade \u00b7 Cannot be traded to the Thunder"
+    },
+    {
+      "name": "Julian Strawther",
+      "salary": 4826931
+    },
+    {
+      "name": "DaRon Holmes II",
+      "salary": 3372120
+    },
+    {
+      "name": "DeMar DeRozan",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Marvin Bagley III",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Tyus Jones",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Trevon Brazile",
+      "salary": 1357763
+    },
+    {
+      "name": "Alpha Diallo",
+      "salary": 1357763,
+      "isMinimum": true
+    }
+  ],
+  "twoWays": [
+    "Cam Whitmore",
+    "Ryan Nembhard",
+    "Bryce Hopkins"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 10232558,
+      "expires": "2027-08-20",
+      "from": "Peyton Watson"
+    },
+    {
+      "amount": 2221677,
+      "expires": "2027-02-05",
+      "from": "Hunter Tyson"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/nuggets",
+  "asOf": "2026-12-06"
+}

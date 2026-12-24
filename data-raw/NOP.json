@@ -1,0 +1,91 @@
+{
+  "teamId": "NOP",
+  "name": "New Orleans Pelicans",
+  "payroll": 204318776,
+  "hardCap": "first",
+  "rosterCount": 15,
+  "players": [
+    {
+      "name": "Zion Williamson",
+      "salary": 42166510
+    },
+    {
+      "name": "Jalen Green",
+      "salary": 36251166
+    },
+    {
+      "name": "Jordan Poole",
+      "salary": 34044642
+    },
+    {
+      "name": "Trey Murphy III",
+      "salary": 27000000
+    },
+    {
+      "name": "Herbert Jones",
+      "salary": 14898786
+    },
+    {
+      "name": "Jeremiah Fears",
+      "salary": 7896240
+    },
+    {
+      "name": "Bennedict Mathurin",
+      "salary": 7500000
+    },
+    {
+      "name": "Saddiq Bey",
+      "salary": 6557080,
+      "notes": "Cannot be traded this season"
+    },
+    {
+      "name": "Derik Queen",
+      "salary": 5416080
+    },
+    {
+      "name": "DeAndre Jordan",
+      "salary": 3876529,
+      "isMinimum": true
+    },
+    {
+      "name": "Yves Missi",
+      "salary": 3512760
+    },
+    {
+      "name": "AJ Johnson",
+      "salary": 3237120
+    },
+    {
+      "name": "Bryce McGowens",
+      "salary": 2584539
+    },
+    {
+      "name": "Trendon Watford",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Karlo Matkovic",
+      "salary": 2296271
+    }
+  ],
+  "twoWays": [
+    "Jaron Pierre Jr.",
+    "Julian Reese",
+    "Malik Dia"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 7021895,
+      "expires": "2027-09-08",
+      "from": "Jordan Hawkins"
+    },
+    {
+      "amount": 4500000,
+      "expires": "2027-02-05",
+      "from": "Jose Alvarado"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/pelicans",
+  "asOf": "2026-12-06"
+}

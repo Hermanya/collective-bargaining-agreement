@@ -1,0 +1,93 @@
+{
+  "teamId": "UTA",
+  "name": "Utah Jazz",
+  "payroll": 182965101,
+  "hardCap": "first",
+  "rosterCount": 15,
+  "twoWayCount": 3,
+  "players": [
+    {
+      "name": "Jaren Jackson Jr.",
+      "salary": 49000000
+    },
+    {
+      "name": "Lauri Markkanen",
+      "salary": 46113154
+    },
+    {
+      "name": "Josh Green",
+      "salary": 14679012
+    },
+    {
+      "name": "Darryn Peterson",
+      "salary": 13195320
+    },
+    {
+      "name": "Jusuf Nurkic",
+      "salary": 11458333
+    },
+    {
+      "name": "Airious Bailey",
+      "salary": 9523080
+    },
+    {
+      "name": "Keyonte George",
+      "salary": 6563925,
+      "notes": "Rookie extension signed"
+    },
+    {
+      "name": "Jaxson Hayes",
+      "salary": 6000000
+    },
+    {
+      "name": "Josh Okogie",
+      "salary": 6000000
+    },
+    {
+      "name": "Brice Sensabaugh",
+      "salary": 4862237
+    },
+    {
+      "name": "Svi Mykhailiuk",
+      "salary": 3850000
+    },
+    {
+      "name": "Mo Bamba",
+      "salary": 3506659,
+      "isMinimum": true
+    },
+    {
+      "name": "Kyle Filipowski",
+      "salary": 3000000
+    },
+    {
+      "name": "Isaiah Collier",
+      "salary": 2763960
+    },
+    {
+      "name": "Tony Bradley",
+      "salary": 2449421,
+      "isMinimum": true,
+      "notes": "Cannot be traded before Dec. 30 — Signed Sept. 30, 2026, with New York; Utah has him now. Can be traded from Dec. 30, 2026."
+    }
+  ],
+  "twoWays": [
+    "Jonas Aidoo",
+    "Kobe Bufkin",
+    "Harrison Ingram"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 15054411,
+      "expires": "2027-07-08",
+      "from": "Walker Kessler"
+    },
+    {
+      "amount": 2296274,
+      "expires": "2027-02-05",
+      "from": "Jock Landale"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/jazz",
+  "asOf": "2026-12-06"
+}

@@ -1,0 +1,111 @@
+{
+  "teamId": "CHA",
+  "name": "Charlotte Hornets",
+  "payroll": 171530614,
+  "hardCap": "first",
+  "rosterCount": 15,
+  "twoWayCount": 3,
+  "players": [
+    {
+      "name": "Coby White",
+      "salary": 26811593,
+      "notes": "Cannot be traded before Jan. 15, 2027 — Re-signed with his own team, over the cap, for a raise above 20%."
+    },
+    {
+      "name": "Naz Reid",
+      "salary": 23275862
+    },
+    {
+      "name": "Grayson Allen",
+      "salary": 18125000
+    },
+    {
+      "name": "Brandon Miller",
+      "salary": 15104626,
+      "notes": "Rookie extension signed"
+    },
+    {
+      "name": "Dennis Schroder",
+      "salary": 14809200
+    },
+    {
+      "name": "Grant Williams",
+      "salary": 14265750
+    },
+    {
+      "name": "Royce O'Neale",
+      "salary": 10875000
+    },
+    {
+      "name": "Kon Knueppel",
+      "salary": 10516560
+    },
+    {
+      "name": "Tidjane Salaun",
+      "salary": 8237880
+    },
+    {
+      "name": "Hannes Steinbach",
+      "salary": 5227200
+    },
+    {
+      "name": "Christian Anderson",
+      "salary": 4257480
+    },
+    {
+      "name": "Liam McNeeley",
+      "salary": 2902080
+    },
+    {
+      "name": "Moussa Diabate",
+      "salary": 2461462
+    },
+    {
+      "name": "Sion James",
+      "salary": 2411090
+    },
+    {
+      "name": "Ryan Kalkbrenner",
+      "salary": 2411090
+    }
+  ],
+  "twoWays": [
+    "Michael Ajayi",
+    "Kylan Boswell",
+    "PJ Hall"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 40770520,
+      "expires": "2027-07-12",
+      "from": "LaMelo Ball"
+    },
+    {
+      "amount": 9658536,
+      "expires": "2027-09-27",
+      "from": "Buddy Hield"
+    },
+    {
+      "amount": 8200962,
+      "expires": "2027-02-04",
+      "from": "Collin Sexton"
+    },
+    {
+      "amount": 4538438,
+      "expires": "2027-09-22",
+      "from": "Dorian Finney-Smith"
+    },
+    {
+      "amount": 2296274,
+      "expires": "2027-02-04",
+      "from": "Mason Plumlee"
+    },
+    {
+      "amount": 110680,
+      "expires": "2027-02-05",
+      "from": "Tyus Jones"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/hornets",
+  "asOf": "2026-12-06"
+}

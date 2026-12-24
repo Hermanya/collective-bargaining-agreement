@@ -1,0 +1,350 @@
+{
+ "asOf": "2026-12-24",
+ "source": "https://www.basketball-reference.com/draft/draft_rights.html",
+ "notes": "Basketball-Reference draft-rights table, transcribed Dec 24, 2026. Source omits retired/longtime-inactive players, so this is the active stash list, not every historical right (RealGM retains more, e.g. older Knicks rights). Teams not listed hold no active draft rights per this source.",
+ "rights": [
+  {
+   "teamId": "BOS",
+   "playerName": "Juhann Begarin",
+   "draftYear": 2021,
+   "round": 2,
+   "pickNumber": 45
+  },
+  {
+   "teamId": "BOS",
+   "playerName": "Yam Madar",
+   "draftYear": 2020,
+   "round": 2,
+   "pickNumber": 47
+  },
+  {
+   "teamId": "BKN",
+   "playerName": "David Michineau",
+   "draftYear": 2016,
+   "round": 2,
+   "pickNumber": 39
+  },
+  {
+   "teamId": "BKN",
+   "playerName": "Aaron White",
+   "draftYear": 2015,
+   "round": 2,
+   "pickNumber": 49
+  },
+  {
+   "teamId": "BKN",
+   "playerName": "Nikola Milutinov",
+   "draftYear": 2015,
+   "round": 1,
+   "pickNumber": 26
+  },
+  {
+   "teamId": "CHA",
+   "playerName": "Matteo Spagnolo",
+   "draftYear": 2022,
+   "round": 2,
+   "pickNumber": 50
+  },
+  {
+   "teamId": "CHA",
+   "playerName": "Tyler Harvey",
+   "draftYear": 2015,
+   "round": 2,
+   "pickNumber": 51
+  },
+  {
+   "teamId": "CLE",
+   "playerName": "Saliou Niang",
+   "draftYear": 2025,
+   "round": 2,
+   "pickNumber": 58
+  },
+  {
+   "teamId": "CLE",
+   "playerName": "Ismael Kamagate",
+   "draftYear": 2022,
+   "round": 2,
+   "pickNumber": 46
+  },
+  {
+   "teamId": "CLE",
+   "playerName": "Artūras Gudaitis",
+   "draftYear": 2015,
+   "round": 2,
+   "pickNumber": 47
+  },
+  {
+   "teamId": "CLE",
+   "playerName": "Chukwudiebere Maduabum",
+   "draftYear": 2011,
+   "round": 2,
+   "pickNumber": 56
+  },
+  {
+   "teamId": "DAL",
+   "playerName": "Vsevolod Ishchenko",
+   "draftYear": 2026,
+   "round": 2,
+   "pickNumber": 56
+  },
+  {
+   "teamId": "DEN",
+   "playerName": "İzzet Türkyılmaz",
+   "draftYear": 2012,
+   "round": 2,
+   "pickNumber": 50
+  },
+  {
+   "teamId": "GSW",
+   "playerName": "Lajae Jones",
+   "draftYear": 2026,
+   "round": 2,
+   "pickNumber": 54
+  },
+  {
+   "teamId": "GSW",
+   "playerName": "Cady Lalanne",
+   "draftYear": 2015,
+   "round": 2,
+   "pickNumber": 55
+  },
+  {
+   "teamId": "HOU",
+   "playerName": "Issuf Sanon",
+   "draftYear": 2018,
+   "round": 2,
+   "pickNumber": 44
+  },
+  {
+   "teamId": "LAC",
+   "playerName": "Narcisse Ngoy",
+   "draftYear": 2026,
+   "round": 2,
+   "pickNumber": 57
+  },
+  {
+   "teamId": "LAC",
+   "playerName": "Vanja Marinković",
+   "draftYear": 2019,
+   "round": 2,
+   "pickNumber": 60
+  },
+  {
+   "teamId": "MEM",
+   "playerName": "Richie Saunders",
+   "draftYear": 2026,
+   "round": 2,
+   "pickNumber": 32
+  },
+  {
+   "teamId": "MEM",
+   "playerName": "Nemanja Dangubić",
+   "draftYear": 2014,
+   "round": 2,
+   "pickNumber": 54
+  },
+  {
+   "teamId": "MIL",
+   "playerName": "Malique Lewis",
+   "draftYear": 2026,
+   "round": 2,
+   "pickNumber": 60
+  },
+  {
+   "teamId": "MIL",
+   "playerName": "Dimitrios Agravanis",
+   "draftYear": 2015,
+   "round": 2,
+   "pickNumber": 59
+  },
+  {
+   "teamId": "MIN",
+   "playerName": "Trey Kaufman-Renn",
+   "draftYear": 2026,
+   "round": 2,
+   "pickNumber": 59
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Tyler Nickel",
+   "draftYear": 2026,
+   "round": 2,
+   "pickNumber": 47
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Jack Kayil",
+   "draftYear": 2026,
+   "round": 2,
+   "pickNumber": 39
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Melvin Ajinça",
+   "draftYear": 2024,
+   "round": 2,
+   "pickNumber": 51
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "James Nnaji",
+   "draftYear": 2023,
+   "round": 2,
+   "pickNumber": 31
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Mojave King",
+   "draftYear": 2023,
+   "round": 2,
+   "pickNumber": 47
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Hugo Besson",
+   "draftYear": 2022,
+   "round": 2,
+   "pickNumber": 58
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Rokas Jokubaitis",
+   "draftYear": 2021,
+   "round": 2,
+   "pickNumber": 34
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Ognjen Jaramaz",
+   "draftYear": 2017,
+   "round": 2,
+   "pickNumber": 58
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Wang Zhelin",
+   "draftYear": 2016,
+   "round": 2,
+   "pickNumber": 57
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Dani Díez",
+   "draftYear": 2015,
+   "round": 2,
+   "pickNumber": 54
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Juan Pablo Vaulet",
+   "draftYear": 2015,
+   "round": 2,
+   "pickNumber": 39
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Luka Mitrović",
+   "draftYear": 2015,
+   "round": 2,
+   "pickNumber": 60
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Nikola Radičević",
+   "draftYear": 2015,
+   "round": 2,
+   "pickNumber": 57
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Louis Labeyrie",
+   "draftYear": 2014,
+   "round": 2,
+   "pickNumber": 57
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Latavious Williams",
+   "draftYear": 2010,
+   "round": 2,
+   "pickNumber": 48
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Sergio Llull",
+   "draftYear": 2009,
+   "round": 2,
+   "pickNumber": 34
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Emir Preldžić",
+   "draftYear": 2009,
+   "round": 2,
+   "pickNumber": 57
+  },
+  {
+   "teamId": "NYK",
+   "playerName": "Chinemelu Elonu",
+   "draftYear": 2009,
+   "round": 2,
+   "pickNumber": 59
+  },
+  {
+   "teamId": "OKC",
+   "playerName": "Balša Koprivica",
+   "draftYear": 2021,
+   "round": 2,
+   "pickNumber": 57
+  },
+  {
+   "teamId": "PHI",
+   "playerName": "Justinian Jessup",
+   "draftYear": 2020,
+   "round": 2,
+   "pickNumber": 51
+  },
+  {
+   "teamId": "POR",
+   "playerName": "Ante Tomić",
+   "draftYear": 2008,
+   "round": 2,
+   "pickNumber": 44
+  },
+  {
+   "teamId": "SAC",
+   "playerName": "Alpha Kaba",
+   "draftYear": 2017,
+   "round": 2,
+   "pickNumber": 60
+  },
+  {
+   "teamId": "SAS",
+   "playerName": "Ádám Hanga",
+   "draftYear": 2011,
+   "round": 2,
+   "pickNumber": 59
+  },
+  {
+   "teamId": "UTA",
+   "playerName": "Gabriele Procida",
+   "draftYear": 2022,
+   "round": 2,
+   "pickNumber": 36
+  },
+  {
+   "teamId": "WAS",
+   "playerName": "Yannick Nzosa",
+   "draftYear": 2022,
+   "round": 2,
+   "pickNumber": 54
+  },
+  {
+   "teamId": "WAS",
+   "playerName": "Mathias Lessort",
+   "draftYear": 2017,
+   "round": 2,
+   "pickNumber": 50
+  }
+ ]
+}

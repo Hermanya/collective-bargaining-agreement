@@ -1,0 +1,91 @@
+{
+  "teamId": "NYK",
+  "name": "New York Knicks",
+  "payroll": 220876653,
+  "hardCap": null,
+  "rosterCount": 14,
+  "players": [
+    {
+      "name": "Karl-Anthony Towns",
+      "salary": 57078728
+    },
+    {
+      "name": "OG Anunoby",
+      "salary": 42500000,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "Jalen Brunson",
+      "salary": 37739521,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "Mikal Bridges",
+      "salary": 33482145,
+      "tradeKickerPct": 0.0569
+    },
+    {
+      "name": "Josh Hart",
+      "salary": 20923760
+    },
+    {
+      "name": "Landry Shamet",
+      "salary": 5490967,
+      "notes": "Cannot be traded before Jan. 15, 2027"
+    },
+    {
+      "name": "Jose Alvarado",
+      "salary": 4439656
+    },
+    {
+      "name": "Miles McBride",
+      "salary": 3956523
+    },
+    {
+      "name": "Pacome Dadiet",
+      "salary": 2983680
+    },
+    {
+      "name": "Mohamed Diawara",
+      "salary": 2622139
+    },
+    {
+      "name": "Jordan Clarkson",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "James Wiseman",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Andre Drummond",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Tyler Kolek",
+      "salary": 2296271
+    }
+  ],
+  "twoWays": [
+    "Jaden Akins",
+    "Tyler Nickel",
+    "Dalton Knecht"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 899118,
+      "expires": "2027-02-05",
+      "from": "Dalen Terry"
+    },
+    {
+      "amount": 100882,
+      "expires": "2027-02-05",
+      "from": "Guerschon Yabusele"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/knicks",
+  "asOf": "2026-12-06"
+}

@@ -1,0 +1,707 @@
+/**
+ * Shared MCP tool definitions and handlers for
+ * collective-bargaining-agreement — the single implementation behind both
+ * transports: stdio (src/mcp.ts, local/npx) and streamable HTTP
+ * (src/http.ts, hosted on Cloudflare Workers). No SDK import here, so the
+ * handlers stay testable and runtime-agnostic; src/server.ts wires them
+ * into an SDK Server.
+ */
+import { completeTrade, type CompleteTradeOptions } from "./complete.ts";
+import { SEASON_2026_27 } from "./constants.ts";
+import {
+  LEAGUE_2026_27_SNAPSHOT_META,
+  leagueSnapshot2026_27,
+} from "./data/2026-27.ts";
+import { torontoWashingtonFixture } from "./fixture.ts";
+import { REPLAY_SUMMARY, REPLAY_VALIDATION } from "./replay.ts";
+import type { LeagueState, SeasonConstants, Trade } from "./types.ts";
+import { fmt, maxIncomingSalary, validateTrade } from "./validate.ts";
+import {
+  PICK_VALUE_CURVE,
+  VALUE_MODEL_CONSTANTS,
+  evaluateTrade,
+  type ValuationOptions,
+} from "./value.ts";
+
+export const SERVER_INFO = {
+  name: "collective-bargaining-agreement",
+  version: "0.7.1",
+} as const;
+
+export type ToolResult = {
+  content: { type: "text"; text: string }[];
+  structuredContent?: Record<string, unknown>;
+  isError?: boolean;
+};
+
+const money = { type: "number", description: "Whole dollars." } as const;
+
+const seasonConstantsSchema = {
+  type: "object",
+  description:
+    "Season system levels. Omit to use the built-in 2026-27 constants (see explain_rules).",
+  properties: {
+    season: { type: "string", examples: ["2026-27"] },
+    salaryCap: money,
+    luxuryTax: money,
+    firstApron: money,
+    secondApron: money,
+    matchingCushion: { ...money, description: "Expanded-matching cushion ($9,096,000 in 2026-27)." },
+    matchingBuffer: { ...money, description: "The $250,000 matching allowance." },
+    cashLimit: { ...money, description: "Max cash a team may send in trades per season." },
+    maxRoster: { type: "integer", examples: [15] },
+    minRoster: { type: "integer", examples: [13] },
+    maxTwoWay: { type: "integer", description: "Max two-way slots. Default 3." },
+    tradeDeadline: { type: "string", description: "ISO in-season trade deadline, e.g. '2027-02-11'." },
+    regularSeasonStart: { type: "string", description: "ISO regular-season start; sign-and-trades must precede it." },
+    regularSeasonEnd: { type: "string", description: "ISO regular-season end; trading reopens after it under offseason rules." },
+  },
+  required: [
+    "season", "salaryCap", "luxuryTax", "firstApron", "secondApron",
+    "matchingCushion", "matchingBuffer", "cashLimit", "maxRoster", "minRoster",
+  ],
+} as const;
+
+const playerSchema = {
+  type: "object",
+  properties: {
+    id: { type: "string", description: "Stable id referenced by the trade, e.g. 'anthony-davis'." },
+    name: { type: "string" },
+    salary: { ...money, description: "Current-season salary; the sender's outgoing matching figure." },
+    tradeKickerPct: { type: "number", description: "Trade bonus as a fraction of salary, e.g. 0.05. Receiver counts salary + kicker." },
+    noTradeClause: { type: "boolean" },
+    poisonPillIncomingSalary: { ...money, description: "Poison-pill contracts: receiver counts this average instead of current salary." },
+    tradeEligibleDate: { type: "string", description: "ISO date before which the player cannot be traded (recently signed)." },
+    aggregationLockedUntil: { type: "string", description: "ISO date until which this salary cannot be aggregated with others (recently acquired)." },
+    isMinimum: { type: "boolean", description: "Minimum-salary contract, exempt from salary matching." },
+    contractType: { type: "string", enum: ["standard", "two-way"], description: "Two-way contracts count $0 for matching/payroll, create no trade exception, and occupy a two-way slot (max 3), not a standard roster spot." },
+    restrictedDestinations: { type: "array", items: { type: "string" }, description: "Team ids this player cannot be traded to (e.g. matched offer sheet: not to the tendering team for one year)." },
+  },
+  required: ["id", "name", "salary"],
+} as const;
+
+const pickSchema = {
+  type: "object",
+  description:
+    "A draft-pick right held by the team. conditional=true means it may not convey to the holder (protection/swap outcome elsewhere) and does not satisfy Stepien; swap rights held outright do satisfy it. Frozen picks cannot be traded.",
+  properties: {
+    id: { type: "string", examples: ["tor-2028-r1-1", "tor-2028-1st"] },
+    year: { type: "integer", examples: [2028] },
+    round: { type: "integer", enum: [1, 2] },
+    originalTeamId: { type: "string", description: "Team whose draft position determines the slot, when known." },
+    currentTeamId: { type: "string", description: "Holder; defaults to the containing team." },
+    protection: {
+      type: "object",
+      properties: {
+        topN: { type: "integer", description: "Conveys only outside the top N, e.g. 4 = top-4 protected." },
+        range: { type: "string", description: "Conveyance range as written by the source, e.g. '5-30'." },
+        description: { type: "string" },
+      },
+    },
+    swap: {
+      type: "object",
+      properties: {
+        withTeamIds: { type: "array", items: { type: "string" } },
+        favorable: { type: "string", enum: ["more", "less"] },
+        description: { type: "string" },
+      },
+    },
+    conditional: { type: "boolean" },
+    frozen: { type: "boolean", description: "Second-apron frozen pick; cannot be traded." },
+    frozenThrough: { type: "string", examples: ["2027-28"] },
+    description: { type: "string", description: "Source description of the encumbrance (protections, swaps, via chain)." },
+  },
+  required: ["id", "year", "round"],
+} as const;
+
+const draftRightSchema = {
+  type: "object",
+  description:
+    "Unsigned drafted player whose rights the team holds (draft-and-stash). Zero salary, no roster spot, movable as a throw-in. Snapshot ids look like 'sergio-llull-draft-rights'; call league_snapshot with includeDraftRights to learn them.",
+  properties: {
+    id: { type: "string", examples: ["sergio-llull-draft-rights"] },
+    playerName: { type: "string" },
+    draftYear: { type: "integer", examples: [2009] },
+    round: { type: "integer", enum: [1, 2] },
+    pickNumber: { type: "integer", description: "Overall pick number." },
+    teamId: { type: "string", description: "Holder; defaults to the containing team." },
+  },
+  required: ["id", "playerName", "draftYear"],
+} as const;
+
+const teamStateSchema = {
+  type: "object",
+  properties: {
+    id: { type: "string", examples: ["TOR"] },
+    name: { type: "string" },
+    payroll: {
+      ...money,
+      description:
+        "Apron Team Salary before the trade — the figure aprons and hard caps test against (includes unlikely bonuses), not raw cap payroll.",
+    },
+    hardCap: { type: ["string", "null"], enum: ["first", "second", null], description: "Apron the team is hard-capped at, or null." },
+    rosterCount: { type: "integer", description: "Standard contracts currently on the roster." },
+    players: { type: "array", items: playerSchema, description: "Only players who might move need modelling; payroll carries the full team figure." },
+    picks: {
+      type: "array",
+      description: "Draft-pick rights the team holds (Stepien, frozen-pick, and ownership checks). The built-in snapshot carries all 30 teams' 2027-2033 holdings; call league_snapshot with includePicks to learn pick ids.",
+      items: pickSchema,
+    },
+    tradeExceptions: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          id: { type: "string" },
+          amount: money,
+          kind: {
+            type: "string",
+            enum: ["tpe", "non-taxpayer-mle", "taxpayer-mle", "room", "bae"],
+            description:
+              "Default tpe (absorbs amount + $250k, no buffer above first apron, unusable above second). MLE/room/BAE absorb traded players at exact amount since the 2023 CBA; non-taxpayer-mle/room/bae use hard-caps at the first apron, taxpayer-mle at the second.",
+          },
+          expires: { type: "string" },
+          createdDate: { type: "string", description: "Prior-league-year exceptions are unusable above the first apron." },
+          fromSignAndTrade: { type: "boolean", description: "Unusable above the second apron." },
+        },
+        required: ["id", "amount"],
+      },
+    },
+    cashSentThisSeason: money,
+    draftRights: { type: "array", items: draftRightSchema, description: "Unsigned draft rights held. Snapshot carries the Basketball-Reference active stash list (49 rights, 20 teams)." },
+    twoWayPlayers: { type: "array", items: playerSchema, description: "Two-way contract players, separate from the standard roster (contractType implied two-way, salary ignored)." },
+    twoWayCount: { type: "integer", description: "Two-way slots filled, when twoWayPlayers are not itemised." },
+  },
+  required: ["id", "payroll", "hardCap", "rosterCount", "players"],
+} as const;
+
+const leagueStateSchema = {
+  type: "object",
+  description:
+    "Optional. Omit entirely to use the built-in 2026-27 league snapshot (all 30 teams, payrolls as of 2026-12-06, restrictions as of 2026-12-24; call league_snapshot for provenance and the payroll table, and to learn player ids). Provide your own state to override: model only the teams and players in the trade; payroll carries each team's full Apron Team Salary.",
+  properties: {
+    constants: seasonConstantsSchema,
+    date: { type: "string", description: "ISO date the trade is evaluated on. Defaults to today." },
+    teams: { type: "array", items: teamStateSchema, minItems: 2 },
+  },
+  required: ["teams"],
+} as const;
+
+const tradeSchema = {
+  type: "object",
+  properties: {
+    sides: {
+      type: "array",
+      minItems: 2,
+      items: {
+        type: "object",
+        properties: {
+          teamId: { type: "string" },
+          outgoingPlayerIds: { type: "array", items: { type: "string" } },
+          outgoingPickIds: { type: "array", items: { type: "string" } },
+          cashOut: money,
+          waivedCount: {
+            type: "integer",
+            description:
+              "Standard-contract players waived as part of the deal to make roster room (roster-count effect only). Deadline 1-for-3 deals routinely waive end-of-bench players.",
+          },
+          consentedPlayerIds: { type: "array", items: { type: "string" }, description: "No-trade-clause players who consented." },
+          useTradeExceptionIds: { type: "array", items: { type: "string" } },
+        },
+        required: ["teamId", "outgoingPlayerIds"],
+      },
+    },
+    playerDestinations: {
+      type: "object",
+      description: "playerId -> receiving teamId. Required for 3+ team trades; inferred in two-team trades.",
+      additionalProperties: { type: "string" },
+    },
+    pickDestinations: { type: "object", additionalProperties: { type: "string" }, description: "Legacy: pickId -> receiving teamId for outgoingPickIds." },
+    draftRightMovements: {
+      type: "array",
+      description: "Explicit draft-right movements (zero-salary throw-ins). The sender must hold the rights.",
+      items: {
+        type: "object",
+        properties: {
+          draftRightId: { type: "string", examples: ["sergio-llull-draft-rights"] },
+          fromTeamId: { type: "string" },
+          toTeamId: { type: "string" },
+        },
+        required: ["draftRightId", "fromTeamId", "toTeamId"],
+      },
+    },
+    signAndTrades: {
+      type: "object",
+      description: "playerId -> sign-and-trade terms for an outgoing player re-signed and traded immediately (Player.salary = new first-year salary). Rules: 3-4 seasons, first year fully guaranteed, player on sender's roster at previous season end, completed before the regular season; receiver must finish at/below the first apron and is hard-capped there; a sender finishing above the second apron cannot take back salary. previousSalary with a >20% raise triggers base-year compensation (sender counts greater of previous and 50% of new).",
+      additionalProperties: {
+        type: "object",
+        properties: {
+          years: { type: "integer", description: "Seasons, not counting option years. Must be 3 or 4." },
+          firstYearGuaranteed: { type: "boolean" },
+          wasOnSenderRosterAtSeasonEnd: { type: "boolean" },
+          previousSalary: money,
+        },
+        required: ["years", "firstYearGuaranteed"],
+      },
+    },
+    pickMovements: {
+      type: "array",
+      description: "Explicit pick movements (preferred). The sender must hold the pick; frozen picks cannot move; Stepien is checked on held firsts after the trade.",
+      items: {
+        type: "object",
+        properties: {
+          pickId: { type: "string", examples: ["tor-2028-r1-1"] },
+          fromTeamId: { type: "string" },
+          toTeamId: { type: "string" },
+        },
+        required: ["pickId", "fromTeamId", "toTeamId"],
+      },
+    },
+  },
+  required: ["sides"],
+} as const;
+
+const partialTradeSchema = {
+  ...tradeSchema,
+  description:
+    "Partial trade: the movements that are fixed, e.g. one side sending 'anthony-davis' with playerDestinations { 'anthony-davis': 'TOR' } and the receiving team as a side with no outgoing players. Fixed movements are preserved exactly and never rerouted; the search only adds player movements.",
+  properties: {
+    ...tradeSchema.properties,
+    sides: { ...tradeSchema.properties.sides, minItems: 1 },
+  },
+} as const;
+
+const valuationSchema = {
+  values: {
+    type: "object",
+    description:
+      "Caller player values by player id — the primary value input; this package bundles no performance data and does not know who is good. Each entry: { valueDollars } gross current-season value before subtracting salary, or { wins } wins above replacement converted at dollarsPerWin. Players without an entry fall back to the labelled salary-as-value default (surplus ~0), and the result says so.",
+    additionalProperties: {
+      type: "object",
+      properties: {
+        valueDollars: { ...money, description: "Gross value before salary, e.g. Barnes 60000000 on a $41.75M salary = +$18.25M surplus." },
+        wins: { type: "number", description: "Wins above replacement this season." },
+        note: { type: "string" },
+      },
+    },
+    examples: [{ "scottie-barnes": { valueDollars: 60000000 }, "anthony-davis": { valueDollars: 55000000 } }],
+  },
+  dollarsPerWin: { ...money, description: "Dollars per win above replacement. Default $4,000,000 (labelled heuristic)." },
+  expectedSlots: {
+    type: "object",
+    description: "Expected draft slot (1-60) by conveying team id for pick valuation. Omit for the labelled payroll-percentile proxy.",
+    additionalProperties: { type: "integer" },
+  },
+} as const;
+
+const completeOptionsSchema = {
+  type: "object",
+  properties: {
+    maxResults: { type: "integer", description: "Max completions returned. Default 5.", examples: [5] },
+    maxAdditionalPlayers: {
+      type: "integer",
+      description: "Max added player movements per completion. Default 5.",
+      examples: [5],
+    },
+    allowFacilitatorTeams: {
+      type: "array",
+      items: { type: "string" },
+      description:
+        "Team ids present in the state that may join as facilitators, absorbing or sending salary. Teams already in the partial trade are always allowed. Omit for a strictly two-team completion.",
+      examples: [["CAP"]],
+    },
+    protectedPlayerIds: {
+      type: "array",
+      items: { type: "string" },
+      description: "Player ids the search must never suggest moving (your untouchables).",
+    },
+    allowPicks: {
+      type: "boolean",
+      description: "Also suggest pick additions: rescues Stepien-only partials with a held first into a stranded year, and adds single-pick variants of legal completions. Pick score: near first ~60 pts decaying by year, second ~15, conditional half. Default false.",
+    },
+    protectedPickIds: {
+      type: "array",
+      items: { type: "string" },
+      description: "Pick ids the search must never suggest moving.",
+    },
+    maxAdditionalPicks: {
+      type: "integer",
+      description: "Max added pick movements per completion. Default 1, hard cap 2.",
+    },
+    allowDraftRights: {
+      type: "boolean",
+      description: "Also suggest draft-right throw-ins (zero-salary unsigned drafted players, 3 pts each) as variants of legal completions. Default false.",
+    },
+    protectedDraftRightIds: {
+      type: "array",
+      items: { type: "string" },
+      description: "Draft-right ids the search must never suggest moving.",
+    },
+    maxAdditionalDraftRights: {
+      type: "integer",
+      description: "Max added draft-right movements per completion. Default 1, hard cap 2.",
+    },
+    maxSearchNodes: {
+      type: "integer",
+      description: "Validation budget; search stops and reports budgetExhausted rather than hang. Default 20000.",
+    },
+    ranking: {
+      type: "string",
+      enum: ["legal", "balanced", "value"],
+      description:
+        "Ranking mode. Default 'balanced': legality minimalism + 2 pts per $1M of surplus imbalance under the supplied values. 'value': 10 pts per $1M, fairness dominates. 'legal': minimalism only (pre-0.7 behaviour); value evaluations still attached.",
+    },
+    valueWeightPerMillion: {
+      type: "number",
+      description: "Override the ranking mode's imbalance weight (points per $1M).",
+    },
+    ...valuationSchema,
+  },
+} as const;
+
+export const TOOLS = [
+  {
+    name: "validate_trade",
+    description:
+      "Validate an NBA trade against 2023 CBA rules, on the built-in 2026-27 league snapshot unless you pass your own state (call league_snapshot first for team payrolls, hard caps, and player ids — ids are slugified names like 'anthony-davis'): salary matching by apron tier, hard caps, aggregation ban/locks, cash limits, roster size, trade kickers, poison pill, Stepien rule, eligibility dates, no-trade clauses and destination restrictions, draft rights, sign-and-trade (incl. base-year compensation), two-way contracts, trade-deadline window, minimum exception, TPE absorption and TPE creation (per-team createdTradeExceptions with amount + one-year expiry). Returns structured violations with exact dollar shortfalls (how much more salary must move) plus human-readable explanation lines. Call explain_rules first if you need the season constants or matching bands; call demo_davis_trade to see the input/output shape on a real scenario.",
+    inputSchema: {
+      type: "object",
+      properties: { state: leagueStateSchema, trade: tradeSchema },
+      required: ["trade"],
+    },
+  },
+  {
+    name: "complete_trade",
+    description:
+      "Autocomplete a partial NBA trade into legal completions, on the built-in 2026-27 league snapshot unless you pass your own state (facilitator team ids in options refer to snapshot teams when state is omitted): fix some movements (e.g. 'Davis to Toronto') and the search adds player movements from the involved teams' rosters — plus optional facilitator teams — until validate_trade passes, guided by the structured violation shortfalls. Returns ranked completions, each with the full trade, its validation result, the added movements, and a transparent score breakdown (lower is better: 100 per added player, 1 per $1M of added salary moved, 25 per facilitator team, 5 per warning, 2 per roster-pressure spot). Ranking is legality minimalism plus value fairness: score = minimalism + weight x surplus imbalance in $M (options.ranking 'balanced' default at 2 pts/$1M, 'value' 10 pts/$1M, 'legal' minimalism only). Supply options.values (gross valueDollars or wins per player id) for real fairness — without them a labelled salary-as-value default applies and minimalism can still rank a star-for-filler theft first; options.protectedPlayerIds encodes untouchables either way. Each completion carries its full value evaluation (per-team net surplus, line items). Recently-signed, no-trade-without-consent, protected, two-way, restricted-destination, and aggregation-locked-into-a-package players are never suggested, and frozen or protected picks are never suggested when allowPicks is on. Only player movements are added by default; set options.allowPicks to also suggest pick additions (Stepien rescue + single-pick variants, scored transparently). No cash is generated; created trade exceptions earn a capped score credit (0.2 pts per $1M, max 15). Set options.allowDraftRights to also suggest zero-salary draft-right throw-ins (3 pts each). If no completion exists within the bounds, completions is empty and failure.summary explains why (including whether the node budget cut the search short).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        state: leagueStateSchema,
+        partial: partialTradeSchema,
+        options: completeOptionsSchema,
+      },
+      required: ["partial"],
+    },
+  },
+  {
+    name: "evaluate_trade",
+    description:
+      "Grade a rumoured NBA trade: validate_trade legality plus surplus-value accounting per team. Supply options.values (playerId -> { valueDollars } gross value before salary, or { wins } wins above replacement) — caller values are primary because this package bundles no performance data; players without a value fall back to the labelled salary-as-value default (surplus ~0, contract structure only) and the result flags it. Picks are valued on a published expected-surplus curve by expected slot (options.expectedSlots by conveying team, else a labelled payroll proxy), cash at face, draft rights decayed, created trade exceptions at 0.2 x face. Returns per-team surplus in/out/net with line items, imbalanceDollars (surplus transferred loser to winner; 0 is fair), and a fairness label (even/lean/lopsided/theft). Works on illegal trades too — 'illegal and lopsided' is a grade. Default state is the built-in 2026-27 snapshot.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        state: leagueStateSchema,
+        trade: tradeSchema,
+        options: { type: "object", properties: { ...valuationSchema } },
+      },
+      required: ["trade"],
+    },
+  },
+  {
+    name: "league_snapshot",
+    description:
+      "Return the built-in 2026-27 league snapshot metadata (as-of dates, sources, coverage, accuracy tier, known gaps) plus the 30-team payroll table: Apron Team Salary, hard cap, roster count, room under each apron, and held first-round pick years. validate_trade and complete_trade use this snapshot by default when state is omitted. Pass includeRosters: true for player lists (how you learn player ids) and includePicks: true for draft-pick holdings 2027-2033 with protections/swaps/frozen flags (how you learn pick ids), includeDraftRights: true for unsigned draft rights and two-way players. Both are large; prefer teamIds to fetch only the teams in your trade.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        includeRosters: { type: "boolean", description: "Include player lists. Default false." },
+        includePicks: { type: "boolean", description: "Include draft-pick holdings per team. Default false." },
+        includeDraftRights: { type: "boolean", description: "Include unsigned draft rights and two-way players per team. Default false." },
+        teamIds: {
+          type: "array",
+          items: { type: "string" },
+          description: "Only return these teams (e.g. ['TOR','WAS']). Default: all 30.",
+        },
+      },
+    },
+  },
+  {
+    name: "explain_rules",
+    description:
+      "Return the built-in 2026-27 season constants (cap, tax, aprons, matching cushion, cash limit) and a summary of the salary-matching bands and other rules validate_trade enforces, so you can reason about a construction before validating it.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "demo_davis_trade",
+    description:
+      "No-input demo: validates the December 2026 Anthony Davis scenario on the built-in Toronto/Washington fixture — an illegal two-team package (Poeltl + Barrett for Davis) and a legal three-team construction. Use it to learn the exact input and output shapes before building your own state.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "replay_validation",
+    description:
+      "Credibility check: 18 real completed NBA trades (Luka/AD, Butler five-team, Bane, Durant core, Kawhi's Sept 2026 Toronto return, Davis to Washington, sign-and-trades, TPE/MLE/room-exception absorptions, cash and minimum deals) reconstructed from public sources and run through validate_trade. Returns the table — date, teams, engine verdict, accuracy tier, notes — plus summary, engine bugs replay caught and fixed, and known disagreements. 17 of 18 replay legal; the one disagreement is a documented data gap (unmodelled incentives), asserted exactly in tests so new disagreements cannot hide inside it. Accuracy is partial throughout: terms/salaries sourced exact, pre-trade apron payroll derived. Call this when deciding how much to trust a validate_trade verdict.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "max_incoming_salary",
+    description:
+      "Quick check without a full trade: given a team's Apron Team Salary (payrollBefore) and the salary it sends out (outgoingSalary), return the maximum incoming salary the matching rules allow, with the tier reasoning. Note hard caps and aggregation rules can still block a deal under this ceiling — validate_trade is the authority.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        payrollBefore: { ...money, description: "Team Apron Team Salary before the trade." },
+        outgoingSalary: { ...money, description: "Total salary the team sends out." },
+        constants: seasonConstantsSchema,
+      },
+      required: ["payrollBefore", "outgoingSalary"],
+    },
+  },
+];
+
+function result(payload: unknown) {
+  return {
+    content: [{ type: "text" as const, text: JSON.stringify(payload, null, 2) }],
+    structuredContent: payload as Record<string, unknown>,
+  };
+}
+
+function explainRules() {
+  const c = SEASON_2026_27;
+  return {
+    constants: c,
+    matchingBands: [
+      `Resulting payroll at/below the cap (${fmt(c.salaryCap)}): absorb into cap room + ${fmt(c.matchingBuffer)}.`,
+      `Over the cap, resulting payroll below the first apron (${fmt(c.firstApron)}): expanded matching — max incoming is the greater of (lesser of 200% of outgoing + ${fmt(c.matchingBuffer)} and outgoing + ${fmt(c.matchingCushion)} cushion) and 125% of outgoing + ${fmt(c.matchingBuffer)}. Expanded matching cannot itself push a team over the first apron.`,
+      `Resulting payroll above the first apron: strict 100% of outgoing, no buffer.`,
+      `Above the second apron (${fmt(c.secondApron)}): 100% matching, no aggregation of multiple outgoing salaries, no sending cash.`,
+    ],
+    otherRules: [
+      "Existing first/second-apron hard caps are enforced with exact shortfalls; warnings flag hard caps a trade itself triggers (expanded exception -> first apron; aggregation or sending cash -> second apron).",
+      `Cash sent per season is capped at ${fmt(c.cashLimit)} (2026-27).`,
+      `Roster: ${c.maxRoster} standard contracts max in-season (violation), below ${c.minRoster} is a warning; offseason/preseason rosters may carry 21 and the minimum does not bind. side.waivedCount models players waived to make room.`,
+      "Trade kickers inflate the receiver's incoming figure; poison-pill contracts count at the remaining-years average for the receiver.",
+      "Stepien rule: a trade may not leave a team without a held first-round pick in consecutive future drafts. Swap rights held outright count (the holder drafts someone that year); conditional firsts do not (they may not convey). In the June window after the regular season, the imminent draft is current, not future, so its first can move alongside the next alternating firsts (Bane deal, replay-validated). Pick ownership is checked (cannot trade a pick you do not hold), and frozen second-apron picks cannot be traded; a team finishing above the second apron also cannot trade its seven-years-out first.",
+      "Recently-signed players are ineligible until their tradeEligibleDate; recently-acquired salaries cannot be aggregated until aggregationLockedUntil; no-trade clauses need consent.",
+      "Minimum contracts are exempt from matching; declared exceptions absorb incoming salary — TPEs at amount + $250k (no buffer above the first apron; prior-season TPEs unusable above the first apron; no TPE usable above the second apron), and since the 2023 CBA the MLE/room/BAE at exact amount (kind field: non-taxpayer-mle/room/bae use hard-caps at the first apron, taxpayer-mle at the second). Expired exceptions rejected. Call replay_validation for the 18-real-trade credibility table.",
+      "Trade exception creation: sending out more matching salary than taken back creates a traded player exception for the difference, expiring one year after the trade, reported per team as createdTradeExceptions. It absorbs up to amount + $250k later, subject to the apron restrictions above. Teams finishing at/below the cap create none.",
+      "Draft rights (unsigned drafted players) are zero-salary throw-ins: ownership checked, no roster or matching effect. Destination restrictions (restrictedDestinations) bar a player from specific teams, e.g. a matched offer sheet bars the tendering team for one year.",
+      "Sign-and-trade (Trade.signAndTrades): 3-4 seasons, first year fully guaranteed, player on the sender's roster at the previous season's end, completed before the regular season. The receiver must finish at or below the first apron and is hard-capped there; a sender finishing above the second apron cannot take back salary (taking back salary otherwise hard-caps the sender at the second apron). A >20% raise triggers base-year compensation: sender counts the greater of previous salary and 50% of new, receiver counts full. The acquired player cannot be re-traded until the later of Jan 15 and three months, nor aggregated before then (warning).",
+      "Two-way contracts count $0 for matching and payroll, create no trade exception, and occupy two-way slots (max 3) separate from the 15-man standard roster.",
+      `Trade window: in-season trades close at the deadline (${c.tradeDeadline}); a date after it through the regular-season end (${c.regularSeasonEnd}) is a violation. After the season, trading reopens under offseason next-season-salary rules (warning, not modelled).`,
+    ],
+    dataNotes: [
+      "Default data is the built-in 2026-27 snapshot (league_snapshot tool: provenance, payroll table, rosters). Pass your own state to override; TeamState.payroll is Apron Team Salary and carries the full team figure.",
+      "All money is whole dollars. Multi-team trades need playerDestinations; two-team trades infer destinations.",
+      "Pick holdings in the snapshot are RealGM future-drafts data (held + conditional counts per team/year/round, 2027-2033) with source descriptions; complex conditional-conveyance chains (rollovers, least/most-favourable webs) are described, not executed — see league_snapshot metadata for the accuracy tier.",
+      "Snapshot draft rights are the Basketball-Reference active stash list (49 rights, 20 teams); historical/retired rights are omitted by that source. Two-way players are itemised by name from the Dec 6 cap sheets.",
+      "Prototype, not legal or cap advice. Deferred: executable pick-conveyance chains, buyout/setoff dead-money changes, non-guaranteed salary counting, moratorium mechanics.",
+    ],
+    valueModel: {
+      constants: VALUE_MODEL_CONSTANTS,
+      pickValueCurve: PICK_VALUE_CURVE,
+      summary: [
+        "Surplus = gross value - salary obligation. Caller values are primary: options.values { playerId: { valueDollars } } gross before salary, or { wins } converted at dollarsPerWin (default $4,000,000, labelled heuristic).",
+        "Default fallback is labelled salary-as-value: gross = salary, surplus ~0 except contract structure (receiver-paid kicker, poison-pill cap hit, team/player option control/risk at 5% of option salary when years are modelled; the snapshot has no age/contract-years data). Results flag defaultValuedPlayerIds. Real fairness ranking needs caller values; no performance data is bundled.",
+        "Pick value: two-exponential expected-surplus curve by expected slot (38M*exp(-0.16*(slot-1)) + 14M*exp(-0.045*(slot-1)); #1 ~$52M, #14 ~$12.5M, #30 ~$4.2M), shape after Pelton's ESPN draft value chart and WARP expectation curves, dollar scale a labelled 2026-27 heuristic. Discounted 0.92 per draft beyond the next; top-N protection, conditional (x0.5) and swap (x0.25-0.45) adjustments applied. Slot from options.expectedSlots or a payroll-percentile proxy (weak, labelled).",
+        "Cash at face; draft rights 0.25 x curve at original slot decaying 0.85/year; created trade exceptions 0.2 x face.",
+        "Imbalance = half the sum of |net surplus| per team. Fairness bands: even <=$2M, lean <=$8M, lopsided <=$20M, theft above. evaluate_trade grades any trade; complete_trade ranking modes: legal (minimalism only), balanced (default, +2 pts per $1M imbalance), value (+10 pts per $1M).",
+        "Limits: single-season surplus (no multi-year contract value beyond option adjustments), no team-direction/window weighting (a contender and a rebuilder value the same win differently — encode that in your values), facilitator compensation is captured as imbalance but the search does not generate it.",
+      ],
+    },
+    completionSearch:
+      "complete_trade autocompletes a partial trade by adding player movements from involved teams (plus options.allowFacilitatorTeams), guided by violation shortfalls, ranked by minimalism (100/added player, 1 per $1M salary moved, 25/facilitator team, 5/warning, 2/roster-pressure spot) plus weighted surplus imbalance (ranking balanced default 2 pts per $1M, value 10, legal 0; lower is better). It never suggests protected, recently-signed, no-trade-without-consent, or aggregation-locked-into-a-package players, and generates no cash/TPEs. With options.allowPicks, a bounded final stage also suggests pick additions: a held first into a Stepien-stranded year rescues an otherwise-legal partial, and single-pick variants of legal completions rank as alternatives. Draft-right throw-ins (allowDraftRights) cost 3 pts each; created trade exceptions earn a capped credit (0.2 pts per $1M created, max 15). Pick points: next-draft first 60, -5 per year out (floor 25); second 15, -1.5/year (floor 5); conditional rights half; top-10-or-lighter protection 30% less. Bounded by maxAdditionalPlayers (default 5), maxAdditionalPicks (default 1) and maxSearchNodes (default 20000 validations); diagnostics say whether the bounded space was exhausted.",
+  };
+}
+
+function demoDavisTrade() {
+  const state = torontoWashingtonFixture();
+  const illegalTrade: Trade = {
+    sides: [
+      { teamId: "TOR", outgoingPlayerIds: ["jakob-poeltl", "rj-barrett"] },
+      { teamId: "WAS", outgoingPlayerIds: ["anthony-davis"] },
+    ],
+  };
+  const legalTrade: Trade = {
+    sides: [
+      {
+        teamId: "TOR",
+        outgoingPlayerIds: ["jakob-poeltl", "rj-barrett", "immanuel-quickley"],
+        outgoingPickIds: ["tor-2028-1st", "tor-2030-1st"],
+      },
+      { teamId: "WAS", outgoingPlayerIds: ["anthony-davis", "was-filler"] },
+      { teamId: "CAP", outgoingPlayerIds: ["cap-filler"] },
+    ],
+    playerDestinations: {
+      "anthony-davis": "TOR",
+      "jakob-poeltl": "WAS",
+      "rj-barrett": "WAS",
+      "immanuel-quickley": "CAP",
+      "was-filler": "CAP",
+      "cap-filler": "TOR",
+    },
+    pickDestinations: { "tor-2028-1st": "WAS", "tor-2030-1st": "WAS" },
+  };
+  // Illustrative caller values (gross $): Barnes well above salary, Davis
+  // below his. Labelled illustrative — not a rating system.
+  const illustrativeValues = {
+    "anthony-davis": { valueDollars: 55_000_000 },
+    "scottie-barnes": { valueDollars: 60_000_000 },
+    "kawhi-leonard": { valueDollars: 45_000_000 },
+    "immanuel-quickley": { valueDollars: 30_000_000 },
+    "rj-barrett": { valueDollars: 27_000_000 },
+    "jakob-poeltl": { valueDollars: 18_000_000 },
+  };
+  const partial: Trade = {
+    sides: [
+      { teamId: "TOR", outgoingPlayerIds: [] },
+      { teamId: "WAS", outgoingPlayerIds: ["anthony-davis"] },
+    ],
+    playerDestinations: { "anthony-davis": "TOR" },
+  };
+  const topCompletion = (ranking: "legal" | "balanced") =>
+    completeTrade(state, partial, {
+      allowFacilitatorTeams: ["CAP"],
+      maxResults: 3,
+      values: illustrativeValues,
+      ranking,
+    }).completions.map((c) => ({
+      score: c.score,
+      addedMovements: c.addedMovements,
+      imbalanceDollars: c.value.imbalanceDollars,
+      fairness: c.value.fairness,
+    }));
+  return {
+    note: "December 2026 fixture, approximate public cap-sheet figures; CAP facilitator and filler contracts are synthetic. Toronto is hard-capped at the first apron with $963,598 of room, which is why the two-team package fails and reported constructions needed three teams. Value section uses labelled illustrative caller values (Barnes $60M gross on $41.75M salary, Davis $55M on $58.46M): the Poeltl+Barnes completion is a $26M-imbalance theft and drops out of the balanced top three, while Quickley+Barrett wins.",
+    state,
+    illegalTwoTeam: { trade: illegalTrade, result: validateTrade(state, illegalTrade) },
+    legalThreeTeam: { trade: legalTrade, result: validateTrade(state, legalTrade) },
+    value: {
+      illustrativeValues,
+      illegalTwoTeam: evaluateTrade(state, illegalTrade, { values: illustrativeValues }),
+      legalThreeTeam: evaluateTrade(state, legalTrade, { values: illustrativeValues }),
+      completionRankingLegal: topCompletion("legal"),
+      completionRankingBalanced: topCompletion("balanced"),
+    },
+  };
+}
+
+function fullState(state?: Partial<LeagueState>): LeagueState {
+  if (!state || !state.teams) {
+    const snapshot = leagueSnapshot2026_27();
+    if (state?.date) snapshot.date = state.date;
+    if (state?.constants) snapshot.constants = state.constants as SeasonConstants;
+    return snapshot;
+  }
+  return {
+    constants: (state.constants as SeasonConstants | undefined) ?? SEASON_2026_27,
+    date: state.date ?? new Date().toISOString().slice(0, 10),
+    teams: state.teams,
+  };
+}
+
+function leagueSnapshot(args?: { includeRosters?: boolean; includePicks?: boolean; includeDraftRights?: boolean; teamIds?: string[] }) {
+  const c = SEASON_2026_27;
+  const state = leagueSnapshot2026_27();
+  const wanted = args?.teamIds?.length ? new Set(args.teamIds) : null;
+  const teams = state.teams
+    .filter((t) => !wanted || wanted.has(t.id))
+    .map((t) => ({
+      teamId: t.id,
+      name: t.name,
+      payroll: t.payroll,
+      hardCap: t.hardCap,
+      rosterCount: t.rosterCount,
+      roomUnderFirstApron: c.firstApron - t.payroll,
+      roomUnderSecondApron: c.secondApron - t.payroll,
+      apronTier:
+        t.payroll > c.secondApron
+          ? "above second apron"
+          : t.payroll > c.firstApron
+            ? "above first apron"
+            : t.payroll > c.luxuryTax
+              ? "taxpayer"
+              : t.payroll > c.salaryCap
+                ? "over cap"
+                : "under cap",
+      heldFirstRoundYears: [
+        ...new Set(
+          (t.picks ?? []).filter((p) => p.round === 1 && !p.conditional).map((p) => p.year),
+        ),
+      ].sort((a, b) => a - b),
+      ...(args?.includeRosters ? { players: t.players, tradeExceptions: t.tradeExceptions ?? [] } : {}),
+      ...(args?.includePicks ? { picks: t.picks ?? [] } : {}),
+      draftRightsCount: (t.draftRights ?? []).length,
+      twoWayCount: t.twoWayCount ?? (t.twoWayPlayers ?? []).length,
+      ...(args?.includeDraftRights
+        ? { draftRights: t.draftRights ?? [], twoWayPlayers: t.twoWayPlayers ?? [] }
+        : {}),
+    }));
+  return { meta: LEAGUE_2026_27_SNAPSHOT_META, constants: c, teams };
+}
+
+
+/** Dispatch one tools/call. Shared by stdio and HTTP transports. */
+export function callTool(name: string, args: Record<string, unknown> | undefined): ToolResult {
+  try {
+    switch (name) {
+      case "validate_trade": {
+        const { state, trade } = args as { state?: Partial<LeagueState>; trade: Trade };
+        return result(validateTrade(fullState(state), trade));
+      }
+      case "complete_trade": {
+        const { state, partial, options } = args as {
+          state?: Partial<LeagueState>;
+          partial: Trade;
+          options?: CompleteTradeOptions;
+        };
+        return result(completeTrade(fullState(state), partial, options ?? {}));
+      }
+      case "evaluate_trade": {
+        const { state, trade, options } = args as {
+          state?: Partial<LeagueState>;
+          trade: Trade;
+          options?: ValuationOptions;
+        };
+        return result(evaluateTrade(fullState(state), trade, options ?? {}));
+      }
+      case "league_snapshot":
+        return result(leagueSnapshot(args as { includeRosters?: boolean; includePicks?: boolean; includeDraftRights?: boolean; teamIds?: string[] }));
+      case "explain_rules":
+        return result(explainRules());
+      case "demo_davis_trade":
+        return result(demoDavisTrade());
+      case "replay_validation":
+        return result({ summary: REPLAY_SUMMARY, trades: REPLAY_VALIDATION });
+      case "max_incoming_salary": {
+        const { payrollBefore, outgoingSalary, constants } = args as {
+          payrollBefore: number;
+          outgoingSalary: number;
+          constants?: SeasonConstants;
+        };
+        const c = constants ?? SEASON_2026_27;
+        const max = maxIncomingSalary(c, payrollBefore, outgoingSalary);
+        const tier =
+          payrollBefore - outgoingSalary + max <= c.salaryCap + c.matchingBuffer
+            ? "cap-room absorption"
+            : max > outgoingSalary
+              ? "expanded matching below the first apron"
+              : "strict 100% matching above the first apron";
+        return result({
+          maxIncomingSalary: max,
+          payrollBefore,
+          outgoingSalary,
+          resultingPayrollAtMax: payrollBefore - outgoingSalary + max,
+          tier,
+          note: "Ceiling only: hard caps, aggregation rules, roster size and cash limits can still block a deal. Use validate_trade for the verdict.",
+        });
+      }
+      default:
+        return {
+          content: [{ type: "text" as const, text: `Unknown tool: ${name}` }],
+          isError: true,
+        };
+    }
+  } catch (error) {
+    return {
+      content: [
+        {
+          type: "text" as const,
+          text: `Error in ${name}: ${error instanceof Error ? error.message : String(error)}`,
+        },
+      ],
+      isError: true,
+    };
+  }
+}

@@ -1,0 +1,216 @@
+{
+  "slug": "2024-07-08-demar-derozan-sign-and-trade-chi-sac-sas",
+  "title": "DeMar DeRozan sign-and-trade (CHI-SAC-SAS)",
+  "date": "2024-07-08",
+  "season": "2024-25",
+  "constants": {
+    "season": "2024-25",
+    "salaryCap": 140588000,
+    "luxuryTax": 170814000,
+    "firstApron": 178132000,
+    "secondApron": 188931000,
+    "matchingCushion": 7752000,
+    "matchingBuffer": 250000,
+    "cashLimit": 7240000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2025-02-06",
+    "regularSeasonStart": "2024-10-22",
+    "regularSeasonEnd": "2025-04-13",
+    "constantsNote": "Cap/tax/aprons/cash limit: NBA June 30 2024 release via Hoops Rumors. Cushion DERIVED proportionally: $7.5M (2023-24) x cap growth, rounded to nearest $1k; not directly sourced."
+  },
+  "teams": [
+    {
+      "id": "CHI",
+      "payrollBefore": 160206232,
+      "payrollSource": "DERIVED approximate: ~$166.1M carrying salary Aug 2024 (Hoops Rumors check-in) minus incoming Duarte $5,893,768. DeRozan was a free agent; his new salary was not on CHI books pre-trade, so engine payrollAfter will understate CHI by the outgoing S&T salary - modelling caveat.",
+      "hardCap": "first",
+      "hardCapNote": "First-apron hard cap from non-taxpayer MLE signing of Jalen Smith. Created $17,506,232 TPE in this deal.",
+      "rosterCountBefore": 14,
+      "players": [
+        {
+          "id": "demar-derozan",
+          "name": "DeMar DeRozan",
+          "salary": 23400000,
+          "note": "Sign-and-trade; 3yr/$73.71M, first two years guaranteed, third partially guaranteed $10M"
+        }
+      ],
+      "picks": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterNote": "Estimated; Gray (two-way) waived by CHI after trade"
+    },
+    {
+      "id": "SAC",
+      "payrollBefore": 165507768,
+      "payrollSource": "DERIVED approximate: after trade ~$5.8M below $170.814M tax with 12 players (Hoops Rumors/Gozlan) = ~$165.014M, plus net salary shed ($493,768)",
+      "hardCap": "first",
+      "hardCapNote": "Hard-capped at first apron BY this sign-and-trade acquisition (receiver). After: ~$5.8M below tax, ~$13.1M below first apron. Created $5,893,768 Duarte TPE.",
+      "rosterCountBefore": 13,
+      "players": [
+        {
+          "id": "harrison-barnes",
+          "name": "Harrison Barnes",
+          "salary": 18000000,
+          "tradeKickerPct": 0,
+          "note": "10%/$3.7M kicker: Marks initially reported SAC responsible split over 2yrs; later reporting (Ellis) inferred Barnes waived it to make SAS cap math work; cap-hit records show flat $18M - modelled waived"
+        },
+        {
+          "id": "chris-duarte",
+          "name": "Chris Duarte",
+          "salary": 5893768
+        }
+      ],
+      "picks": [
+        {
+          "id": "sac-2026-1st",
+          "year": 2026,
+          "round": 1
+        },
+        {
+          "id": "sac-2027-1st",
+          "year": 2027,
+          "round": 1
+        },
+        {
+          "id": "sac-2028-1st",
+          "year": 2028,
+          "round": 1
+        },
+        {
+          "id": "sac-2029-1st",
+          "year": 2029,
+          "round": 1
+        },
+        {
+          "id": "sac-2030-1st",
+          "year": 2030,
+          "round": 1
+        },
+        {
+          "id": "sac-2031-1st-swap-right",
+          "year": 2031,
+          "round": 1,
+          "conditional": true,
+          "description": "Unprotected right for SAS to swap 2031 firsts with SAC; SAC still drafts in 2031"
+        },
+        {
+          "id": "sac-2025-2nd",
+          "year": 2025,
+          "round": 2
+        },
+        {
+          "id": "sac-2028-2nd",
+          "year": 2028,
+          "round": 2
+        }
+      ],
+      "tradeExceptions": [],
+      "cashSentThisSeason": 0,
+      "rosterNote": "13 before (12 after per Gozlan; sent 2 received 1). SAC 2025 first was already owed (top-10 protected) and is excluded from inventory; other firsts assumed own - not fully verified"
+    },
+    {
+      "id": "SAS",
+      "payrollBefore": 122000000,
+      "payrollSource": "ESTIMATE, not directly sourced: Spurs used cap space to absorb Barnes $18M after renouncing holds/waiving Charles Bassey; contemporaneous analysis put cap space at ~$21.1M after renouncing Osman/Barlow holds, implying team salary ~$119.5M before Paul/Barnes sequencing. Figure is a placeholder within cap-space range.",
+      "hardCap": null,
+      "hardCapNote": "No hard cap verified at trade date (cap-space team). Waived Charles Bassey (non-guaranteed) to finalize; Chris Paul signing sequenced around deal.",
+      "rosterCountBefore": 15,
+      "players": [
+        {
+          "id": "raiquan-gray",
+          "name": "RaiQuan Gray",
+          "salary": 0,
+          "contractType": "two-way",
+          "note": "Two-way contract, $0 cap hit; waived by CHI after trade"
+        }
+      ],
+      "picks": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterNote": "Estimated; Bassey waiver for cap/roster room noted"
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "CHI",
+        "outgoingPlayerIds": [
+          "demar-derozan"
+        ]
+      },
+      {
+        "teamId": "SAC",
+        "outgoingPlayerIds": [
+          "harrison-barnes",
+          "chris-duarte"
+        ],
+        "cashOut": 2000000
+      },
+      {
+        "teamId": "SAS",
+        "outgoingPlayerIds": [
+          "raiquan-gray"
+        ]
+      }
+    ],
+    "playerDestinations": {
+      "demar-derozan": "SAC",
+      "harrison-barnes": "SAS",
+      "chris-duarte": "CHI",
+      "raiquan-gray": "CHI"
+    },
+    "pickMovements": [
+      {
+        "pickId": "sac-2025-2nd",
+        "fromTeamId": "SAC",
+        "toTeamId": "CHI"
+      },
+      {
+        "pickId": "sac-2028-2nd",
+        "fromTeamId": "SAC",
+        "toTeamId": "CHI"
+      },
+      {
+        "pickId": "sac-2031-1st-swap-right",
+        "fromTeamId": "SAC",
+        "toTeamId": "SAS"
+      }
+    ],
+    "signAndTrades": {
+      "demar-derozan": {
+        "years": 3,
+        "firstYearGuaranteed": true,
+        "previousSalary": 28600000
+      }
+    }
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "Chosen over Klay Thompson S&T: three-team structure, exact salaries, receiver hard cap and cash ($2M SAC->CHI, from 2024-25 cash tracker showing CHI received $2M from Kings) all documented. Previous salary $28.6M > new $23.4M so no base-year compensation raise issue. GAPS: payrollBefore approximate/derived (SAS especially - cap-space placeholder); roster counts estimated; SAC first-round inventory beyond 2031 swap assumed own; Barnes kicker waiver inferred, not officially confirmed.",
+  "sources": [
+    {
+      "url": "https://www.hoopsrumors.com/2024/07/kings-officially-acquire-derozan-spurs-get-barnes-in-three-team-swap.html",
+      "supports": "Official July 8 2024, full structure, S&T ~3yr, SAC hard-capped first apron $178.1M, $5.9M TPE created, Barnes $18M absorbed into SAS cap space, kicker reporting"
+    },
+    {
+      "url": "https://www.salaryswish.com/trades/spurs",
+      "supports": "Exact salaries: DeRozan $23,400,000, Barnes $18,000,000, Duarte $5,893,768, Gray $0; picks 2025+2028 seconds, 2031 swap; TPEs created"
+    },
+    {
+      "url": "https://www.spotrac.com/widget/player/6327/",
+      "supports": "DeRozan salaries: 2023-24 $28,600,000 (previous), 2024-25 $23,400,000, 2025-26 $24,570,000"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/page/1303?load_after=2024-07-06-22:41:21",
+      "supports": "SAC ~$5.8M below tax with 12 players after trade; hard cap"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/hoops-rumors-originals/page/50",
+      "supports": "2024-25 cash tracker: CHI received $2,000,000 from Kings (this deal) and $2,500,000 from Lakers"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/2024/0/page/236",
+      "supports": "Second-round years (2025, 2028), Bassey waiver, Barnes kicker-waiver inference, Gray waived"
+    }
+  ]
+}

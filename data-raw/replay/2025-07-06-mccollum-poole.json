@@ -1,0 +1,196 @@
+{
+  "slug": "2025-07-06-mccollum-poole",
+  "title": "CJ McCollum / Jordan Poole three-team trade (WAS-NOP-HOU)",
+  "date": "2025-07-06",
+  "season": "2025-26",
+  "constants": {
+    "season": "2025-26",
+    "salaryCap": 154647000,
+    "luxuryTax": 187895000,
+    "firstApron": 195945000,
+    "secondApron": 207824000,
+    "matchingCushion": 8527000,
+    "matchingBuffer": 250000,
+    "cashLimit": 7964000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2026-02-05",
+    "regularSeasonStart": "2025-10-21",
+    "regularSeasonEnd": "2026-04-12"
+  },
+  "constantsNote": "Levels/cash limit/cushion ($8.527M expanded TPE): Hoops Rumors cap announcement 2025-26. Dates: NBA key dates via Bleacher Report. Agreed June 24, 2025; completed July 6, 2025 in 2025-26 league year (delayed due to WAS first-apron position); 2025-26 salaries apply.",
+  "teams": [
+    {
+      "id": "WAS",
+      "payrollBefore": 177385693,
+      "payrollSource": "Derived approx: end-of-season apron payroll $187,070,382 (2025-26 apron tracker, updated 3/6/26) minus trade delta; later moves not stripped out.",
+      "hardCap": null,
+      "hardCapNote": "No hard cap modelled before; expanded TPE use (in $47.65M vs out $37.97M, 125% allowance) hard-caps WAS at first apron (apron tracker ETPE trigger).",
+      "rosterCountBefore": 14,
+      "rosterCountNote": "estimated",
+      "players": [
+        {
+          "id": "jordan-poole",
+          "name": "Jordan Poole",
+          "salary": 31848215
+        },
+        {
+          "id": "saddiq-bey",
+          "name": "Saddiq Bey",
+          "salary": 6118644
+        }
+      ],
+      "picks": [
+        {
+          "id": "was-2025-2nd-40",
+          "year": 2025,
+          "round": 2,
+          "originalTeamId": "PHX",
+          "description": "No. 40 pick, draft rights to Micah Peavy"
+        },
+        {
+          "id": "was-2026-2nd-chi",
+          "year": 2026,
+          "round": 2,
+          "originalTeamId": "CHI"
+        },
+        {
+          "id": "was-2029-2nd-sac",
+          "year": 2029,
+          "round": 2,
+          "originalTeamId": "SAC"
+        }
+      ],
+      "picksNote": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null
+    },
+    {
+      "id": "NOP",
+      "payrollBefore": 200612822,
+      "payrollSource": "Derived approx: end-of-season apron payroll $194,467,893 (apron tracker) minus trade delta. Above first apron before; took back 86% of outgoing, finished below first apron.",
+      "hardCap": null,
+      "hardCapNote": "No hard cap modelled before (NTMLE Looney timing uncertain); apron tracker lists first-apron hard cap with ETPE Poole/Bey trigger.",
+      "rosterCountBefore": 15,
+      "rosterCountNote": "estimated",
+      "players": [
+        {
+          "id": "cj-mccollum",
+          "name": "CJ McCollum",
+          "salary": 30666666
+        },
+        {
+          "id": "kelly-olynyk",
+          "name": "Kelly Olynyk",
+          "salary": 13445122
+        }
+      ],
+      "picks": [
+        {
+          "id": "nop-2027-2nd-chi-51-60",
+          "year": 2027,
+          "round": 2,
+          "originalTeamId": "CHI",
+          "conditional": true,
+          "protection": {
+            "range": "51-60",
+            "description": "WAS already held 31-50; this conveyed 51-60 portion, giving WAS full rights"
+          }
+        }
+      ],
+      "picksNote": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null
+    },
+    {
+      "id": "HOU",
+      "payrollBefore": 198229171,
+      "payrollSource": "Derived approx: end-of-season apron payroll $194,689,411 (apron tracker) minus Whitmore salary. Above first apron before.",
+      "hardCap": "first",
+      "hardCapNote": "Hard-capped at first apron (S&T Capela / ETPE Durant, apron tracker; timing same week, uncertain).",
+      "rosterCountBefore": 15,
+      "rosterCountNote": "estimated",
+      "players": [
+        {
+          "id": "cam-whitmore",
+          "name": "Cam Whitmore",
+          "salary": 3539760
+        }
+      ],
+      "picks": null,
+      "picksNote": "No first-round picks move; Stepien unchecked.",
+      "tradeExceptions": [],
+      "cashSentThisSeason": null
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "WAS",
+        "outgoingPlayerIds": [
+          "jordan-poole",
+          "saddiq-bey"
+        ]
+      },
+      {
+        "teamId": "NOP",
+        "outgoingPlayerIds": [
+          "cj-mccollum",
+          "kelly-olynyk"
+        ]
+      },
+      {
+        "teamId": "HOU",
+        "outgoingPlayerIds": [
+          "cam-whitmore"
+        ]
+      }
+    ],
+    "playerDestinations": {
+      "jordan-poole": "NOP",
+      "saddiq-bey": "NOP",
+      "cj-mccollum": "WAS",
+      "kelly-olynyk": "WAS",
+      "cam-whitmore": "WAS"
+    },
+    "pickMovements": [
+      {
+        "pickId": "was-2025-2nd-40",
+        "fromTeamId": "WAS",
+        "toTeamId": "NOP"
+      },
+      {
+        "pickId": "was-2026-2nd-chi",
+        "fromTeamId": "WAS",
+        "toTeamId": "HOU"
+      },
+      {
+        "pickId": "was-2029-2nd-sac",
+        "fromTeamId": "WAS",
+        "toTeamId": "HOU"
+      },
+      {
+        "pickId": "nop-2027-2nd-chi-51-60",
+        "fromTeamId": "NOP",
+        "toTeamId": "WAS"
+      }
+    ],
+    "signAndTrades": {}
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "CORRECTION: completed as THREE-team deal July 6, 2025 \u2014 Cam Whitmore HOU->WAS folded in, WAS seconds (2026 CHI, 2029 SAC) to HOU, draft rights to Mojave King NOP->HOU (touching piece, not modelled). Salaries exact cap figures; Poole has $4.25M/yr unlikely incentives counting toward apron (not cap) and Bey $333k, so apron payroll deltas differ from modelled cap deltas. PayrollBefore derived from end-of-season apron tracker (updated Mar 2026), not pre-trade snapshots. Roster counts estimated. No first-round picks move; Stepien unchecked.",
+  "sources": [
+    {
+      "url": "https://www.hoopsrumors.com/players/c-j-mccollum/page/5",
+      "supports": "Three-team completion July 6 terms; Whitmore folded in; 125% allowance; Poole/Bey incentives; delay due WAS apron position"
+    },
+    {
+      "url": "https://www.salaryswish.com/trades/players/cj-mccollum",
+      "supports": "Exact salaries McCollum 30,666,666 / Olynyk 13,445,122 / Poole 31,848,215 / Bey 6,118,644 / Whitmore 3,539,760; pick details"
+    },
+    {
+      "url": "https://sportsbusinessclassroom.com/nba-2025-26-apron-tracker/",
+      "supports": "End-of-season apron payrolls and hard-cap triggers WAS/NOP/HOU"
+    }
+  ]
+}

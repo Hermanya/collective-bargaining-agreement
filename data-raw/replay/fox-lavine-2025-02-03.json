@@ -1,0 +1,290 @@
+{
+  "slug": "fox-lavine-2025-02-03",
+  "title": "De'Aaron Fox / Zach LaVine three-team trade (SAC-SAS-CHI)",
+  "date": "2025-02-03",
+  "season": "2024-25",
+  "constants": {
+    "season": "2024-25",
+    "salaryCap": 140588000,
+    "luxuryTax": 170814000,
+    "firstApron": 178132000,
+    "secondApron": 188931000,
+    "matchingCushion": 7752000,
+    "matchingBuffer": 250000,
+    "cashLimit": 7240000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2025-02-06",
+    "regularSeasonStart": "2024-10-22",
+    "regularSeasonEnd": "2025-04-13"
+  },
+  "constantsNote": "2024-25 announced cap/tax/aprons (Hoops Rumors); matching cushion $7,752,000 and cash limit $7,240,000 sourced (reigncreativellc CBA summary; Hoops Rumors glossary approx $7.75M).",
+  "teams": [
+    {
+      "id": "SAC",
+      "payrollBefore": 167648000,
+      "payrollSource": "Approximate derived: after the subsequent Valanciunas trade SAC was ~$2.5M below the $170,814,000 tax line (Gozlan via Hoops Rumors); backing out Valanciunas $9.9M/Cissoko and this trade's net -$7,342,419 gives ~$167.6M before. End-of-season apron payroll $172,343,977 after later moves.",
+      "hardCap": "first",
+      "hardCapNote": "Hard-capped at first apron from DeMar DeRozan sign-and-trade (July 2024); LaVine expanded TPE also first-apron trigger.",
+      "rosterCountBefore": 15,
+      "players": [
+        {
+          "id": "deaaron-fox",
+          "name": "De'Aaron Fox",
+          "salary": 34848340
+        },
+        {
+          "id": "jordan-mclaughlin",
+          "name": "Jordan McLaughlin",
+          "salary": 2087519,
+          "isMinimum": true
+        },
+        {
+          "id": "kevin-huerter",
+          "name": "Kevin Huerter",
+          "salary": 16830357
+        }
+      ],
+      "picks": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterCountNote": "estimated (see accuracyNotes)",
+      "picksNote": "No first-round picks sent by this team; inventory omitted, Stepien not applicable."
+    },
+    {
+      "id": "SAS",
+      "payrollBefore": 158340173,
+      "payrollSource": "Derived: Sports Business Classroom 2024-25 Apron Tracker end-of-season apron payroll (updated 2025-04-22) minus this trade's net payroll delta; ignores subsequent moves/incentive flips, so approximate pre-trade Apron Team Salary. https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/ End SAS $167,638,808 minus net +$9,298,635.",
+      "hardCap": null,
+      "hardCapNote": "No hard cap before; expanded matching for Fox (incoming excl. minimum McLaughlin $34,848,340 vs outgoing $27,737,224, diff $7,111,116 < $7,752,000 cushion) triggers first-apron hard cap.",
+      "rosterCountBefore": 15,
+      "players": [
+        {
+          "id": "zach-collins",
+          "name": "Zach Collins",
+          "salary": 16741200
+        },
+        {
+          "id": "tre-jones",
+          "name": "Tre Jones",
+          "salary": 9104167
+        },
+        {
+          "id": "sidy-cissoko",
+          "name": "Sidy Cissoko",
+          "salary": 1891857
+        }
+      ],
+      "picks": [
+        {
+          "id": "sas-2025-first",
+          "year": 2025,
+          "round": 1
+        },
+        {
+          "id": "atl-2025-first",
+          "year": 2025,
+          "round": 1,
+          "protection": {
+            "description": "Atlanta 2025 first, unprotected, held by SAS"
+          }
+        },
+        {
+          "id": "cha-2025-first-top14",
+          "year": 2025,
+          "round": 1,
+          "conditional": true,
+          "protection": {
+            "topN": 14,
+            "description": "Charlotte 2025 first, top-14 protected; if not conveyed, CHA 2026+2027 seconds"
+          }
+        },
+        {
+          "id": "chi-2025-first-top10",
+          "year": 2025,
+          "round": 1,
+          "conditional": true,
+          "protection": {
+            "topN": 10,
+            "description": "Chicago 2025 first, top-10 protected"
+          }
+        },
+        {
+          "id": "sas-2026-first",
+          "year": 2026,
+          "round": 1,
+          "protection": {
+            "description": "Own; ATL swap right"
+          }
+        },
+        {
+          "id": "sas-2027-first",
+          "year": 2027,
+          "round": 1
+        },
+        {
+          "id": "atl-2027-first",
+          "year": 2027,
+          "round": 1,
+          "protection": {
+            "description": "Atlanta 2027 first, unprotected, held by SAS"
+          }
+        },
+        {
+          "id": "sas-2028-first",
+          "year": 2028,
+          "round": 1,
+          "protection": {
+            "description": "Own; BOS swap right"
+          }
+        },
+        {
+          "id": "sas-2029-first",
+          "year": 2029,
+          "round": 1
+        },
+        {
+          "id": "sas-2030-first",
+          "year": 2030,
+          "round": 1,
+          "protection": {
+            "description": "Own; DAL/MIN swap rights"
+          }
+        },
+        {
+          "id": "sas-2031-first",
+          "year": 2031,
+          "round": 1,
+          "protection": {
+            "description": "Own; SAC swap right"
+          }
+        },
+        {
+          "id": "min-2031-first",
+          "year": 2031,
+          "round": 1,
+          "protection": {
+            "description": "Minnesota 2031 first, unprotected, held by SAS"
+          }
+        },
+        {
+          "id": "sas-2032-first",
+          "year": 2032,
+          "round": 1
+        }
+      ],
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterCountNote": "estimated (see accuracyNotes)",
+      "picksNote": null
+    },
+    {
+      "id": "CHI",
+      "payrollBefore": 168375638,
+      "payrollSource": "Derived: Sports Business Classroom 2024-25 Apron Tracker end-of-season apron payroll (updated 2025-04-22) minus this trade's net payroll delta; ignores subsequent moves/incentive flips, so approximate pre-trade Apron Team Salary. https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/ End CHI $168,731,854 minus net -$356,216 (LaVine base salary).",
+      "hardCap": "first",
+      "hardCapNote": "Hard-capped at first apron from Jalen Smith NTMLE signing.",
+      "rosterCountBefore": 15,
+      "players": [
+        {
+          "id": "zach-lavine",
+          "name": "Zach LaVine",
+          "salary": 43031940,
+          "tradeKickerPct": 0.034858
+        }
+      ],
+      "picks": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterCountNote": "estimated (see accuracyNotes)",
+      "picksNote": "No first-round picks sent by this team; inventory omitted, Stepien not applicable."
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "SAC",
+        "outgoingPlayerIds": [
+          "deaaron-fox",
+          "jordan-mclaughlin",
+          "kevin-huerter"
+        ]
+      },
+      {
+        "teamId": "SAS",
+        "outgoingPlayerIds": [
+          "zach-collins",
+          "tre-jones",
+          "sidy-cissoko"
+        ]
+      },
+      {
+        "teamId": "CHI",
+        "outgoingPlayerIds": [
+          "zach-lavine"
+        ],
+        "waivedCount": 2
+      }
+    ],
+    "playerDestinations": {
+      "deaaron-fox": "SAS",
+      "jordan-mclaughlin": "SAS",
+      "kevin-huerter": "CHI",
+      "zach-collins": "CHI",
+      "tre-jones": "CHI",
+      "sidy-cissoko": "SAC",
+      "zach-lavine": "SAC"
+    },
+    "pickMovements": [
+      {
+        "pickId": "cha-2025-first-top14",
+        "fromTeamId": "SAS",
+        "toTeamId": "SAC"
+      },
+      {
+        "pickId": "sas-2027-first",
+        "fromTeamId": "SAS",
+        "toTeamId": "SAC"
+      },
+      {
+        "pickId": "min-2031-first",
+        "fromTeamId": "SAS",
+        "toTeamId": "SAC"
+      },
+      {
+        "pickId": "chi-2025-first-top10",
+        "fromTeamId": "SAS",
+        "toTeamId": "CHI"
+      }
+    ],
+    "signAndTrades": {}
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "Agreed Feb 2, official Feb 3, 2025. Also: SAC received CHI 2025 second and DEN 2028 second (top-33 protected) from SAS and its own 2028 second back from CHI (seconds not encoded). LaVine 15% trade bonus was partially paid/capped: he received $3M, adding $1.5M to SAC's cap hit this season (incoming $44,531,940); encoded as tradeKickerPct=1500000/43031940=0.034858. Real structuring used existing TPEs (CHI took Huerter into a TPE creating a ~$17.1M LaVine TPE; SAC used part of an existing TPE for Cissoko, generating a ~$16.8M Huerter TPE; SAC could not aggregate Fox+McLaughlin for LaVine+Cissoko because of the bonus) \u2014 existing TPE amounts/creation dates not found, so tradeExceptions empty and no useTradeExceptionIds; matching totals still work on encoded salaries. CHI waived Torrey Craig and Chris Duarte to make room (roster 15 before, 1-for-3). SAC/CHI send no firsts, picks null. payrollBefore approximate/derived; roster counts estimated.",
+  "sources": [
+    {
+      "url": "https://www.hoopsrumors.com/2025/02/spurs-finalizing-trade-for-kings-deaaron-fox-lavine-heading-to-sacramento.html",
+      "supports": "terms, official Feb 3, pick protections"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/players/zach-lavine/page/10",
+      "supports": "Pincus TPE/bonus mechanics, CHI waivers"
+    },
+    {
+      "url": "https://www.salaryswish.com/staff/monte-mcnair/trades",
+      "supports": "exact salaries"
+    },
+    {
+      "url": "https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/",
+      "supports": "end-of-season apron payrolls/hard caps"
+    },
+    {
+      "url": "https://basketball.realgm.com/nba/teams/San-Antonio-Spurs/26/draft-picks",
+      "supports": "SAS first-round inventory"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/2024/06/salary-cap-tax-line-set-for-2024-25-nba-season.html",
+      "supports": "2024-25 cap/tax/aprons"
+    }
+  ]
+}

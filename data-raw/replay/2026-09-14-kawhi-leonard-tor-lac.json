@@ -1,0 +1,203 @@
+{
+  "slug": "2026-09-14-kawhi-leonard-tor-lac",
+  "title": "Kawhi Leonard returns to Toronto (TOR-LAC)",
+  "date": "2026-09-14",
+  "season": "2026-27",
+  "constants": {
+    "season": "2026-27",
+    "salaryCap": 164961000,
+    "luxuryTax": 200428000,
+    "firstApron": 209015000,
+    "secondApron": 221686000,
+    "matchingCushion": 9096000,
+    "matchingBuffer": 250000,
+    "cashLimit": 8495000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2027-02-11",
+    "regularSeasonStart": "2026-10-20",
+    "regularSeasonEnd": "2027-04-11",
+    "constantsNote": "Levels/cushion/cash/dates as supplied in task (NBA June 30 2026 announcement per repo constants)."
+  },
+  "teams": [
+    {
+      "id": "TOR",
+      "payrollBefore": 204882913,
+      "payrollSource": "DERIVED estimate: Dec 6 2026 apron payroll $208,051,402 (Sports Bugle) minus net salary added by trade ($50,300,000-$47,131,511=$3,168,489); assumes no other payroll change Sept 14-Dec 6, which is unverified",
+      "hardCap": null,
+      "hardCapNote": "No pre-trade hard cap verified; trade itself hard-capped TOR at first apron (expanded TPE: took back >100% of outgoing). Dec 2026 sources confirm first-apron hard cap.",
+      "rosterCountBefore": 15,
+      "players": [
+        {
+          "id": "brandon-ingram",
+          "name": "Brandon Ingram",
+          "salary": 40000000
+        },
+        {
+          "id": "gradey-dick",
+          "name": "Gradey Dick",
+          "salary": 7131511
+        }
+      ],
+      "picks": [
+        {
+          "id": "tor-2027-1st",
+          "year": 2027,
+          "round": 1,
+          "description": "Own pick retained subject to LAC swap right conveyed in this trade (least/more-favourable web with LAC/DEN/OKC per RealGM)"
+        },
+        {
+          "id": "tor-2028-1st",
+          "year": 2028,
+          "round": 1
+        },
+        {
+          "id": "tor-2029-1st",
+          "year": 2029,
+          "round": 1
+        },
+        {
+          "id": "tor-2030-1st",
+          "year": 2030,
+          "round": 1
+        },
+        {
+          "id": "tor-2031-1st",
+          "year": 2031,
+          "round": 1,
+          "description": "Unprotected, to LAC in this trade"
+        },
+        {
+          "id": "tor-2032-1st",
+          "year": 2032,
+          "round": 1
+        },
+        {
+          "id": "tor-2033-1st",
+          "year": 2033,
+          "round": 1,
+          "description": "Unprotected, to LAC in this trade"
+        },
+        {
+          "id": "tor-2027-1st-swap-right",
+          "year": 2027,
+          "round": 1,
+          "conditional": true,
+          "description": "Right for LAC to swap its 2027 first (via OKC/DEN web) for TOR's 2027 first; TOR still drafts in 2027"
+        },
+        {
+          "id": "tor-2030-2nd",
+          "year": 2030,
+          "round": 2
+        },
+        {
+          "id": "tor-2033-2nd",
+          "year": 2033,
+          "round": 2
+        }
+      ],
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterNote": "Estimated: 14 standard contracts in Dec 2026 after sending 2/receiving 1, implying 15 before; not directly sourced for Sept 14"
+    },
+    {
+      "id": "LAC",
+      "payrollBefore": 186375813,
+      "payrollSource": "DERIVED estimate: Dec 6 2026 payroll $183,207,324 (Sports Bugle) plus net salary shed in trade ($3,168,489); assumes no other payroll change Sept 14-Dec 6, unverified",
+      "hardCap": "first",
+      "hardCapNote": "Listed first-apron hard-capped in Dec 2026 (Sports Bugle/Capsheets); trigger and whether it predated Sept 14 not verified. Trade created $3,168,490 TPE expiring 2027-09-14.",
+      "rosterCountBefore": 14,
+      "players": [
+        {
+          "id": "kawhi-leonard",
+          "name": "Kawhi Leonard",
+          "salary": 50300000,
+          "tradeKickerPct": 0,
+          "note": "15% trade kicker (~$7.5M) WAIVED in full per Sportsnet/Hoops Rumors; modelled as 0"
+        }
+      ],
+      "picks": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null,
+      "rosterNote": "Estimated: 15 standard contracts in Dec 2026 after sending 1/receiving 2, implying 14 before; LAC first-round inventory omitted (five firsts 2029-33 forfeited in Sept 2 2026 league penalty; inventory not reconstructed)"
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "TOR",
+        "outgoingPlayerIds": [
+          "brandon-ingram",
+          "gradey-dick"
+        ]
+      },
+      {
+        "teamId": "LAC",
+        "outgoingPlayerIds": [
+          "kawhi-leonard"
+        ]
+      }
+    ],
+    "playerDestinations": {
+      "brandon-ingram": "LAC",
+      "gradey-dick": "LAC",
+      "kawhi-leonard": "TOR"
+    },
+    "pickMovements": [
+      {
+        "pickId": "tor-2031-1st",
+        "fromTeamId": "TOR",
+        "toTeamId": "LAC"
+      },
+      {
+        "pickId": "tor-2033-1st",
+        "fromTeamId": "TOR",
+        "toTeamId": "LAC"
+      },
+      {
+        "pickId": "tor-2027-1st-swap-right",
+        "fromTeamId": "TOR",
+        "toTeamId": "LAC"
+      },
+      {
+        "pickId": "tor-2030-2nd",
+        "fromTeamId": "TOR",
+        "toTeamId": "LAC"
+      },
+      {
+        "pickId": "tor-2033-2nd",
+        "fromTeamId": "TOR",
+        "toTeamId": "LAC"
+      }
+    ],
+    "signAndTrades": {}
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "Package, date, salaries, kicker waiver, TOR first-apron hard cap and pick years verified. Agreed ~June 30 2026, paused July 9 during NBA salary-cap circumvention probe, completed Sept 14 after Sept 2 penalties (LAC: $30M fine, five firsts 2029-33 forfeited, Ballmer suspended 1yr; Leonard $700k fine, contract not voided). Leonard then signed 2yr/$115M extension starting 2027-28 (reported Sept 23). GAPS: payrollBefore both teams derived from Dec 6 figures (interim moves unknown); roster counts estimated; LAC hard-cap trigger/date and LAC pick inventory not reconstructed; no cash reported.",
+  "sources": [
+    {
+      "url": "https://www.hoopsrumors.com/newsstand/page/35",
+      "supports": "Completion Sept 14 2026, full package (Ingram, Dick, 2031+2033 firsts, 2030+2033 seconds, 2027 swap), Leonard $50.3M expiring, Ingram $40M, 15% kicker waived, pause/investigation timeline"
+    },
+    {
+      "url": "https://www.si.com/nba/clippers/onsi/clippers-roster-contracts-salaries-options-depth-chart-01kzrm2fahe9",
+      "supports": "Exact 2026-27 salaries: Ingram $40,000,000, Dick $7,131,511, Leonard $50.3M"
+    },
+    {
+      "url": "https://sportsbugle.com/nba/salary-cap/raptors",
+      "supports": "TOR Dec 6 2026 payroll $208,051,402, first-apron hard cap, Leonard $50,300,000"
+    },
+    {
+      "url": "https://sportsbugle.com/nba/salary-cap/clippers",
+      "supports": "LAC Dec 6 2026 payroll $183,207,324, first-apron hard cap, 15 standard contracts, $3,168,490 Leonard TPE expiring Sept 14 2027"
+    },
+    {
+      "url": "https://basketball.realgm.com/nba/teams/Toronto-Raptors/28/draft-picks",
+      "supports": "TOR first-round inventory/swap terms 2027-2032, 2031 to LAC"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/author/luke-adams/page/47",
+      "supports": "TOR offseason check-in: trade recap, hard-capped first apron, apron salary ~$208.1M, 2yr/$115M extension"
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "slug": "2025-02-06-hunter-cavaliers",
+  "title": "De'Andre Hunter to Cleveland (ATL-CLE)",
+  "date": "2025-02-06",
+  "season": "2024-25",
+  "constants": {
+    "season": "2024-25",
+    "salaryCap": 140588000,
+    "luxuryTax": 170814000,
+    "firstApron": 178132000,
+    "secondApron": 188931000,
+    "matchingCushion": 7752000,
+    "matchingBuffer": 250000,
+    "cashLimit": 7240000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2025-02-06",
+    "regularSeasonStart": "2024-10-22",
+    "regularSeasonEnd": "2025-04-13"
+  },
+  "constantsNote": "Levels/cash limit: Hoops Rumors cap announcement; cushion $7.752M per NBA CBA 101 (2024-25). Dates: NBA key dates via Bleacher Report.",
+  "teams": [
+    {
+      "id": "CLE",
+      "payrollBefore": 172614000,
+      "payrollSource": "Derived: reported ~$1.8M above luxury tax line ($170.814M) before trade (Hoops Rumors/Stein Line).",
+      "hardCap": null,
+      "hardCapNote": "No hard cap before. KEY: trade hard-capped CLE at FIRST apron \u2014 structured as expanded TPE on LeVert's outgoing salary (Hunter $21.7M vs LeVert $16.6M), generating an $8.5M TPE for Niang; aggregate outgoing exceeded incoming and CLE finished below tax (~$169.2M modelled; end-of-season apron payroll $172,922,353 after later signings).",
+      "rosterCountBefore": 14,
+      "rosterCountNote": "14 standard contracts before, 13 after (Hoops Rumors)",
+      "players": [
+        {
+          "id": "caris-levert",
+          "name": "Caris LeVert",
+          "salary": 16615384
+        },
+        {
+          "id": "georges-niang",
+          "name": "Georges Niang",
+          "salary": 8500000
+        }
+      ],
+      "picks": [
+        {
+          "id": "cle-2026-1st-swap",
+          "year": 2026,
+          "round": 1,
+          "originalTeamId": "CLE",
+          "conditional": true,
+          "description": "ATL swap right, complex most/least-favorable chain with ATL/SAS/UTA/MIN"
+        },
+        {
+          "id": "cle-2028-1st-swap",
+          "year": 2028,
+          "round": 1,
+          "originalTeamId": "CLE",
+          "conditional": true,
+          "description": "ATL swap right after prior UTA swap right vs CLE"
+        },
+        {
+          "id": "cle-2027-2nd",
+          "year": 2027,
+          "round": 2
+        },
+        {
+          "id": "cle-2029-2nd",
+          "year": 2029,
+          "round": 2
+        },
+        {
+          "id": "cle-2031-2nd",
+          "year": 2031,
+          "round": 2
+        }
+      ],
+      "picksNote": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null
+    },
+    {
+      "id": "ATL",
+      "payrollBefore": 169614000,
+      "payrollSource": "Derived: reported ~$1.2M below luxury tax line before trade (Hoops Rumors). Concurrent Bogdanovic/Zeller deadline deals not in fixture, so modelled finish above tax does not reflect ATL's actual tax duck.",
+      "hardCap": "first",
+      "hardCapNote": "Hard-capped at first apron pre-existing (S&T Cody Zeller; apron tracker also lists ETPE/NTMLE triggers from deadline deals).",
+      "rosterCountBefore": 14,
+      "rosterCountNote": "estimated",
+      "players": [
+        {
+          "id": "deandre-hunter",
+          "name": "De'Andre Hunter",
+          "salary": 21696429
+        }
+      ],
+      "picks": null,
+      "picksNote": "No first-round picks move; Stepien unchecked.",
+      "tradeExceptions": [],
+      "cashSentThisSeason": null
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "ATL",
+        "outgoingPlayerIds": [
+          "deandre-hunter"
+        ]
+      },
+      {
+        "teamId": "CLE",
+        "outgoingPlayerIds": [
+          "caris-levert",
+          "georges-niang"
+        ]
+      }
+    ],
+    "playerDestinations": {
+      "deandre-hunter": "CLE",
+      "caris-levert": "ATL",
+      "georges-niang": "ATL"
+    },
+    "pickMovements": [
+      {
+        "pickId": "cle-2026-1st-swap",
+        "fromTeamId": "CLE",
+        "toTeamId": "ATL"
+      },
+      {
+        "pickId": "cle-2028-1st-swap",
+        "fromTeamId": "CLE",
+        "toTeamId": "ATL"
+      },
+      {
+        "pickId": "cle-2027-2nd",
+        "fromTeamId": "CLE",
+        "toTeamId": "ATL"
+      },
+      {
+        "pickId": "cle-2029-2nd",
+        "fromTeamId": "CLE",
+        "toTeamId": "ATL"
+      },
+      {
+        "pickId": "cle-2031-2nd",
+        "fromTeamId": "CLE",
+        "toTeamId": "ATL"
+      }
+    ],
+    "signAndTrades": {}
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "Terms/salaries exact. PayrollBefore derived from reported distance to tax line, not exact apron salary. ATL roster count estimated; ATL made concurrent deadline deals (Bogdanovic to LAC, Zeller to HOU) that kept it below tax \u2014 not modelled. CLE hard cap at first apron triggered by expanded-TPE structure vs LeVert alone, which an aggregate-matching validator may not reproduce (aggregate out $25.12M > in $21.70M). Hunter has $1.25M unlikely incentives (apron hit higher, not modelled). First-round inventories incomplete; Stepien unchecked beyond moving swaps.",
+  "sources": [
+    {
+      "url": "https://www.hoopsrumors.com/2025/02/hawks-to-trade-deandre-hunter-to-cavaliers.html",
+      "supports": "Terms: Hunter for LeVert, Niang, 3 seconds, 2 swaps; salaries approx; Feb 6 official"
+    },
+    {
+      "url": "https://www.salaryswish.com/trades/players/deandre-hunter",
+      "supports": "Exact salaries and pick years (2026/2028 swaps; 2027/2029/2031 seconds); Niang TPE generated"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/cleveland-cavaliers/page/73",
+      "supports": "CLE ~$1.8M over tax, ATL ~$1.2M under tax before; both wanted to finish below tax"
+    },
+    {
+      "url": "https://www.hoopsrumors.com/author/luke-adams/page/497",
+      "supports": "CLE hard-capped at first apron: took back more than 100% of LeVert outgoing salary for Hunter"
+    },
+    {
+      "url": "https://sportsbusinessclassroom.com/nba-2024-25-apron-tracker/",
+      "supports": "End-of-season apron payrolls; CLE first-apron hard cap via ETPE Hunter; ATL first-apron hard cap triggers"
+    }
+  ]
+}

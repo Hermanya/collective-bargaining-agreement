@@ -1,0 +1,69 @@
+{
+  "description": "Headless NBA CBA trade-validation, trade-completion and surplus-value library with an MCP server for AI agents: structured violations, dollar shortfalls, draft picks with Stepien enforcement, draft rights, trade-exception creation, sign-and-trade, ranked legal completions, caller-valued fairness evaluation.",
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=22.6"
+  },
+  "exports": {
+    ".": {
+      "default": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./mcp": "./dist/mcp.js",
+    "./data": {
+      "default": "./dist/data/2026-27.js",
+      "types": "./dist/data/2026-27.d.ts"
+    },
+    "./http": {
+      "default": "./dist/http.js",
+      "types": "./dist/http.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "name": "collective-bargaining-agreement",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "demo": "node examples/davis.ts",
+    "test": "node --test \"tests/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "version": "0.7.1",
+  "author": "Herman Starikov",
+  "keywords": [
+    "nba",
+    "cba",
+    "salary-cap",
+    "trade-machine",
+    "apron",
+    "basketball",
+    "mcp",
+    "model-context-protocol",
+    "ai-agents",
+    "trade-completion",
+    "draft-picks",
+    "stepien",
+    "draft-rights",
+    "sign-and-trade",
+    "trade-exceptions",
+    "trade-value",
+    "surplus-value",
+    "fairness"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3"
+  },
+  "bin": {
+    "collective-bargaining-agreement-mcp": "./dist/mcp.js"
+  }
+}

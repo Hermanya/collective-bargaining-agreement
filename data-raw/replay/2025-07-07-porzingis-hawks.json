@@ -1,0 +1,174 @@
+{
+  "slug": "2025-07-07-porzingis-hawks",
+  "title": "Kristaps Porzingis three-team trade (BOS-ATL-BKN)",
+  "date": "2025-07-07",
+  "season": "2025-26",
+  "constants": {
+    "season": "2025-26",
+    "salaryCap": 154647000,
+    "luxuryTax": 187895000,
+    "firstApron": 195945000,
+    "secondApron": 207824000,
+    "matchingCushion": 8527000,
+    "matchingBuffer": 250000,
+    "cashLimit": 7964000,
+    "maxRoster": 15,
+    "minRoster": 13,
+    "tradeDeadline": "2026-02-05",
+    "regularSeasonStart": "2025-10-21",
+    "regularSeasonEnd": "2026-04-12"
+  },
+  "constantsNote": "Levels/cash limit/cushion ($8.527M expanded TPE): Hoops Rumors cap announcement 2025-26. Dates: NBA key dates via Bleacher Report. Agreed June 24, 2025 but completed July 7, 2025 in 2025-26 league year (BKN using cap space); 2025-26 salaries/constants apply.",
+  "teams": [
+    {
+      "id": "BOS",
+      "payrollBefore": 227700000,
+      "payrollSource": "Projected 2025-26 payroll ~$227.7M before Holiday/Porzingis trades (Cap Crunch outlook; Hoops Rumors: $230M+ projected). Standalone fixture: Holiday still on books.",
+      "hardCap": null,
+      "hardCapNote": "No hard cap; above second apron before. This deal alone modelled to finish ~$205.2M, below second apron; with Holiday deal BOS dropped $4.5M below second apron per Keith Smith. Sending cash/aggregating not involved for BOS.",
+      "rosterCountBefore": 12,
+      "rosterCountNote": "12 contracts on books entering offseason (Cap Crunch); estimated for trade date",
+      "players": [
+        {
+          "id": "kristaps-porzingis",
+          "name": "Kristaps Porzingis",
+          "salary": 30731707
+        }
+      ],
+      "picks": [
+        {
+          "id": "bos-2026-2nd-least-fav",
+          "year": 2026,
+          "round": 2,
+          "conditional": true,
+          "description": "Least favorable 2026 2nd language"
+        }
+      ],
+      "picksNote": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null
+    },
+    {
+      "id": "ATL",
+      "payrollBefore": 151963293,
+      "payrollSource": "Derived: reported $28.9M below tax after trade (Third Apron) = $158,995,000, minus trade delta +$7,031,707.",
+      "hardCap": null,
+      "hardCapNote": "No hard cap before; expanded TPE use (Porzingis $30.73M vs Mann+Niang $23.7M out) hard-caps ATL at first apron.",
+      "rosterCountBefore": 12,
+      "rosterCountNote": "11 players after trade reported; 12 before derived",
+      "players": [
+        {
+          "id": "terance-mann",
+          "name": "Terance Mann",
+          "salary": 15500000
+        },
+        {
+          "id": "georges-niang",
+          "name": "Georges Niang",
+          "salary": 8200000
+        }
+      ],
+      "picks": [
+        {
+          "id": "atl-2025-1st-22",
+          "year": 2025,
+          "round": 1,
+          "originalTeamId": "LAL",
+          "description": "No. 22 pick, draft rights to Drake Powell"
+        },
+        {
+          "id": "atl-2031-2nd-cle",
+          "year": 2031,
+          "round": 2,
+          "originalTeamId": "CLE"
+        }
+      ],
+      "picksNote": null,
+      "tradeExceptions": [],
+      "cashSentThisSeason": null
+    },
+    {
+      "id": "BKN",
+      "payrollBefore": 100000000,
+      "payrollSource": "Estimate only: BKN had ~$60M cap space / only team with significant space; exact pre-trade apron payroll not sourced. Modelled well under cap so Mann absorption via cap space validates.",
+      "hardCap": null,
+      "hardCapNote": "No hard cap before; sending $1.1M cash hard-caps BKN at second apron (apron tracker: cash out to BOS).",
+      "rosterCountBefore": 14,
+      "rosterCountNote": "estimated",
+      "players": [],
+      "picks": null,
+      "picksNote": "No first-round picks move; Stepien unchecked.",
+      "tradeExceptions": [],
+      "cashSentThisSeason": 0
+    }
+  ],
+  "trade": {
+    "sides": [
+      {
+        "teamId": "BOS",
+        "outgoingPlayerIds": [
+          "kristaps-porzingis"
+        ]
+      },
+      {
+        "teamId": "ATL",
+        "outgoingPlayerIds": [
+          "terance-mann",
+          "georges-niang"
+        ]
+      },
+      {
+        "teamId": "BKN",
+        "outgoingPlayerIds": [],
+        "cashOut": 1100000
+      }
+    ],
+    "playerDestinations": {
+      "kristaps-porzingis": "ATL",
+      "terance-mann": "BKN",
+      "georges-niang": "BOS"
+    },
+    "pickMovements": [
+      {
+        "pickId": "atl-2025-1st-22",
+        "fromTeamId": "ATL",
+        "toTeamId": "BKN"
+      },
+      {
+        "pickId": "atl-2031-2nd-cle",
+        "fromTeamId": "ATL",
+        "toTeamId": "BOS"
+      },
+      {
+        "pickId": "bos-2026-2nd-least-fav",
+        "fromTeamId": "BOS",
+        "toTeamId": "ATL"
+      }
+    ],
+    "signAndTrades": {}
+  },
+  "accuracy": "partial",
+  "accuracyNotes": "Terms/salaries/cash ($1.1M BKN->BOS) exact. BOS/ATL payrollBefore derived from projections/reported tax distance; BKN payrollBefore is an unsourced estimate (only its under-cap status is sourced). Sequencing vs Holiday trade (also official July 7) not modelled. ATL waived David Roddy July 7 (acquired in separate seven-team deal) \u2014 roster note only. First-round inventories incomplete; Stepien unchecked.",
+  "sources": [
+    {
+      "url": "https://www.hoopsrumors.com/2025/06/celtics-to-trade-porzingis-to-hawks-in-three-team-deal.html",
+      "supports": "Official July 7 terms; BOS below second apron by $4.5M coupled with Holiday deal; Mann/Niang/Porzingis salaries approx; BKN cap-space timing"
+    },
+    {
+      "url": "https://www.salaryswish.com/trades/players/terance-mann",
+      "supports": "Exact salaries Porzingis 30,731,707 / Niang 8,200,000 / Mann 15,500,000; pick details"
+    },
+    {
+      "url": "https://thecapcrunch.substack.com/p/the-boston-celtics-a-2025-26-offseason",
+      "supports": "BOS projected $227.7M payroll, $19.9M over second apron, 12 contracts"
+    },
+    {
+      "url": "https://www.thirdapron.com/p/nba-draft-catching-up-on-all-the",
+      "supports": "ATL expanded TPE, first-apron hard cap, $28.9M below tax after, 11 players"
+    },
+    {
+      "url": "https://sportsbusinessclassroom.com/nba-2025-26-apron-tracker/",
+      "supports": "Hard-cap triggers: ATL ETPE Porzingis; BKN second-apron via cash out; BOS second-apron via later cash out"
+    }
+  ]
+}

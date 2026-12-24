@@ -1,0 +1,82 @@
+{
+  "teamId": "LAL",
+  "name": "Los Angeles Lakers",
+  "payroll": 200897322,
+  "hardCap": "first",
+  "rosterCount": 15,
+  "players": [
+    {
+      "name": "Luka Doncic",
+      "salary": 49488300
+    },
+    {
+      "name": "Austin Reaves",
+      "salary": 41240250,
+      "notes": "Cannot be traded before Jan. 15, 2027"
+    },
+    {
+      "name": "Walker Kessler",
+      "salary": 30108821,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "Quentin Grimes",
+      "salary": 13953489
+    },
+    {
+      "name": "Sandro Mamukelashvili",
+      "salary": 13000000
+    },
+    {
+      "name": "Jarred Vanderbilt",
+      "salary": 12428571
+    },
+    {
+      "name": "Collin Sexton",
+      "salary": 9366000
+    },
+    {
+      "name": "Jake LaRavia",
+      "salary": 6000000
+    },
+    {
+      "name": "Jaden Hardy",
+      "salary": 6000000
+    },
+    {
+      "name": "Cameron Carr",
+      "salary": 3315360
+    },
+    {
+      "name": "Ziaire Williams",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Matisse Thybulle",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Kevon Looney",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Bronny James",
+      "salary": 2296271
+    },
+    {
+      "name": "Adou Thiero",
+      "salary": 2150917
+    }
+  ],
+  "twoWays": [
+    "Carson Cooper",
+    "Chris Mañon",
+    "Arthur Kaluma"
+  ],
+  "tradeExceptions": [],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/lakers",
+  "asOf": "2026-12-06"
+}

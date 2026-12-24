@@ -1,0 +1,92 @@
+{
+  "teamId": "PHI",
+  "name": "Philadelphia 76ers",
+  "payroll": 207186472,
+  "hardCap": "first",
+  "rosterCount": 14,
+  "players": [
+    {
+      "name": "Joel Embiid",
+      "salary": 57985752
+    },
+    {
+      "name": "Jaylen Brown",
+      "salary": 57736350
+    },
+    {
+      "name": "Tyrese Maxey",
+      "salary": 40770520
+    },
+    {
+      "name": "VJ Edgecombe",
+      "salary": 11663880
+    },
+    {
+      "name": "Dean Wade",
+      "salary": 9000000
+    },
+    {
+      "name": "Anfernee Simons",
+      "salary": 6000000
+    },
+    {
+      "name": "LeBron James",
+      "salary": 3876529,
+      "tradeKickerPct": 0.15
+    },
+    {
+      "name": "Labaron Philon",
+      "salary": 3597120
+    },
+    {
+      "name": "Dominick Barlow",
+      "salary": 3415000
+    },
+    {
+      "name": "Ariel Hukporti",
+      "salary": 3400000
+    },
+    {
+      "name": "Jabari Walker",
+      "salary": 2584539,
+      "isMinimum": true
+    },
+    {
+      "name": "Kentavious Caldwell-Pope",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Justin Edwards",
+      "salary": 2411090
+    },
+    {
+      "name": "Adem Bona",
+      "salary": 2296271
+    }
+  ],
+  "twoWays": [
+    "Caleb Love",
+    "Rayan Rupert",
+    "Tacko Fall"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 4221360,
+      "expires": "2027-02-04",
+      "from": "Jared McCain"
+    },
+    {
+      "amount": 2296274,
+      "expires": "2027-02-05",
+      "from": "Eric Gordon"
+    },
+    {
+      "amount": 2150917,
+      "expires": "2027-07-28",
+      "from": "Johni Broome"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/76ers",
+  "asOf": "2026-12-06"
+}

@@ -1,0 +1,85 @@
+{
+  "teamId": "HOU",
+  "name": "Houston Rockets",
+  "payroll": 200413923,
+  "hardCap": "second",
+  "rosterCount": 14,
+  "players": [
+    {
+      "name": "Kevin Durant",
+      "salary": 43902439
+    },
+    {
+      "name": "Alperen Sengun",
+      "salary": 35642202
+    },
+    {
+      "name": "Fred VanVleet",
+      "salary": 25000000
+    },
+    {
+      "name": "Jabari Smith Jr.",
+      "salary": 23643411
+    },
+    {
+      "name": "Tari Eason",
+      "salary": 14053356,
+      "tradeKickerPct": 0.1,
+      "notes": "Cannot be traded before Jan. 15, 2027"
+    },
+    {
+      "name": "Steven Adams",
+      "salary": 13000000
+    },
+    {
+      "name": "Amen Thompson",
+      "salary": 12258609,
+      "notes": "Rookie extension signed"
+    },
+    {
+      "name": "Reed Sheppard",
+      "salary": 11108880
+    },
+    {
+      "name": "Clint Capela",
+      "salary": 7035000,
+      "tradeKickerPct": 0.05
+    },
+    {
+      "name": "Marcus Smart",
+      "salary": 6064000
+    },
+    {
+      "name": "Isaiah Crawford",
+      "salary": 2449421
+    },
+    {
+      "name": "Bogdan Bogdanovic",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Jae'Sean Tate",
+      "salary": 2449421,
+      "isMinimum": true
+    },
+    {
+      "name": "Bruce Thornton",
+      "salary": 1357763
+    }
+  ],
+  "twoWays": [
+    "Julian Phillips",
+    "Quadir Copeland",
+    "Oscar Tshiebwe"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 13335000,
+      "expires": "2027-07-06",
+      "from": "Dorian Finney-Smith"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/rockets",
+  "asOf": "2026-12-06"
+}

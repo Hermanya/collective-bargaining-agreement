@@ -1,0 +1,75 @@
+{
+  "teamId": "SAS",
+  "name": "San Antonio Spurs",
+  "payroll": 200979967,
+  "hardCap": "first",
+  "rosterCount": 14,
+  "players": [
+    {
+      "name": "De'Aaron Fox",
+      "salary": 49488300
+    },
+    {
+      "name": "Devin Vassell",
+      "salary": 27500000
+    },
+    {
+      "name": "Keldon Johnson",
+      "salary": 18000000
+    },
+    {
+      "name": "Victor Wembanyama",
+      "salary": 16868246,
+      "notes": "Rookie extension signed"
+    },
+    {
+      "name": "Julian Champagnie",
+      "salary": 15350000
+    },
+    {
+      "name": "Tobias Harris",
+      "salary": 15044000
+    },
+    {
+      "name": "Dylan Harper",
+      "salary": 12989040
+    },
+    {
+      "name": "Luke Kornet",
+      "salary": 10450000
+    },
+    {
+      "name": "Stephon Castle",
+      "salary": 10015920
+    },
+    {
+      "name": "Harrison Barnes",
+      "salary": 8000000
+    },
+    {
+      "name": "Carter Bryant",
+      "salary": 5145360
+    },
+    {
+      "name": "Jayden Quaintance",
+      "salary": 3902760
+    },
+    {
+      "name": "Tarris Reed Jr.",
+      "salary": 3076920
+    },
+    {
+      "name": "Jordan McLaughlin",
+      "salary": 2449421,
+      "isMinimum": true
+    }
+  ],
+  "twoWays": [
+    "Maliq Brown",
+    "Ja'Kobi Gillespie",
+    "David Jones"
+  ],
+  "tradeExceptions": [],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/spurs",
+  "asOf": "2026-12-06"
+}

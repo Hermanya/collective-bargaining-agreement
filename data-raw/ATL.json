@@ -1,0 +1,100 @@
+{
+  "teamId": "ATL",
+  "name": "Atlanta Hawks",
+  "payroll": 199865774,
+  "hardCap": "first",
+  "rosterCount": 15,
+  "players": [
+    {
+      "name": "Jalen Johnson",
+      "salary": 30000000
+    },
+    {
+      "name": "Dyson Daniels",
+      "salary": 25000000
+    },
+    {
+      "name": "CJ McCollum",
+      "salary": 21000000,
+      "tradeKickerPct": 0.075
+    },
+    {
+      "name": "Luguentz Dort",
+      "salary": 17722222
+    },
+    {
+      "name": "Onyeka Okongwu",
+      "salary": 16120000
+    },
+    {
+      "name": "Nickeil Alexander-Walker",
+      "salary": 14403710,
+      "tradeKickerPct": 0.075
+    },
+    {
+      "name": "Dorian Finney-Smith",
+      "salary": 14196974
+    },
+    {
+      "name": "Jock Landale",
+      "salary": 14100000
+    },
+    {
+      "name": "Corey Kispert",
+      "salary": 13975000
+    },
+    {
+      "name": "Aaron Wiggins",
+      "salary": 9028038
+    },
+    {
+      "name": "Kingston Flemings",
+      "salary": 7348680
+    },
+    {
+      "name": "Zuby Ejiofor",
+      "salary": 3453360
+    },
+    {
+      "name": "Asa Newell",
+      "salary": 3399480
+    },
+    {
+      "name": "Mouhamed Gueye",
+      "salary": 2406205
+    },
+    {
+      "name": "Henri Veesaar",
+      "salary": 1357763
+    }
+  ],
+  "twoWays": [
+    "Rafael Castro",
+    "Jalen Wilson",
+    "RayJ Dennis"
+  ],
+  "tradeExceptions": [
+    {
+      "amount": 2349578,
+      "expires": "2027-02-01",
+      "from": "Vit Krejci"
+    },
+    {
+      "amount": 2150917,
+      "expires": "2027-09-22",
+      "from": "Ryan Nembhard"
+    },
+    {
+      "amount": 1971962,
+      "expires": "2027-02-05",
+      "from": "Luke Kennard"
+    },
+    {
+      "amount": 1357994,
+      "expires": "2027-01-11",
+      "from": "Trae Young"
+    }
+  ],
+  "sourceUrl": "https://sportsbugle.com/nba/salary-cap/hawks",
+  "asOf": "2026-12-06"
+}
