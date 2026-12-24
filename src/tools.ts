@@ -13,6 +13,11 @@ import {
   leagueSnapshot2026_27,
 } from "./data/2026-27.ts";
 import { torontoWashingtonFixture } from "./fixture.ts";
+import {
+  GENERATION_WEIGHTS,
+  generateTrades,
+  type GenerateTradesOptions,
+} from "./generate.ts";
 import { REPLAY_SUMMARY, REPLAY_VALIDATION } from "./replay.ts";
 import type { LeagueState, SeasonConstants, Trade } from "./types.ts";
 import { fmt, maxIncomingSalary, validateTrade } from "./validate.ts";
@@ -25,7 +30,7 @@ import {
 
 export const SERVER_INFO = {
   name: "collective-bargaining-agreement",
-  version: "0.7.1",
+  version: "0.8.0",
 } as const;
 
 export type ToolResult = {
@@ -435,6 +440,40 @@ export const TOOLS = [
     inputSchema: { type: "object", properties: {} },
   },
   {
+    name: "generate_trades",
+    description:
+      "Most-likely-trades generation: unprompted, ranked, engine-legal trade packages for a focus team and/or player, on the built-in 2026-27 snapshot unless you pass your own state. Pass options.focusTeamId ('TOR') for the team feed — acquire a seller-fit partner's movable high-salary player, or sell a movable mid-size contract to a buyer-fit partner — and/or options.focusPlayerId ('anthony-davis') for packages moving that player (with a different focusTeamId, acquiring him there). Transparent heuristics from cap-sheet signals only (apron pressure, salary-band movability, restriction-expiry wave, roster salary shape, pick and trade-exception inventory, unmodelled payroll gap) — not ML, not reporting, not a probability; output metadata carries the disclaimer, signals used, and missing signals (no contract years, age, position, performance, or standings in the snapshot). Every package is completed through the same search as complete_trade, validates legal, and carries its value-fairness evaluation; plausibility score 0-100 = 0.35 fairness + 0.30 pressure fit + 0.20 headline movability + 0.15 simplicity, breakdown shown, with plain-language rationale lines generated from signal facts. Each team's top two salaries are protected from filler suggestions (focus player excepted) unless options.protectStars is false. Supply options.values for real fairness ranking; otherwise the labelled salary-as-value default applies. At most two packages per headline player and per partner team. Node-budgeted (options.maxSearchNodes, default 25000); diagnostics report seeds tried and whether the budget cut exploration.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        state: leagueStateSchema,
+        options: {
+          type: "object",
+          properties: {
+            focusTeamId: { type: "string", description: "Focus team id, e.g. 'TOR'.", examples: ["TOR"] },
+            focusPlayerId: { type: "string", description: "Focus player id, e.g. 'anthony-davis'. Alone: packages moving him to best-fit partners. With a different focusTeamId: acquiring him there.", examples: ["anthony-davis"] },
+            maxResults: { type: "integer", description: "Max generated trades returned. Default 5.", examples: [5] },
+            protectedPlayerIds: {
+              type: "array",
+              items: { type: "string" },
+              description: "Player ids never suggested moving (in addition to star protection).",
+            },
+            protectStars: {
+              type: "boolean",
+              description: "Protect each team's top two salaries from filler/seed suggestions, focus player excepted. Default true.",
+            },
+            maxSearchNodes: {
+              type: "integer",
+              description: "Total completion-search validation budget across seeds, tried best-first. Default 25000.",
+            },
+            ...valuationSchema,
+          },
+        },
+      },
+      required: ["options"],
+    },
+  },
+  {
     name: "max_incoming_salary",
     description:
       "Quick check without a full trade: given a team's Apron Team Salary (payrollBefore) and the salary it sends out (outgoingSalary), return the maximum incoming salary the matching rules allow, with the tier reasoning. Note hard caps and aggregation rules can still block a deal under this ceiling — validate_trade is the authority.",
@@ -502,6 +541,17 @@ function explainRules() {
     },
     completionSearch:
       "complete_trade autocompletes a partial trade by adding player movements from involved teams (plus options.allowFacilitatorTeams), guided by violation shortfalls, ranked by minimalism (100/added player, 1 per $1M salary moved, 25/facilitator team, 5/warning, 2/roster-pressure spot) plus weighted surplus imbalance (ranking balanced default 2 pts per $1M, value 10, legal 0; lower is better). It never suggests protected, recently-signed, no-trade-without-consent, or aggregation-locked-into-a-package players, and generates no cash/TPEs. With options.allowPicks, a bounded final stage also suggests pick additions: a held first into a Stepien-stranded year rescues an otherwise-legal partial, and single-pick variants of legal completions rank as alternatives. Draft-right throw-ins (allowDraftRights) cost 3 pts each; created trade exceptions earn a capped credit (0.2 pts per $1M created, max 15). Pick points: next-draft first 60, -5 per year out (floor 25); second 15, -1.5/year (floor 5); conditional rights half; top-10-or-lighter protection 30% less. Bounded by maxAdditionalPlayers (default 5), maxAdditionalPicks (default 1) and maxSearchNodes (default 20000 validations); diagnostics say whether the bounded space was exhausted.",
+    generation: {
+      weights: GENERATION_WEIGHTS,
+      summary: [
+        "generate_trades proposes unprompted packages for a focus team and/or player. Transparent cap-sheet heuristics, not ML, not reporting, not a probability.",
+        "Team signals: apron pressure ((payroll-cap)/(secondApron-cap) clamped, tight-hard-cap bump), buyer score (held firsts + absorption capacity), seller score (pressure + top-two salary concentration + unmodelled payroll gap + pick poverty), facilitator score (cap room / largest trade exception + open roster spots, discounted above the first apron), restriction-expiry wave (eligibility dates within 45 days), roster salary-tier shape.",
+        "Headline movability: salary band (peak $15-40M; max salaries and minimums move less), discounted for top-two-salary star status, trade kickers, poison pills, aggregation locks; zero when ineligible or no-trade.",
+        "Seeds: acquire a seller-fit partner's top movable high-salary players, sell the focus team's movable mid-size contracts to buyer-fit partners, or move the focus player. Each seed runs through complete_trade (two-team first, facilitator retry on failure) so every generated package is engine-legal with a fairness evaluation.",
+        "Plausibility 0-100 = 0.35 fairness (1/(1+imbalance/$12M)) + 0.30 pressure fit + 0.20 movability + 0.15 simplicity. At most two packages per headline player and per partner team. Star protection: top two salaries per team are never filler (focus player excepted) unless protectStars=false.",
+        "Missing signals, by data absence: contract years/expiring status, age, performance, positions, standings. Rationale lines state signal facts only; no rumours or invented intent.",
+      ],
+    },
   };
 }
 
@@ -655,6 +705,13 @@ export function callTool(name: string, args: Record<string, unknown> | undefined
           options?: ValuationOptions;
         };
         return result(evaluateTrade(fullState(state), trade, options ?? {}));
+      }
+      case "generate_trades": {
+        const { state, options } = args as {
+          state?: Partial<LeagueState>;
+          options: GenerateTradesOptions;
+        };
+        return result(generateTrades(fullState(state), options ?? {}));
       }
       case "league_snapshot":
         return result(leagueSnapshot(args as { includeRosters?: boolean; includePicks?: boolean; includeDraftRights?: boolean; teamIds?: string[] }));

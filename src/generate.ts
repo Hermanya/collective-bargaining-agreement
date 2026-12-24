@@ -1,0 +1,833 @@
+import {
+  completeTrade,
+  type TradeCompletion,
+} from "./complete.ts";
+import type {
+  LeagueState,
+  Player,
+  TeamState,
+  Trade,
+  ValidationResult,
+} from "./types.ts";
+import { fmt } from "./validate.ts";
+import type { TradeValueEvaluation, ValuationOptions } from "./value.ts";
+
+/**
+ * Most-likely-trades generation: given a focus team and/or player, propose
+ * ranked, legal, plausibly-fair trade packages unprompted — the fan-facing
+ * "most likely trades involving my team" feed, as an agent tool.
+ *
+ * This is transparent heuristics, not ML and not reporting. There is no
+ * transaction-history training set in this package, and the snapshot
+ * carries no age, contract-years, position, performance, or standings
+ * data — the signals below are only what cap-sheet data supports, each
+ * one documented and exported in the result. Plausibility ranks
+ * constructions by how well they fit those signals; it is not a
+ * probability and says nothing about what any front office intends.
+ *
+ * Method: score every team on cap-sheet signals (apron pressure, buyer /
+ * seller / facilitator archetypes, pick and trade-exception inventory,
+ * roster salary-tier shape, restriction-expiry wave, unmodelled-payroll
+ * gap). Rank partner teams by complementary pressure, seed headline
+ * movements (acquire a partner's movable high-salary player; sell a focus
+ * team's movable mid-size contract; or move the focus player), and run
+ * each seed through the completion search so every generated trade is
+ * engine-legal with a value-fairness evaluation attached. Rank by
+ * plausibility = fairness x pressure fit x headline movability x
+ * simplicity, with the breakdown shown.
+ *
+ * Star protection: each team's top two salaries are protected from being
+ * suggested as filler, and a focus team's top two are never seeded as
+ * outgoing — unless the player is the explicit focus player. A partner's
+ * star can still be the headline acquisition; that is the point of the
+ * feed. Set options.protectStars=false to disable.
+ */
+
+export interface GenerateTradesOptions {
+  /** Focus team id, e.g. "TOR". With focusPlayerId on another team, seeds
+   *  acquiring that player to this team. */
+  focusTeamId?: string;
+  /** Focus player id, e.g. "anthony-davis". Alone: packages moving him to
+   *  the best-fit partners. With his own team as focusTeamId: same. */
+  focusPlayerId?: string;
+  /** Max generated trades returned. Default 5. */
+  maxResults?: number;
+  /** Caller player values for fairness ranking (see value.ts). Without
+   *  them the labelled salary-as-value default applies and fairness mostly
+   *  measures contract structure. */
+  values?: ValuationOptions["values"];
+  dollarsPerWin?: number;
+  expectedSlots?: Record<string, number>;
+  /** Player ids never suggested moving (in addition to star protection). */
+  protectedPlayerIds?: string[];
+  /** Protect each team's top two salaries from filler/seed suggestions
+   *  (focus player excepted). Default true. */
+  protectStars?: boolean;
+  /** Total completion-search validation budget across all seeds. Seeds are
+   *  tried best-first; the budget cuts the tail, and diagnostics say so.
+   *  Default 25000. */
+  maxSearchNodes?: number;
+}
+
+export interface TeamSignals {
+  teamId: string;
+  payroll: number;
+  hardCap: TeamState["hardCap"];
+  /** Dollars under the hard cap, when hard-capped. */
+  hardCapRoom: number | null;
+  roomUnderFirstApron: number;
+  roomUnderSecondApron: number;
+  capRoom: number;
+  apronTier:
+    | "under cap"
+    | "over cap"
+    | "taxpayer"
+    | "above first apron"
+    | "above second apron";
+  /** 0..1 payroll pressure: (payroll - cap) / (secondApron - cap),
+   *  clamped, plus a tight-hard-cap bump. */
+  pressure: number;
+  /** Archetype scores, each 0..1, from the signals below. */
+  buyerScore: number;
+  sellerScore: number;
+  facilitatorScore: number;
+  heldFirstRoundPicks: number;
+  heldFirstRoundYears: number[];
+  tradeExceptionCount: number;
+  largestTradeException: number;
+  totalTradeExceptions: number;
+  /** Payroll minus modelled player salaries: dead money + unlikely
+   *  bonuses the snapshot does not itemise. */
+  unmodelledPayrollGap: number;
+  rosterCount: number;
+  openRosterSpots: number;
+  /** Roster shape by salary tier. Position data is absent from the
+   *  snapshot, so this is salary shape only, not positional need. */
+  salaryTiers: { max: number; mid: number; small: number; minimum: number };
+  /** Share of payroll in the two largest salaries (concentration). */
+  topTwoSalaryShare: number;
+  /** Players currently ineligible whose restriction expires within the
+   *  next 45 days (the Jan 15 eligibility wave in-season). */
+  restrictionsExpiringSoon: { playerId: string; playerName: string; date: string }[];
+  currentlyIneligibleCount: number;
+  topSalaries: { playerId: string; playerName: string; salary: number }[];
+  notes: string[];
+}
+
+export interface PlausibilityBreakdown {
+  /** 0..100, higher is more plausible. Weighted sum of the components. */
+  score: number;
+  components: {
+    /** 1 / (1 + imbalance / $12M) under the supplied values. */
+    fairness: number;
+    /** Partner complementarity for this seed kind (archetypes + pressure
+     *  difference). */
+    pressureFit: number;
+    /** Headline player's movability (salary band, restrictions, star
+     *  status). */
+    movability: number;
+    /** Fewer movements and teams score higher. */
+    simplicity: number;
+  };
+  weights: typeof GENERATION_WEIGHTS;
+}
+
+export interface GeneratedTrade {
+  kind: "acquire" | "sell" | "focus-player";
+  headline: {
+    playerId: string;
+    playerName: string;
+    fromTeamId: string;
+    toTeamId: string;
+    salary: number;
+    movability: number;
+  };
+  partnerTeamId: string;
+  /** Full legal trade; feed back into validateTrade/evaluateTrade. */
+  trade: Trade;
+  validation: ValidationResult;
+  value: TradeValueEvaluation;
+  plausibility: PlausibilityBreakdown;
+  /** Plain-language rationale lines generated from signal values. Facts
+   *  from the state only; no rumours, no invented intent. */
+  rationale: string[];
+  /** Movements the completion search added beyond the headline seed. */
+  addedMovements: TradeCompletion["addedMovements"];
+  addedPickMovements: TradeCompletion["addedPickMovements"];
+}
+
+export interface GenerateTradesResult {
+  trades: GeneratedTrade[];
+  focus: { teamId: string | null; playerId: string | null };
+  /** Signals for the focus team (or focus player's team). */
+  focusSignals: TeamSignals | null;
+  /** Signals for every team that appears as a partner in the results. */
+  partnerSignals: Record<string, TeamSignals>;
+  diagnostics: {
+    seedsTried: number;
+    seedsWithCompletions: number;
+    nodesVisited: number;
+    budgetExhausted: boolean;
+    protectedStarIds: string[];
+    usedDefaultValuation: boolean;
+    signalsUsed: string[];
+    missingSignals: string[];
+    disclaimer: string;
+    notes: string[];
+  };
+}
+
+/** Plausibility weights, exported so agents can explain or re-rank. */
+export const GENERATION_WEIGHTS = {
+  fairness: 0.35,
+  pressureFit: 0.3,
+  movability: 0.2,
+  simplicity: 0.15,
+} as const;
+
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
+
+const SIGNALS_USED = [
+  "apron/tax pressure (payroll vs cap, tax, aprons; hard-cap room)",
+  "salary-band matchability (mid-size contracts move most; max salaries and minimums less)",
+  "restriction expiry (trade-eligibility dates, incl. the Jan 15 wave; aggregation locks)",
+  "roster salary-tier shape and top-two salary concentration (position data absent)",
+  "draft-pick inventory (held firsts; pick-rich teams score as buyers)",
+  "trade-exception inventory (absorption capacity; facilitator score)",
+  "unmodelled payroll gap (dead money + unlikely bonuses)",
+  "value fairness of the finished package (caller values, else labelled salary-as-value)",
+];
+
+const MISSING_SIGNALS = [
+  "contract years / expiring status (not in snapshot)",
+  "player age and performance (no performance data bundled)",
+  "positions / roster need by position (not in snapshot)",
+  "standings / team direction (payroll is the only direction proxy)",
+  "reported interest or rumours (generation is unprompted by design)",
+];
+
+const DISCLAIMER =
+  "Heuristic plausibility from cap-sheet signals only — not reporting, not a prediction, " +
+  "and not a probability. Every package is engine-legal and fairness-evaluated; whether any " +
+  "front office wants it is outside the model.";
+
+/** Cap-sheet signals for one team. Exported for inspection/reuse. */
+export function teamSignals(state: LeagueState, teamId: string): TeamSignals {
+  const team = state.teams.find((t) => t.id === teamId);
+  if (!team) throw new Error(`Unknown team "${teamId}" in league state.`);
+  const c = state.constants;
+  const sorted = [...team.players].sort((a, b) => b.salary - a.salary);
+  const modelledSalary = team.players.reduce((sum, p) => sum + p.salary, 0);
+  const unmodelledPayrollGap = Math.max(0, team.payroll - modelledSalary);
+  const heldFirsts = (team.picks ?? []).filter((p) => p.round === 1 && !p.conditional);
+  const exceptions = team.tradeExceptions ?? [];
+  const largestTradeException = exceptions.reduce((m, e) => Math.max(m, e.amount), 0);
+  const totalTradeExceptions = exceptions.reduce((sum, e) => sum + e.amount, 0);
+  const capRoom = Math.max(0, c.salaryCap - team.payroll);
+  const hardCapRoom =
+    team.hardCap === "first"
+      ? c.firstApron - team.payroll
+      : team.hardCap === "second"
+        ? c.secondApron - team.payroll
+        : null;
+
+  let pressure = clamp01((team.payroll - c.salaryCap) / (c.secondApron - c.salaryCap));
+  if (hardCapRoom !== null && hardCapRoom < 2_000_000) pressure = clamp01(pressure + 0.15);
+
+  const topTwo = sorted.slice(0, 2).reduce((sum, p) => sum + p.salary, 0);
+  const topTwoSalaryShare = team.payroll > 0 ? topTwo / team.payroll : 0;
+  const absorption = Math.max(capRoom, largestTradeException);
+
+  const buyerScore = clamp01(
+    0.5 * clamp01(heldFirsts.length / 10) + 0.5 * clamp01(absorption / 40_000_000),
+  );
+  const sellerScore = clamp01(
+    0.45 * pressure +
+      0.3 * clamp01((topTwoSalaryShare - 0.35) / 0.35) +
+      0.15 * clamp01(unmodelledPayrollGap / 40_000_000) +
+      0.1 * (1 - clamp01(heldFirsts.length / 10)),
+  );
+  let facilitatorScore = clamp01(
+    0.7 * clamp01(absorption / 30_000_000) +
+      0.3 * clamp01(Math.max(0, c.maxRoster - team.rosterCount) / 3),
+  );
+  if (team.payroll > c.firstApron) facilitatorScore *= 0.3;
+
+  const soon = new Date(state.date + "T00:00:00Z");
+  soon.setUTCDate(soon.getUTCDate() + 45);
+  const soonIso = soon.toISOString().slice(0, 10);
+  const restrictionsExpiringSoon = team.players
+    .filter(
+      (p) =>
+        p.tradeEligibleDate &&
+        p.tradeEligibleDate > state.date &&
+        p.tradeEligibleDate <= soonIso,
+    )
+    .map((p) => ({ playerId: p.id, playerName: p.name, date: p.tradeEligibleDate! }))
+    .sort((a, b) => (a.date < b.date ? -1 : 1));
+  const currentlyIneligibleCount = team.players.filter(
+    (p) => p.tradeEligibleDate && p.tradeEligibleDate > state.date,
+  ).length;
+
+  const notes: string[] = [];
+  if (hardCapRoom !== null) {
+    notes.push(
+      `${team.id} is hard-capped at the ${team.hardCap} apron with ${fmt(Math.max(0, hardCapRoom))} of room.`,
+    );
+  }
+  if (unmodelledPayrollGap > 10_000_000) {
+    notes.push(
+      `${team.id} carries ${fmt(unmodelledPayrollGap)} of unmodelled payroll (dead money / unlikely bonuses).`,
+    );
+  }
+  if (restrictionsExpiringSoon.length > 0) {
+    notes.push(
+      `${team.id} has ${restrictionsExpiringSoon.length} player(s) becoming trade-eligible by ${restrictionsExpiringSoon[restrictionsExpiringSoon.length - 1]!.date}.`,
+    );
+  }
+
+  return {
+    teamId: team.id,
+    payroll: team.payroll,
+    hardCap: team.hardCap,
+    hardCapRoom,
+    roomUnderFirstApron: c.firstApron - team.payroll,
+    roomUnderSecondApron: c.secondApron - team.payroll,
+    capRoom,
+    apronTier:
+      team.payroll > c.secondApron
+        ? "above second apron"
+        : team.payroll > c.firstApron
+          ? "above first apron"
+          : team.payroll > c.luxuryTax
+            ? "taxpayer"
+            : team.payroll > c.salaryCap
+              ? "over cap"
+              : "under cap",
+    pressure: round3(pressure),
+    buyerScore: round3(buyerScore),
+    sellerScore: round3(sellerScore),
+    facilitatorScore: round3(facilitatorScore),
+    heldFirstRoundPicks: heldFirsts.length,
+    heldFirstRoundYears: [...new Set(heldFirsts.map((p) => p.year))].sort((a, b) => a - b),
+    tradeExceptionCount: exceptions.length,
+    largestTradeException,
+    totalTradeExceptions,
+    unmodelledPayrollGap,
+    rosterCount: team.rosterCount,
+    openRosterSpots: Math.max(0, c.maxRoster - team.rosterCount),
+    salaryTiers: {
+      max: team.players.filter((p) => p.salary >= 40_000_000).length,
+      mid: team.players.filter((p) => p.salary >= 10_000_000 && p.salary < 40_000_000).length,
+      small: team.players.filter((p) => p.salary < 10_000_000 && !p.isMinimum).length,
+      minimum: team.players.filter((p) => p.isMinimum).length,
+    },
+    topTwoSalaryShare: round3(topTwoSalaryShare),
+    restrictionsExpiringSoon,
+    currentlyIneligibleCount,
+    topSalaries: sorted
+      .slice(0, 3)
+      .map((p) => ({ playerId: p.id, playerName: p.name, salary: p.salary })),
+    notes,
+  };
+}
+
+/**
+ * Headline movability, 0..1: mid-size contracts move most. Salary band is
+ * the base (peak $15-40M), discounted for top-two-salary star status,
+ * trade kickers and poison pills; zero when currently ineligible or
+ * no-trade without consent.
+ */
+function movability(state: LeagueState, team: TeamState, player: Player): number {
+  if (player.contractType === "two-way") return 0;
+  if (player.tradeEligibleDate && player.tradeEligibleDate > state.date) return 0;
+  if (player.noTradeClause) return 0;
+  const s = player.salary;
+  let band: number;
+  if (s >= 15_000_000 && s <= 40_000_000) band = 1;
+  else if (s > 40_000_000 && s <= 50_000_000) band = 0.8;
+  else if (s > 50_000_000) band = 0.6;
+  else if (s >= 10_000_000) band = 0.85;
+  else if (s >= 5_000_000) band = 0.6;
+  else band = player.isMinimum ? 0.25 : 0.4;
+  const rank = [...team.players].sort((a, b) => b.salary - a.salary).findIndex((p) => p.id === player.id);
+  if (rank === 0) band *= 0.7;
+  else if (rank === 1) band *= 0.85;
+  if (player.tradeKickerPct) band *= 0.9;
+  if (player.poisonPillIncomingSalary) band *= 0.8;
+  if (player.aggregationLockedUntil && player.aggregationLockedUntil > state.date) band *= 0.7;
+  return round3(clamp01(band));
+}
+
+interface Seed {
+  kind: GeneratedTrade["kind"];
+  headlinePlayer: Player;
+  fromTeamId: string;
+  toTeamId: string;
+  partnerTeamId: string;
+  pressureFit: number;
+  movability: number;
+  /** Seed priority: tried best-first under the node budget. */
+  priority: number;
+}
+
+export function generateTrades(
+  state: LeagueState,
+  options: GenerateTradesOptions = {},
+): GenerateTradesResult {
+  const maxResults = Math.max(1, options.maxResults ?? 5);
+  const protectStars = options.protectStars ?? true;
+  const nodeBudget = Math.max(1000, options.maxSearchNodes ?? 25_000);
+  const callerProtected = new Set(options.protectedPlayerIds ?? []);
+  const notes: string[] = [];
+
+  const teamById = new Map(state.teams.map((t) => [t.id, t]));
+  const playerHome = new Map<string, { player: Player; team: TeamState }>();
+  for (const team of state.teams) {
+    for (const player of team.players) playerHome.set(player.id, { player, team });
+  }
+
+  const focusPlayer = options.focusPlayerId
+    ? playerHome.get(options.focusPlayerId)
+    : undefined;
+  if (options.focusPlayerId && !focusPlayer) {
+    throw new Error(
+      `Unknown focus player "${options.focusPlayerId}" in league state. ` +
+        `Player ids are slugified names; call league_snapshot with includeRosters to learn them.`,
+    );
+  }
+  if (options.focusTeamId && !teamById.has(options.focusTeamId)) {
+    throw new Error(`Unknown focus team "${options.focusTeamId}" in league state.`);
+  }
+  if (!options.focusTeamId && !options.focusPlayerId) {
+    throw new Error("generateTrades needs a focusTeamId and/or focusPlayerId.");
+  }
+  const focusTeamId =
+    options.focusTeamId ?? focusPlayer!.team.id;
+  const focusTeam = teamById.get(focusTeamId)!;
+
+  const signals = new Map(state.teams.map((t) => [t.id, teamSignals(state, t.id)]));
+  const focusSignals = signals.get(focusTeamId)!;
+
+  // Star protection: top two salaries per team, focus player excepted.
+  const starIdsByTeam = new Map<string, string[]>();
+  for (const team of state.teams) {
+    starIdsByTeam.set(
+      team.id,
+      [...team.players]
+        .sort((a, b) => b.salary - a.salary)
+        .slice(0, 2)
+        .map((p) => p.id),
+    );
+  }
+  const protectedStarIds = protectStars
+    ? [...new Set([...starIdsByTeam.values()].flat())].filter(
+        (id) => id !== options.focusPlayerId,
+      )
+    : [];
+
+  // Archetype scores live on different absolute scales (a pick-rich team
+  // with a huge exception maxes buyerScore; sellerScore rarely exceeds
+  // 0.6), so pair fit uses each score's percentile rank across the league
+  // to keep acquire and sell seeds comparable in one ranking.
+  const percentile = (pick: (s: TeamSignals) => number) => {
+    const values = [...signals.values()].map(pick).sort((a, b) => a - b);
+    return (teamId: string) => {
+      const v = pick(signals.get(teamId)!);
+      const below = values.filter((x) => x < v).length;
+      return values.length > 1 ? below / (values.length - 1) : 0.5;
+    };
+  };
+  const buyerPct = percentile((s) => s.buyerScore);
+  const sellerPct = percentile((s) => s.sellerScore);
+  const facilitatorPct = percentile((s) => s.facilitatorScore);
+
+  const pairFit = (partnerId: string, kind: Seed["kind"]): number => {
+    const partner = signals.get(partnerId)!;
+    const pressureDiff = Math.abs(focusSignals.pressure - partner.pressure);
+    if (kind === "acquire") {
+      return clamp01(0.55 * sellerPct(partnerId) + 0.45 * pressureDiff);
+    }
+    // Selling (or moving the focus player): buyers with absorption fit.
+    return clamp01(
+      0.55 * buyerPct(partnerId) + 0.25 * facilitatorPct(partnerId) + 0.2 * pressureDiff,
+    );
+  };
+
+  const partnersByFit = (kind: Seed["kind"], exclude: Set<string>): string[] =>
+    state.teams
+      .map((t) => t.id)
+      .filter((id) => id !== focusTeamId && !exclude.has(id))
+      .sort((a, b) => {
+        const d = pairFit(b, kind) - pairFit(a, kind);
+        return d !== 0 ? d : a < b ? -1 : 1;
+      });
+
+  const facilitatorIds = state.teams
+    .map((t) => t.id)
+    .filter((id) => id !== focusTeamId)
+    .sort((a, b) => {
+      const d = signals.get(b)!.facilitatorScore - signals.get(a)!.facilitatorScore;
+      return d !== 0 ? d : a < b ? -1 : 1;
+    })
+    .slice(0, 3);
+
+  // --- Seeds ---------------------------------------------------------------
+  const seeds: Seed[] = [];
+  const addSeed = (seed: Omit<Seed, "priority">) => {
+    seeds.push({
+      ...seed,
+      priority: round3(0.6 * seed.pressureFit + 0.4 * seed.movability),
+    });
+  };
+
+  if (focusPlayer && focusPlayer.team.id !== focusTeamId) {
+    // Acquire the focus player to the focus team: one seed.
+    addSeed({
+      kind: "focus-player",
+      headlinePlayer: focusPlayer.player,
+      fromTeamId: focusPlayer.team.id,
+      toTeamId: focusTeamId,
+      partnerTeamId: focusPlayer.team.id,
+      pressureFit: pairFit(focusPlayer.team.id, "acquire"),
+      movability: Math.max(0.3, movability(state, focusPlayer.team, focusPlayer.player)),
+    });
+  } else if (focusPlayer) {
+    // Move the focus player: best-fit buyer partners.
+    for (const partnerId of partnersByFit("focus-player", new Set()).slice(0, 10)) {
+      if ((focusPlayer.player.restrictedDestinations ?? []).includes(partnerId)) continue;
+      addSeed({
+        kind: "focus-player",
+        headlinePlayer: focusPlayer.player,
+        fromTeamId: focusTeamId,
+        toTeamId: partnerId,
+        partnerTeamId: partnerId,
+        pressureFit: pairFit(partnerId, "focus-player"),
+        movability: Math.max(0.3, movability(state, focusTeam, focusPlayer.player)),
+      });
+    }
+  } else {
+    // Focus team feed: acquire seeds from seller-fit partners (top two
+    // movable high-salary headlines each) + sell seeds for the focus
+    // team's movable mid-size contracts to buyer-fit partners.
+    for (const partnerId of partnersByFit("acquire", new Set()).slice(0, 8)) {
+      const partner = teamById.get(partnerId)!;
+      const headlines = partner.players
+        .filter(
+          (p) =>
+            p.salary >= 12_000_000 &&
+            !callerProtected.has(p.id) &&
+            !(p.restrictedDestinations ?? []).includes(focusTeamId),
+        )
+        .map((p) => ({ player: p, move: movability(state, partner, p) }))
+        .filter((h) => h.move > 0)
+        .sort((a, b) => {
+          const d =
+            b.move * (0.5 + b.player.salary / 60_000_000) -
+            a.move * (0.5 + a.player.salary / 60_000_000);
+          return d !== 0 ? d : a.player.id < b.player.id ? -1 : 1;
+        })
+        .slice(0, 2);
+      // Always seed the partner's top-salary star as a headline candidate
+      // when movable: star availability is the feed's point, and pure
+      // movability ranking would bury max contracts under mid-size ones.
+      const topSalary = [...partner.players].sort((a, b) => b.salary - a.salary)[0];
+      if (
+        topSalary &&
+        topSalary.salary >= 25_000_000 &&
+        !headlines.some((h) => h.player.id === topSalary.id) &&
+        !callerProtected.has(topSalary.id) &&
+        !(topSalary.restrictedDestinations ?? []).includes(focusTeamId)
+      ) {
+        const move = movability(state, partner, topSalary);
+        if (move > 0) headlines.push({ player: topSalary, move });
+      }
+      for (const h of headlines) {
+        addSeed({
+          kind: "acquire",
+          headlinePlayer: h.player,
+          fromTeamId: partnerId,
+          toTeamId: focusTeamId,
+          partnerTeamId: partnerId,
+          pressureFit: pairFit(partnerId, "acquire"),
+          movability: h.move,
+        });
+      }
+    }
+    const sellable = focusTeam.players
+      .filter(
+        (p) =>
+          p.salary >= 10_000_000 &&
+          !callerProtected.has(p.id) &&
+          !(protectStars && starIdsByTeam.get(focusTeamId)!.includes(p.id)),
+      )
+      .map((p) => ({ player: p, move: movability(state, focusTeam, p) }))
+      .filter((h) => h.move > 0)
+      .sort((a, b) => (b.move !== a.move ? b.move - a.move : a.player.id < b.player.id ? -1 : 1))
+      .slice(0, 3);
+    for (const h of sellable) {
+      for (const partnerId of partnersByFit("sell", new Set()).slice(0, 3)) {
+        if ((h.player.restrictedDestinations ?? []).includes(partnerId)) continue;
+        addSeed({
+          kind: "sell",
+          headlinePlayer: h.player,
+          fromTeamId: focusTeamId,
+          toTeamId: partnerId,
+          partnerTeamId: partnerId,
+          pressureFit: pairFit(partnerId, "sell"),
+          movability: h.move,
+        });
+      }
+    }
+  }
+  seeds.sort((a, b) => {
+    if (b.priority !== a.priority) return b.priority - a.priority;
+    if (a.headlinePlayer.id !== b.headlinePlayer.id)
+      return a.headlinePlayer.id < b.headlinePlayer.id ? -1 : 1;
+    return a.partnerTeamId < b.partnerTeamId ? -1 : 1;
+  });
+
+  // --- Run seeds through completion search ---------------------------------
+  const valuationOptions: ValuationOptions = {
+    ...(options.values ? { values: options.values } : {}),
+    ...(options.dollarsPerWin !== undefined ? { dollarsPerWin: options.dollarsPerWin } : {}),
+    ...(options.expectedSlots ? { expectedSlots: options.expectedSlots } : {}),
+  };
+  let nodesVisited = 0;
+  let seedsTried = 0;
+  let seedsWithCompletions = 0;
+  let budgetExhausted = false;
+  const generated: GeneratedTrade[] = [];
+  const seenSignatures = new Set<string>();
+
+  const rationaleFor = (
+    seed: Seed,
+    completion: TradeCompletion,
+  ): string[] => {
+    const partner = signals.get(seed.partnerTeamId)!;
+    const lines: string[] = [];
+    lines.push(
+      `${focusTeamId} payroll ${fmt(focusSignals.payroll)} (${focusSignals.apronTier})` +
+        (focusSignals.hardCapRoom !== null
+          ? `, hard-capped at the ${focusSignals.hardCap} apron with ${fmt(Math.max(0, focusSignals.hardCapRoom))} of room`
+          : "") +
+        `; ${seed.partnerTeamId} payroll ${fmt(partner.payroll)} (${partner.apronTier}).`,
+    );
+    const partnerFacts: string[] = [];
+    if (partner.heldFirstRoundPicks >= 8)
+      partnerFacts.push(`holds ${partner.heldFirstRoundPicks} first-round picks (buyer inventory)`);
+    if (partner.heldFirstRoundPicks <= 4)
+      partnerFacts.push(`holds only ${partner.heldFirstRoundPicks} first-round picks`);
+    if (partner.largestTradeException >= 8_000_000)
+      partnerFacts.push(`largest trade exception ${fmt(partner.largestTradeException)}`);
+    if (partner.topTwoSalaryShare >= 0.45)
+      partnerFacts.push(
+        `${Math.round(partner.topTwoSalaryShare * 100)}% of payroll in its top two salaries`,
+      );
+    if (partner.unmodelledPayrollGap > 10_000_000)
+      partnerFacts.push(`${fmt(partner.unmodelledPayrollGap)} unmodelled payroll (dead money/bonuses)`);
+    if (partner.restrictionsExpiringSoon.length > 0)
+      partnerFacts.push(
+        `${partner.restrictionsExpiringSoon.length} player(s) becoming trade-eligible by ${partner.restrictionsExpiringSoon[partner.restrictionsExpiringSoon.length - 1]!.date}`,
+      );
+    if (partnerFacts.length > 0) {
+      lines.push(`${seed.partnerTeamId} signals: ${partnerFacts.join("; ")}.`);
+    }
+    const hp = seed.headlinePlayer;
+    lines.push(
+      `Headline: ${hp.name} (${fmt(hp.salary)}) ${seed.fromTeamId} -> ${seed.toTeamId}` +
+        (hp.tradeKickerPct ? `, ${Math.round(hp.tradeKickerPct * 100)}% trade kicker` : "") +
+        `; movability ${seed.movability} (salary band + restrictions).`,
+    );
+    const focusResult = completion.validation.teams.find((t) => t.teamId === focusTeamId);
+    lines.push(
+      `Legal construction with ${completion.addedMovements.length} added player(s)` +
+        (completion.addedPickMovements.length > 0
+          ? ` and ${completion.addedPickMovements.length} pick(s)`
+          : "") +
+        `; fairness ${completion.value.fairness.label}, imbalance ${fmt(completion.value.imbalanceDollars)}` +
+        (completion.value.valuation.usedDefaultValuation
+          ? " under default salary-as-value (supply values for real fairness)"
+          : " under caller values") +
+        (focusResult
+          ? `; ${focusTeamId} payroll after: ${fmt(focusResult.payrollAfter)}.`
+          : "."),
+    );
+    return lines;
+  };
+
+  for (const seed of seeds) {
+    if (nodesVisited >= nodeBudget) {
+      budgetExhausted = true;
+      break;
+    }
+    seedsTried += 1;
+    const partial: Trade = {
+      sides: [
+        {
+          teamId: seed.fromTeamId,
+          outgoingPlayerIds: [seed.headlinePlayer.id],
+        },
+        { teamId: seed.toTeamId, outgoingPlayerIds: [] },
+      ],
+      playerDestinations: { [seed.headlinePlayer.id]: seed.toTeamId },
+    };
+    const involved = new Set([seed.fromTeamId, seed.toTeamId]);
+    const protectedIds = [
+      ...callerProtected,
+      ...(protectStars
+        ? [...involved].flatMap((id) => starIdsByTeam.get(id) ?? [])
+        : []),
+    ].filter((id) => id !== seed.headlinePlayer.id && id !== options.focusPlayerId);
+
+    const perSeedBudget = Math.min(1200, nodeBudget - nodesVisited);
+    let result = completeTrade(state, partial, {
+      maxResults: 2,
+      maxAdditionalPlayers: 3,
+      allowPicks: true,
+      protectedPlayerIds: protectedIds,
+      maxSearchNodes: perSeedBudget,
+      ...valuationOptions,
+    });
+    nodesVisited += result.diagnostics.nodesVisited;
+    if (result.completions.length === 0 && nodesVisited < nodeBudget) {
+      // Two-team failed; retry with the best facilitators (the Davis case
+      // needed three teams — generation should discover that itself).
+      const facilitators = facilitatorIds.filter((id) => !involved.has(id)).slice(0, 2);
+      if (facilitators.length > 0) {
+        const retry = completeTrade(state, partial, {
+          maxResults: 2,
+          maxAdditionalPlayers: 3,
+          allowPicks: true,
+          allowFacilitatorTeams: facilitators,
+          protectedPlayerIds: [
+            ...protectedIds,
+            ...(protectStars
+              ? facilitators.flatMap((id) => starIdsByTeam.get(id) ?? [])
+              : []),
+          ],
+          maxSearchNodes: Math.min(1200, nodeBudget - nodesVisited),
+          ...valuationOptions,
+        });
+        nodesVisited += retry.diagnostics.nodesVisited;
+        if (retry.completions.length > 0) result = retry;
+      }
+    }
+    if (result.completions.length === 0) continue;
+    seedsWithCompletions += 1;
+
+    for (const completion of result.completions) {
+      const signature = [
+        ...completion.trade.sides.flatMap((s) =>
+          s.outgoingPlayerIds.map(
+            (id) => `${id}>${completion.trade.playerDestinations?.[id] ?? "?"}`,
+          ),
+        ),
+        ...(completion.trade.pickMovements ?? []).map(
+          (m) => `pick:${m.pickId}>${m.toTeamId}`,
+        ),
+      ]
+        .sort()
+        .join("|");
+      if (seenSignatures.has(signature)) continue;
+      seenSignatures.add(signature);
+
+      const movements =
+        completion.trade.sides.reduce((n, s) => n + s.outgoingPlayerIds.length, 0) +
+        (completion.trade.pickMovements ?? []).length;
+      const teamCount = completion.trade.sides.length;
+      const components = {
+        fairness: round3(1 / (1 + completion.value.imbalanceDollars / 12_000_000)),
+        pressureFit: round3(seed.pressureFit),
+        movability: seed.movability,
+        simplicity: round3(
+          1 / (1 + 0.35 * Math.max(0, movements - 1) + 0.25 * Math.max(0, teamCount - 2)),
+        ),
+      };
+      const score =
+        Math.round(
+          1000 *
+            (GENERATION_WEIGHTS.fairness * components.fairness +
+              GENERATION_WEIGHTS.pressureFit * components.pressureFit +
+              GENERATION_WEIGHTS.movability * components.movability +
+              GENERATION_WEIGHTS.simplicity * components.simplicity),
+        ) / 10;
+      generated.push({
+        kind: seed.kind,
+        headline: {
+          playerId: seed.headlinePlayer.id,
+          playerName: seed.headlinePlayer.name,
+          fromTeamId: seed.fromTeamId,
+          toTeamId: seed.toTeamId,
+          salary: seed.headlinePlayer.salary,
+          movability: seed.movability,
+        },
+        partnerTeamId: seed.partnerTeamId,
+        trade: completion.trade,
+        validation: completion.validation,
+        value: completion.value,
+        plausibility: { score, components, weights: GENERATION_WEIGHTS },
+        rationale: rationaleFor(seed, completion),
+        addedMovements: completion.addedMovements,
+        addedPickMovements: completion.addedPickMovements,
+      });
+    }
+  }
+
+  generated.sort((a, b) => {
+    if (b.plausibility.score !== a.plausibility.score)
+      return b.plausibility.score - a.plausibility.score;
+    if (a.headline.playerId !== b.headline.playerId)
+      return a.headline.playerId < b.headline.playerId ? -1 : 1;
+    return a.partnerTeamId < b.partnerTeamId ? -1 : 1;
+  });
+
+  // Diversity: at most two packages per headline player and per partner
+  // team in the returned list, so one star's or one partner's variants
+  // cannot crowd out the feed.
+  const perHeadline = new Map<string, number>();
+  const perPartner = new Map<string, number>();
+  const trades: GeneratedTrade[] = [];
+  for (const trade of generated) {
+    const headlineCount = perHeadline.get(trade.headline.playerId) ?? 0;
+    const partnerCount = perPartner.get(trade.partnerTeamId) ?? 0;
+    if (headlineCount >= 2 || partnerCount >= 2) continue;
+    perHeadline.set(trade.headline.playerId, headlineCount + 1);
+    perPartner.set(trade.partnerTeamId, partnerCount + 1);
+    trades.push(trade);
+    if (trades.length >= maxResults) break;
+  }
+
+  if (budgetExhausted) {
+    notes.push(
+      `Node budget ${nodeBudget} cut seed exploration short (${seedsTried}/${seeds.length} seeds tried, best-first). Raise options.maxSearchNodes for a deeper feed.`,
+    );
+  }
+  if (trades.length === 0) {
+    notes.push(
+      "No legal generated packages found within the seed/budget bounds. Try protectStars=false, a different focus, or a larger maxSearchNodes.",
+    );
+  }
+
+  return {
+    trades,
+    focus: { teamId: focusTeamId, playerId: options.focusPlayerId ?? null },
+    focusSignals,
+    partnerSignals: Object.fromEntries(
+      [...new Set(trades.map((t) => t.partnerTeamId))].map((id) => [id, signals.get(id)!]),
+    ),
+    diagnostics: {
+      seedsTried,
+      seedsWithCompletions,
+      nodesVisited,
+      budgetExhausted,
+      protectedStarIds: protectedStarIds.sort(),
+      usedDefaultValuation: trades.some((t) => t.value.valuation.usedDefaultValuation),
+      signalsUsed: SIGNALS_USED,
+      missingSignals: MISSING_SIGNALS,
+      disclaimer: DISCLAIMER,
+      notes,
+    },
+  };
+}

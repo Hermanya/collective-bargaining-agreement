@@ -52,6 +52,7 @@ test("MCP server: initialize, tools/list, validate_trade Davis fixture", async (
       "explain_rules",
       "demo_davis_trade",
       "replay_validation",
+      "generate_trades",
       "max_incoming_salary",
     ]);
     for (const tool of list.result.tools) {
@@ -245,6 +246,20 @@ test("MCP server: initialize, tools/list, validate_trade Davis fixture", async (
         (t: any) => t.slug === "doncic-davis-2025-02-02" && t.verdict === "legal",
       ),
     );
+
+    const generated = await send("tools/call", {
+      name: "generate_trades",
+      arguments: {
+        options: { focusTeamId: "TOR", focusPlayerId: "anthony-davis", maxResults: 3 },
+      },
+    });
+    const generatedPayload = generated.result.structuredContent;
+    assert.ok(generatedPayload.trades.length >= 1, "expected generated trades");
+    assert.equal(generatedPayload.trades[0].headline.playerId, "anthony-davis");
+    assert.equal(generatedPayload.trades[0].headline.toTeamId, "TOR");
+    assert.equal(generatedPayload.trades[0].validation.legal, true);
+    assert.ok(generatedPayload.trades[0].rationale.length >= 3);
+    assert.match(generatedPayload.diagnostics.disclaimer, /not reporting/);
 
     const demo = await send("tools/call", { name: "demo_davis_trade", arguments: {} });
     assert.equal(demo.result.structuredContent.illegalTwoTeam.result.legal, false);

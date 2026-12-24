@@ -1,0 +1,106 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { leagueSnapshot2026_27 } from "../src/data/2026-27.ts";
+import { generateTrades, teamSignals } from "../src/generate.ts";
+import { validateTrade } from "../src/validate.ts";
+
+const state = leagueSnapshot2026_27();
+
+test("generateTrades Toronto feed: legal, ranked, rationalised, disclaimer", () => {
+  const result = generateTrades(state, { focusTeamId: "TOR", maxResults: 5 });
+  assert.ok(result.trades.length > 0, "expected generated trades");
+  assert.equal(result.focus.teamId, "TOR");
+  assert.match(result.diagnostics.disclaimer, /not reporting/);
+  assert.ok(result.diagnostics.signalsUsed.length > 0);
+  assert.ok(result.diagnostics.missingSignals.length > 0);
+  assert.ok(result.focusSignals);
+  assert.equal(result.focusSignals!.hardCap, "first");
+  assert.equal(result.focusSignals!.hardCapRoom, 963_598);
+
+  let previous = Number.POSITIVE_INFINITY;
+  const perPartner = new Map<string, number>();
+  for (const trade of result.trades) {
+    // Every generated package re-validates legal independently.
+    assert.equal(validateTrade(state, trade.trade).legal, true);
+    assert.equal(trade.validation.legal, true);
+    assert.ok(trade.rationale.length >= 3, "rationale lines present");
+    assert.ok(trade.plausibility.score <= previous, "ranked by plausibility");
+    previous = trade.plausibility.score;
+    const { components, weights } = trade.plausibility;
+    const expected =
+      Math.round(
+        1000 *
+          (weights.fairness * components.fairness +
+            weights.pressureFit * components.pressureFit +
+            weights.movability * components.movability +
+            weights.simplicity * components.simplicity),
+      ) / 10;
+    assert.equal(trade.plausibility.score, expected);
+    perPartner.set(trade.partnerTeamId, (perPartner.get(trade.partnerTeamId) ?? 0) + 1);
+    // Star protection: Kawhi/Barnes never move in the Toronto feed.
+    const moved = trade.trade.sides.flatMap((s) => s.outgoingPlayerIds);
+    assert.ok(!moved.includes("kawhi-leonard"));
+    assert.ok(!moved.includes("scottie-barnes"));
+  }
+  for (const count of perPartner.values()) assert.ok(count <= 2, "partner diversity cap");
+});
+
+test("generateTrades is deterministic", () => {
+  const options = { focusTeamId: "TOR", maxResults: 5, maxSearchNodes: 8000 };
+  const a = generateTrades(state, options);
+  const b = generateTrades(state, options);
+  assert.deepEqual(
+    a.trades.map((t) => [t.plausibility.score, t.headline.playerId, t.partnerTeamId]),
+    b.trades.map((t) => [t.plausibility.score, t.headline.playerId, t.partnerTeamId]),
+  );
+  assert.equal(a.diagnostics.nodesVisited, b.diagnostics.nodesVisited);
+});
+
+test("generateTrades focus player: Davis packages, headline always Davis", () => {
+  const result = generateTrades(state, {
+    focusPlayerId: "anthony-davis",
+    maxResults: 5,
+  });
+  assert.ok(result.trades.length > 0);
+  for (const trade of result.trades) {
+    assert.equal(trade.headline.playerId, "anthony-davis");
+    assert.equal(trade.headline.fromTeamId, "WAS");
+    assert.equal(validateTrade(state, trade.trade).legal, true);
+  }
+});
+
+test("generateTrades focus team + player: Davis to Toronto construction", () => {
+  const result = generateTrades(state, {
+    focusTeamId: "TOR",
+    focusPlayerId: "anthony-davis",
+    maxResults: 3,
+  });
+  assert.ok(result.trades.length > 0);
+  const top = result.trades[0]!;
+  assert.equal(top.headline.playerId, "anthony-davis");
+  assert.equal(top.headline.toTeamId, "TOR");
+  assert.equal(validateTrade(state, top.trade).legal, true);
+  assert.ok(top.rationale.some((line) => line.includes("$963,598")));
+});
+
+test("generateTrades rejects missing/unknown focus", () => {
+  assert.throws(() => generateTrades(state, {}), /focusTeamId and\/or focusPlayerId/);
+  assert.throws(
+    () => generateTrades(state, { focusTeamId: "XXX" }),
+    /Unknown focus team/,
+  );
+  assert.throws(
+    () => generateTrades(state, { focusPlayerId: "nobody" }),
+    /Unknown focus player/,
+  );
+});
+
+test("teamSignals: Washington concentration, Charlotte buyer inventory", () => {
+  const was = teamSignals(state, "WAS");
+  assert.ok(was.topTwoSalaryShare > 0.5, "Davis + Young concentration");
+  assert.equal(was.heldFirstRoundPicks, 8);
+  const cha = teamSignals(state, "CHA");
+  assert.ok(cha.buyerScore > 0.9);
+  assert.ok(cha.largestTradeException > 40_000_000);
+  assert.throws(() => teamSignals(state, "XXX"), /Unknown team/);
+});

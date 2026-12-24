@@ -1,8 +1,9 @@
 # collective-bargaining-agreement
 
-Headless NBA CBA trade-validation and trade-completion library with an MCP
-server for AI agents. Pure TypeScript, deterministic, no network. The core
-library is zero-dependency; only the MCP entry imports the SDK.
+Headless NBA CBA trade-validation, trade-completion, value-model and
+most-likely-trades generation library with an MCP server for AI agents.
+Pure TypeScript, deterministic, no network. The core library is
+zero-dependency; only the MCP entry imports the SDK.
 
 The point is structured violations, not booleans. Every failure is
 `{ rule, teamId, detail, shortfall }` — "Toronto is hard-capped at the first
@@ -209,6 +210,70 @@ beyond option adjustments); no team-direction or window weighting — a
 contender and a rebuilder value the same win differently, encode that in
 your values; facilitator compensation shows up as imbalance but the
 search does not generate it.
+
+## Most-likely-trades generation
+
+`generateTrades(state, options)` is the unprompted feed: given a focus
+team and/or player, it proposes ranked, engine-legal packages nobody asked
+for — the fan's "most likely trades involving my team", as an agent tool.
+
+```ts
+import { generateTrades, leagueSnapshot2026_27 } from "collective-bargaining-agreement";
+
+const feed = generateTrades(leagueSnapshot2026_27(), { focusTeamId: "TOR", maxResults: 5 });
+// feed.trades[0].headline        // { playerName, fromTeamId, toTeamId, salary, movability }
+// feed.trades[0].plausibility    // { score, components, weights }
+// feed.trades[0].rationale       // plain-language lines from signal facts
+// feed.diagnostics.disclaimer    // heuristic plausibility, not reporting
+```
+
+Transparent heuristics, labelled as such — no ML, no fake probabilities.
+There is no transaction-history training set in this package, and the
+snapshot carries no age, contract-years, position, performance, or
+standings data, so generation uses only cap-sheet signals, each documented
+in the output (`diagnostics.signalsUsed` / `missingSignals`):
+
+- **Apron/tax pressure** — payroll vs cap/tax/aprons, hard-cap room.
+- **Salary-band matchability** — mid-size contracts ($15–40M) move most;
+  max salaries and minimums less. Headline movability discounts top-two
+  star status, trade kickers, poison pills, aggregation locks, and is zero
+  when ineligible or no-trade.
+- **Restriction expiry** — trade-eligibility dates, including the Jan 15
+  wave.
+- **Roster salary-tier shape** and top-two salary concentration (position
+  data is absent; this is salary shape, not positional need).
+- **Pick inventory** (held firsts; pick-rich teams score as buyers) and
+  **trade-exception inventory** (absorption capacity; facilitator score).
+- **Unmodelled payroll gap** — dead money and unlikely bonuses.
+
+Team archetype scores (buyer/seller/facilitator) are exported via
+`teamSignals(state, teamId)`. Partner fit uses each archetype's percentile
+rank across the league, since the raw scores live on different scales.
+Seeds — acquire a seller-fit partner's movable high-salary players (its
+top-salary star always included as a candidate), sell the focus team's
+movable mid-size contracts to buyer-fit partners, or move the focus player
+— each run through the completion search (two-team first, facilitator
+retry on failure, because the Davis construction needed three teams and
+generation should discover that itself). Every generated package therefore
+validates legal and carries its value-fairness evaluation.
+
+Plausibility (0–100, weights exported as `GENERATION_WEIGHTS`) =
+0.35 fairness (`1/(1+imbalance/$12M)` under caller values, else the
+labelled salary-as-value default) + 0.30 pressure fit + 0.20 headline
+movability + 0.15 simplicity. At most two packages per headline player
+and per partner team, so variants cannot crowd out the feed. Each team's
+top two salaries are protected from filler suggestions — a focus team's
+stars are never seeded outgoing — unless the player is the explicit focus
+player or `protectStars: false`. Rationale lines state signal facts only
+("TOR payroll $208,051,402, hard-capped at the first apron with $963,598
+of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
+
+Honest limits: plausibility ranks fit to cap-sheet signals, not likelihood
+in any calibrated sense — a team below the tax with eight firsts (Washington
+in the snapshot) does not score as a seller no matter how famous its top
+salary is, so Davis packages surface through `focusPlayerId`, not the
+Toronto feed. Expiring contracts, the strongest real-world trade signal,
+are invisible until contract years enter the snapshot.
 
 ## League snapshot (built-in data)
 
@@ -491,7 +556,7 @@ From a local checkout instead: `"command": "node", "args": ["/path/to/cba-lib/di
 
 ### Hosted endpoint (streamable HTTP)
 
-The same eight tools over stateless streamable HTTP — no install, agents
+The same nine tools over stateless streamable HTTP — no install, agents
 connect by URL. Built and locally verified; deployment pending (see
 `docs/hosted-endpoint.md` for the standalone-worker vs site-worker
 options and exact steps). Target URL once live:
@@ -554,6 +619,11 @@ Tools:
   (verdicts, accuracy, notes), bugs replay caught, and known
   disagreements. The credibility check for `validate_trade` (see "Replay
   validation" below).
+- **`generate_trades`** — `{ options: { focusTeamId, focusPlayerId, ... } }`
+  in; ranked unprompted packages out, each legal with fairness evaluation,
+  plausibility breakdown, and rationale lines (see "Most-likely-trades
+  generation" above). Heuristic plausibility from cap-sheet signals, with
+  the disclaimer and missing signals in the output metadata.
 - **`max_incoming_salary`** — `{ payrollBefore, outgoingSalary }` quick
   ceiling check with tier reasoning. A ceiling only; `validate_trade` is
   the authority.

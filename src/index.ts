@@ -33,6 +33,14 @@ export type {
   CompletionSearchResult,
   TradeCompletion,
 } from "./complete.ts";
+export { GENERATION_WEIGHTS, generateTrades, teamSignals } from "./generate.ts";
+export type {
+  GenerateTradesOptions,
+  GenerateTradesResult,
+  GeneratedTrade,
+  PlausibilityBreakdown,
+  TeamSignals,
+} from "./generate.ts";
 export { SEASON_2026_27 } from "./constants.ts";
 export {
   LEAGUE_2026_27_SNAPSHOT,
