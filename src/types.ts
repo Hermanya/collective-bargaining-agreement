@@ -16,12 +16,72 @@ export interface ContractYear {
   guaranteed?: boolean;
 }
 
+/** A future option year on a contract. `year` is the season's start year
+ *  (2027 = the 2027-28 season). "eto" is an early-termination option,
+ *  modelled like a player option for control purposes. Current-season
+ *  options already exercised or declined are not listed. */
+export interface ContractOption {
+  year: number;
+  type: "player" | "team" | "eto";
+}
+
+/** A signed contract extension: additional seasons already agreed, whether
+ *  or not they have started. `startsYear` is the first extension season's
+ *  start year (2027 = 2027-28); `years` counts extension seasons only, not
+ *  seasons remaining on the prior deal; `totalValue` is the extension's
+ *  reported total (projected for maximum-salary deals, whose exact value
+ *  depends on the future cap). */
+export interface ContractExtension {
+  signedDate?: string; // ISO date
+  startsYear: number;
+  years: number;
+  totalValue?: number;
+}
+
+/**
+ * Contract-length facts for a player, as of the state's date. Optional and
+ * backward compatible: omit and the value/generation models treat contract
+ * length as unknown (single-season surplus, no expiring/extension signals).
+ *
+ * The built-in snapshot populates this from public contract tables (see
+ * snapshot metadata for sources and coverage); caller states may supply
+ * their own. Absence of a field means unknown, never asserted false — in
+ * particular `extensionEligible` is set only where a source names the
+ * player as extension-eligible with the decision outstanding.
+ */
+export interface PlayerContract {
+  /** Seasons remaining including the current one. 1 = expiring. */
+  yearsRemaining: number;
+  /** Salary per remaining season, current season first. Base salary as
+   *  published; may differ from Player.salary (the apron figure, which can
+   *  include unlikely bonuses) in the current season. Length should equal
+   *  yearsRemaining when present. */
+  salariesByYear?: number[];
+  /** Future option years only (see ContractOption). */
+  options?: ContractOption[];
+  /** Signed extension, when one is on the books. */
+  extension?: ContractExtension;
+  /** Extension-eligible with the decision outstanding, where sourced.
+   *  Absent = unknown, not ineligible. */
+  extensionEligible?: boolean;
+  /** Summer the player reaches free agency if the contract runs its
+   *  course, e.g. 2027 for a deal expiring after 2026-27. Option years are
+   *  counted as played out; an earlier player-option/ETO year can bring
+   *  free agency forward. */
+  freeAgencyYear: number;
+}
+
 export interface Player {
   id: string;
   name: string;
   /** Current-season salary. This is the outgoing matching figure for the sender. */
   salary: number;
   years?: ContractYear[];
+  /** Contract-length facts (years remaining, salaries by year, options,
+   *  signed extension, extension eligibility, free-agency year). Drives
+   *  multi-year surplus in the value model and expiring/extension signals
+   *  in generation. Omit when unknown. */
+  contract?: PlayerContract;
   /** Trade bonus as a fraction of salary, e.g. 0.15. Paid by the sending team;
    *  the receiving team's incoming figure (and payroll) includes it. */
   tradeKickerPct?: number;

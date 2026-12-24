@@ -19,11 +19,16 @@ import type { TradeValueEvaluation, ValuationOptions } from "./value.ts";
  *
  * This is transparent heuristics, not ML and not reporting. There is no
  * transaction-history training set in this package, and the snapshot
- * carries no age, contract-years, position, performance, or standings
- * data — the signals below are only what cap-sheet data supports, each
- * one documented and exported in the result. Plausibility ranks
+ * carries no age, position, performance, or standings data — the signals
+ * below are only what cap-sheet and contract-length data support, each
+ * one documented and exported in the result. Contract years (0.9.0) add
+ * expiring-contract movability, a signed-extension discount, and an
+ * extension-eligible uncertainty flag where sourced. Plausibility ranks
  * constructions by how well they fit those signals; it is not a
  * probability and says nothing about what any front office intends.
+ * Caller-asserted market preferences (options.values[].marketPreference)
+ * also move headline movability; the library asserts no preference
+ * itself.
  *
  * Method: score every team on cap-sheet signals (apron pressure, buyer /
  * seller / facilitator archetypes, pick and trade-exception inventory,
@@ -110,6 +115,19 @@ export interface TeamSignals {
    *  next 45 days (the Jan 15 eligibility wave in-season). */
   restrictionsExpiringSoon: { playerId: string; playerName: string; date: string }[];
   currentlyIneligibleCount: number;
+  /** Contract-length signals (0.9.0), from Player.contract where modelled.
+   *  Players without contract data count only in `unmodelled`. */
+  contractSignals: {
+    modelled: number;
+    unmodelled: number;
+    /** Expiring contracts (1 year remaining), salary descending. */
+    expiring: { playerId: string; playerName: string; salary: number }[];
+    expiringSalary: number;
+    /** Players with a signed extension on the books. */
+    extensionSigned: { playerId: string; playerName: string }[];
+    /** Extension-eligible with the decision outstanding, where sourced. */
+    extensionEligible: { playerId: string; playerName: string }[];
+  };
   topSalaries: { playerId: string; playerName: string; salary: number }[];
   notes: string[];
 }
@@ -141,6 +159,16 @@ export interface GeneratedTrade {
     toTeamId: string;
     salary: number;
     movability: number;
+    /** Contract-length facts when modelled: years remaining incl. current,
+     *  free-agency summer, expiring flag, signed-extension and
+     *  extension-eligible flags. */
+    contract?: {
+      yearsRemaining: number;
+      freeAgencyYear: number;
+      expiring: boolean;
+      extensionSigned: boolean;
+      extensionEligible: boolean;
+    };
   };
   partnerTeamId: string;
   /** Full legal trade; feed back into validateTrade/evaluateTrade. */
@@ -191,20 +219,22 @@ const round3 = (n: number) => Math.round(n * 1000) / 1000;
 const SIGNALS_USED = [
   "apron/tax pressure (payroll vs cap, tax, aprons; hard-cap room)",
   "salary-band matchability (mid-size contracts move most; max salaries and minimums less)",
+  "contract length (expiring deals move more; a signed extension discounts movability; extension-eligible uncertainty flagged where sourced)",
   "restriction expiry (trade-eligibility dates, incl. the Jan 15 wave; aggregation locks)",
   "roster salary-tier shape and top-two salary concentration (position data absent)",
   "draft-pick inventory (held firsts; pick-rich teams score as buyers)",
   "trade-exception inventory (absorption capacity; facilitator score)",
   "unmodelled payroll gap (dead money + unlikely bonuses)",
-  "value fairness of the finished package (caller values, else labelled salary-as-value)",
+  "value fairness of the finished package (caller values, else labelled salary-as-value; multi-year surplus when contract years are modelled)",
+  "caller-asserted market preference / expected next contract, when supplied in options.values (never asserted by the library)",
 ];
 
 const MISSING_SIGNALS = [
-  "contract years / expiring status (not in snapshot)",
   "player age and performance (no performance data bundled)",
   "positions / roster need by position (not in snapshot)",
   "standings / team direction (payroll is the only direction proxy)",
   "reported interest or rumours (generation is unprompted by design)",
+  "market preference and next-contract expectations unless the caller asserts them (no reporting bundled)",
 ];
 
 const DISCLAIMER =
@@ -276,6 +306,28 @@ export function teamSignals(state: LeagueState, teamId: string): TeamSignals {
       `${team.id} is hard-capped at the ${team.hardCap} apron with ${fmt(Math.max(0, hardCapRoom))} of room.`,
     );
   }
+  const withContract = team.players.filter((p) => p.contract);
+  const expiring = withContract
+    .filter((p) => p.contract!.yearsRemaining <= 1)
+    .sort((a, b) => b.salary - a.salary)
+    .map((p) => ({ playerId: p.id, playerName: p.name, salary: p.salary }));
+  const contractSignals = {
+    modelled: withContract.length,
+    unmodelled: team.players.length - withContract.length,
+    expiring,
+    expiringSalary: expiring.reduce((sum, p) => sum + p.salary, 0),
+    extensionSigned: withContract
+      .filter((p) => p.contract!.extension)
+      .map((p) => ({ playerId: p.id, playerName: p.name })),
+    extensionEligible: withContract
+      .filter((p) => p.contract!.extensionEligible)
+      .map((p) => ({ playerId: p.id, playerName: p.name })),
+  };
+  if (expiring.length > 0) {
+    notes.push(
+      `${team.id} has ${expiring.length} expiring contract(s) totalling ${fmt(contractSignals.expiringSalary)} (largest: ${expiring[0]!.playerName}).`,
+    );
+  }
   if (unmodelledPayrollGap > 10_000_000) {
     notes.push(
       `${team.id} carries ${fmt(unmodelledPayrollGap)} of unmodelled payroll (dead money / unlikely bonuses).`,
@@ -326,6 +378,7 @@ export function teamSignals(state: LeagueState, teamId: string): TeamSignals {
     topTwoSalaryShare: round3(topTwoSalaryShare),
     restrictionsExpiringSoon,
     currentlyIneligibleCount,
+    contractSignals,
     topSalaries: sorted
       .slice(0, 3)
       .map((p) => ({ playerId: p.id, playerName: p.name, salary: p.salary })),
@@ -338,8 +391,32 @@ export function teamSignals(state: LeagueState, teamId: string): TeamSignals {
  * the base (peak $15-40M), discounted for top-two-salary star status,
  * trade kickers and poison pills; zero when currently ineligible or
  * no-trade without consent.
+ *
+ * Contract-length signals (0.9.0), when Player.contract is modelled:
+ * expiring deals (1 year remaining) are the deadline's currency, x1.15;
+ * a signed extension is a commitment signal the other way — x0.7 while
+ * the extension seasons are still in the future, x0.85 once they have
+ * started; extension-eligible with the decision outstanding is
+ * uncertainty, x1.05. Caller-asserted market preference toward the
+ * destination (when known): preferred x1.1, avoided x0.6 — a preference
+ * is not a veto, so avoided destinations are discounted, never zeroed.
  */
-function movability(state: LeagueState, team: TeamState, player: Player): number {
+export const MOVABILITY_CONTRACT_FACTORS = {
+  expiring: 1.15,
+  extensionSignedFuture: 0.7,
+  extensionSignedStarted: 0.85,
+  extensionEligible: 1.05,
+  preferredDestination: 1.1,
+  avoidedDestination: 0.6,
+} as const;
+
+function movability(
+  state: LeagueState,
+  team: TeamState,
+  player: Player,
+  destinationTeamId?: string,
+  values?: ValuationOptions["values"],
+): number {
   if (player.contractType === "two-way") return 0;
   if (player.tradeEligibleDate && player.tradeEligibleDate > state.date) return 0;
   if (player.noTradeClause) return 0;
@@ -357,6 +434,26 @@ function movability(state: LeagueState, team: TeamState, player: Player): number
   if (player.tradeKickerPct) band *= 0.9;
   if (player.poisonPillIncomingSalary) band *= 0.8;
   if (player.aggregationLockedUntil && player.aggregationLockedUntil > state.date) band *= 0.7;
+  const contract = player.contract;
+  if (contract) {
+    if (contract.yearsRemaining <= 1) band *= MOVABILITY_CONTRACT_FACTORS.expiring;
+    if (contract.extension) {
+      const seasonStartYear = Number.parseInt(state.constants.season.slice(0, 4), 10) || 2026;
+      band *=
+        contract.extension.startsYear > seasonStartYear
+          ? MOVABILITY_CONTRACT_FACTORS.extensionSignedFuture
+          : MOVABILITY_CONTRACT_FACTORS.extensionSignedStarted;
+    }
+    if (contract.extensionEligible) band *= MOVABILITY_CONTRACT_FACTORS.extensionEligible;
+  }
+  const preference = values?.[player.id]?.marketPreference;
+  if (preference && destinationTeamId) {
+    if (preference.preferredTeamIds?.includes(destinationTeamId)) {
+      band *= MOVABILITY_CONTRACT_FACTORS.preferredDestination;
+    } else if (preference.avoidTeamIds?.includes(destinationTeamId)) {
+      band *= MOVABILITY_CONTRACT_FACTORS.avoidedDestination;
+    }
+  }
   return round3(clamp01(band));
 }
 
@@ -491,7 +588,7 @@ export function generateTrades(
       toTeamId: focusTeamId,
       partnerTeamId: focusPlayer.team.id,
       pressureFit: pairFit(focusPlayer.team.id, "acquire"),
-      movability: Math.max(0.3, movability(state, focusPlayer.team, focusPlayer.player)),
+      movability: Math.max(0.3, movability(state, focusPlayer.team, focusPlayer.player, focusTeamId, options.values)),
     });
   } else if (focusPlayer) {
     // Move the focus player: best-fit buyer partners.
@@ -504,7 +601,7 @@ export function generateTrades(
         toTeamId: partnerId,
         partnerTeamId: partnerId,
         pressureFit: pairFit(partnerId, "focus-player"),
-        movability: Math.max(0.3, movability(state, focusTeam, focusPlayer.player)),
+        movability: Math.max(0.3, movability(state, focusTeam, focusPlayer.player, partnerId, options.values)),
       });
     }
   } else {
@@ -520,7 +617,7 @@ export function generateTrades(
             !callerProtected.has(p.id) &&
             !(p.restrictedDestinations ?? []).includes(focusTeamId),
         )
-        .map((p) => ({ player: p, move: movability(state, partner, p) }))
+        .map((p) => ({ player: p, move: movability(state, partner, p, focusTeamId, options.values) }))
         .filter((h) => h.move > 0)
         .sort((a, b) => {
           const d =
@@ -540,7 +637,7 @@ export function generateTrades(
         !callerProtected.has(topSalary.id) &&
         !(topSalary.restrictedDestinations ?? []).includes(focusTeamId)
       ) {
-        const move = movability(state, partner, topSalary);
+        const move = movability(state, partner, topSalary, focusTeamId, options.values);
         if (move > 0) headlines.push({ player: topSalary, move });
       }
       for (const h of headlines) {
@@ -576,7 +673,7 @@ export function generateTrades(
           toTeamId: partnerId,
           partnerTeamId: partnerId,
           pressureFit: pairFit(partnerId, "sell"),
-          movability: h.move,
+          movability: movability(state, focusTeam, h.player, partnerId, options.values),
         });
       }
     }
@@ -638,8 +735,47 @@ export function generateTrades(
     lines.push(
       `Headline: ${hp.name} (${fmt(hp.salary)}) ${seed.fromTeamId} -> ${seed.toTeamId}` +
         (hp.tradeKickerPct ? `, ${Math.round(hp.tradeKickerPct * 100)}% trade kicker` : "") +
-        `; movability ${seed.movability} (salary band + restrictions).`,
+        `; movability ${seed.movability} (salary band + restrictions + contract length).`,
     );
+    if (hp.contract) {
+      const c = hp.contract;
+      const facts: string[] = [
+        c.yearsRemaining <= 1
+          ? `expiring contract (free agent summer ${c.freeAgencyYear}) — expiring deals are deadline currency`
+          : `${c.yearsRemaining} years remaining, free agent summer ${c.freeAgencyYear}`,
+      ];
+      if (c.extension) {
+        facts.push(
+          `signed extension on the books (${c.extension.years} yr from ${c.extension.startsYear}-${String(c.extension.startsYear + 1).slice(2)}` +
+            (c.extension.totalValue ? `, ${fmt(c.extension.totalValue)}` : "") +
+            `) — commitment signal, movability discounted`,
+        );
+      }
+      if (c.extensionEligible) {
+        facts.push(
+          "extension-eligible with the decision outstanding (sourced) — uncertainty flag, not a prediction he moves",
+        );
+      }
+      const futureOptions = (c.options ?? []).filter(
+        (o) => o.year > (Number.parseInt(state.constants.season.slice(0, 4), 10) || 2026),
+      );
+      if (futureOptions.length > 0) {
+        facts.push(
+          `option year(s): ${futureOptions.map((o) => `${o.year}-${String(o.year + 1).slice(2)} ${o.type}`).join(", ")}`,
+        );
+      }
+      lines.push(`Contract: ${facts.join("; ")}.`);
+    }
+    const preference = options.values?.[hp.id]?.marketPreference;
+    if (preference?.preferredTeamIds?.includes(seed.toTeamId)) {
+      lines.push(
+        `Caller-asserted market preference: ${hp.name} prefers ${seed.toTeamId} (supplied in options.values; not library reporting).`,
+      );
+    } else if (preference?.avoidTeamIds?.includes(seed.toTeamId)) {
+      lines.push(
+        `Caller-asserted market preference: ${hp.name} avoids ${seed.toTeamId} (supplied in options.values; discounted, not blocked — only a no-trade clause vetoes).`,
+      );
+    }
     const focusResult = completion.validation.teams.find((t) => t.teamId === focusTeamId);
     lines.push(
       `Legal construction with ${completion.addedMovements.length} added player(s)` +
@@ -762,6 +898,17 @@ export function generateTrades(
           toTeamId: seed.toTeamId,
           salary: seed.headlinePlayer.salary,
           movability: seed.movability,
+          ...(seed.headlinePlayer.contract
+            ? {
+                contract: {
+                  yearsRemaining: seed.headlinePlayer.contract.yearsRemaining,
+                  freeAgencyYear: seed.headlinePlayer.contract.freeAgencyYear,
+                  expiring: seed.headlinePlayer.contract.yearsRemaining <= 1,
+                  extensionSigned: Boolean(seed.headlinePlayer.contract.extension),
+                  extensionEligible: Boolean(seed.headlinePlayer.contract.extensionEligible),
+                },
+              }
+            : {}),
         },
         partnerTeamId: seed.partnerTeamId,
         trade: completion.trade,

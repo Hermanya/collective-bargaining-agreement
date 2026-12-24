@@ -1,0 +1,3868 @@
+{
+  "asOf": "2026-12-24",
+  "notes": "Salaries by season transcribed from Basketball-Reference 2026-27 player contracts table (site updated Dec 24, 2026), keyed Name|BRefTeam; arrays start 2026-27. Option markers (future seasons only, 2027-28 onward; current-season options already exercised/declined are omitted) transcribed from Massiveball contracts page (updated Dec 24, 2026), plus 2030-31/2031-32 options from Hoops Rumors extension trackers. Extensions from Hoops Rumors 2025/26 + 2026/27 extension trackers. Where BRef carries dead-money duplicate rows (waived/stretched), the row matching the snapshot salary is the live contract; a few live contracts BRef lists only as dead money are entered from Massiveball and marked in overrides.",
+  "salaries": {
+    "Stephen Curry|GSW": [
+      62587158,
+      55700000,
+      60156000
+    ],
+    "Nikola Jokic|DEN": [
+      59033114,
+      62841702
+    ],
+    "Jayson Tatum|BOS": [
+      58456566,
+      62786682,
+      67116798,
+      71446914
+    ],
+    "Anthony Davis|WAS": [
+      58456566,
+      62786682
+    ],
+    "Giannis Antetokounmpo|MIA": [
+      58456566,
+      62786682
+    ],
+    "Joel Embiid|PHI": [
+      58100000,
+      62748000,
+      67396000
+    ],
+    "Jaylen Brown|PHI": [
+      57078728,
+      61015192,
+      64951656
+    ],
+    "Devin Booker|PHO": [
+      57078728,
+      61015192,
+      64065952,
+      69191228
+    ],
+    "Karl-Anthony Towns|NYK": [
+      57078728,
+      61015192
+    ],
+    "Jimmy Butler|GSW": [
+      56832773
+    ],
+    "Paul George|BOS": [
+      54126380,
+      56586670
+    ],
+    "Kawhi Leonard|TOR": [
+      50300000,
+      56097561,
+      58902439
+    ],
+    "Donovan Mitchell|CLE": [
+      50105628,
+      60911900,
+      65784852,
+      70657804,
+      75530756
+    ],
+    "Cade Cunningham|DET": [
+      50105628,
+      53817156,
+      57528684,
+      61240212
+    ],
+    "Evan Mobley|CLE": [
+      50105628,
+      53817156,
+      57528684,
+      61240212
+    ],
+    "Jamal Murray|DEN": [
+      50105628,
+      53817156,
+      57528684
+    ],
+    "De'Aaron Fox|SAS": [
+      49800000,
+      53784000,
+      57768000,
+      61752000
+    ],
+    "Bam Adebayo|MIA": [
+      49800000,
+      53784000,
+      57768000
+    ],
+    "Luka Doncic|LAL": [
+      49800000,
+      53784000,
+      57768000
+    ],
+    "Trae Young|WAS": [
+      49488300,
+      50478066,
+      54437130,
+      58396194
+    ],
+    "Jaren Jackson Jr.|UTA": [
+      49000000,
+      50500000,
+      52000000,
+      53500000
+    ],
+    "Zach LaVine|SAC": [
+      48967380
+    ],
+    "Anthony Edwards|MIN": [
+      48924624,
+      52298736,
+      55672848
+    ],
+    "Tyrese Haliburton|IND": [
+      48924624,
+      52298736,
+      55672848
+    ],
+    "Pascal Siakam|IND": [
+      48924624,
+      52298736
+    ],
+    "Lauri Markkanen|UTA": [
+      46113154,
+      49824681,
+      53536209
+    ],
+    "Domantas Sabonis|SAC": [
+      45472000,
+      48608000
+    ],
+    "Kevin Durant|HOU": [
+      43902439,
+      46097561
+    ],
+    "OG Anunoby|NYK": [
+      42500000,
+      45431034,
+      48362068
+    ],
+    "Ja Morant|POR": [
+      42166510,
+      44886930
+    ],
+    "Zion Williamson|NOP": [
+      42166510,
+      44886930
+    ],
+    "Darius Garland|LAC": [
+      42166510,
+      44886930
+    ],
+    "Scottie Barnes|TOR": [
+      41754690,
+      44847630,
+      47940570,
+      51033510
+    ],
+    "Franz Wagner|ORL": [
+      41754690,
+      44847630,
+      47940570,
+      51033510
+    ],
+    "Jalen Williams|OKC": [
+      41500000,
+      44820000,
+      48140000,
+      51460000,
+      54780000
+    ],
+    "Chet Holmgren|OKC": [
+      41500000,
+      44820000,
+      48140000,
+      51460000,
+      54780000
+    ],
+    "Paolo Banchero|ORL": [
+      41500000,
+      44820000,
+      48140000,
+      51460000,
+      54780000
+    ],
+    "Austin Reaves|LAL": [
+      41240250,
+      44539470,
+      47838690,
+      51137910
+    ],
+    "Shai Gilgeous-Alexander|OKC": [
+      40806150,
+      61005000,
+      65885400,
+      70765800,
+      75646200
+    ],
+    "Michael Porter Jr.|NOP": [
+      40806150
+    ],
+    "Tyrese Maxey|PHI": [
+      40770520,
+      43582280,
+      46394040
+    ],
+    "LaMelo Ball|MIN": [
+      40770520,
+      43582280,
+      46394040
+    ],
+    "Jalen Duren|DET": [
+      40160643,
+      36947792,
+      38955824,
+      40963856,
+      42971885
+    ],
+    "Brandon Ingram|LAC": [
+      40000000,
+      41904762
+    ],
+    "Kyrie Irving|DAL": [
+      39491282,
+      42416562
+    ],
+    "Desmond Bane|ORL": [
+      39446090,
+      42166510,
+      44886930
+    ],
+    "Jalen Brunson|NYK": [
+      37739521,
+      40535041,
+      43330561
+    ],
+    "Rudy Gobert|MIN": [
+      36500000,
+      38000000
+    ],
+    "Jalen Green|NOP": [
+      36251166,
+      36000000
+    ],
+    "Alperen Sengun|HOU": [
+      35642202,
+      37339450,
+      39036697,
+      39036697
+    ],
+    "Jrue Holiday|POR": [
+      34800000,
+      37200000
+    ],
+    "Jerami Grant|MEM": [
+      34206898,
+      36413790
+    ],
+    "Jordan Poole|BRK": [
+      34044642
+    ],
+    "Aaron Gordon|LAC": [
+      33658037,
+      36350680,
+      39043323
+    ],
+    "Mikal Bridges|NYK": [
+      33482145,
+      36160714,
+      38839285,
+      41517856
+    ],
+    "Julius Randle|BRK": [
+      33333334,
+      35802468
+    ],
+    "Tyler Herro|MIL": [
+      33000000
+    ],
+    "Dejounte Murray|PHO": [
+      32785071,
+      30751504
+    ],
+    "Immanuel Quickley|TOR": [
+      32500000,
+      32500000,
+      32500000
+    ],
+    "Jalen Suggs|ORL": [
+      32400000,
+      29600000,
+      26800000,
+      26700000
+    ],
+    "James Harden|CLE": [
+      30647619,
+      32180000,
+      33712381
+    ],
+    "Derrick White|BOS": [
+      30348000,
+      32596000,
+      34844000
+    ],
+    "Walker Kessler|LAL": [
+      30232558,
+      31744186,
+      33255814,
+      34767442
+    ],
+    "Andrew Wiggins|MIA": [
+      30169644,
+      16346154,
+      17653846
+    ],
+    "Jalen Johnson|ATL": [
+      30000000,
+      30000000,
+      30000000,
+      30000000
+    ],
+    "RJ Barrett|TOR": [
+      29616071
+    ],
+    "Jarrett Allen|CLE": [
+      28000000,
+      30240000,
+      32480000
+    ],
+    "Draymond Green|GSW": [
+      27678571
+    ],
+    "Trey Murphy III|BRK": [
+      27000000,
+      29000000,
+      31000000
+    ],
+    "Devin Vassell|SAS": [
+      27000000,
+      24652174,
+      27000000
+    ],
+    "Myles Turner|MIL": [
+      26584164,
+      27850077,
+      29115990
+    ],
+    "Jaden McDaniels|MIN": [
+      26200001,
+      28006898,
+      29813790,
+      40000000
+    ],
+    "Dyson Daniels|ATL": [
+      25000000,
+      25000000,
+      25000000,
+      25000000
+    ],
+    "Josh Giddey|CHI": [
+      25000000,
+      25000000,
+      25000000
+    ],
+    "Fred VanVleet|HOU": [
+      25000000
+    ],
+    "De'Andre Hunter|SAC": [
+      24910714
+    ],
+    "Keegan Murray|SAC": [
+      24137936,
+      26068965,
+      27999999,
+      29931033,
+      31862067
+    ],
+    "Jabari Smith Jr.|HOU": [
+      23643411,
+      21751940,
+      23643411,
+      25534883,
+      27426355
+    ],
+    "Naz Reid|CHO": [
+      23275862,
+      25000000,
+      26724138,
+      28448276
+    ],
+    "Isaiah Hartenstein|OKC": [
+      23148148,
+      25000000,
+      26851852
+    ],
+    "Nic Claxton|CHI": [
+      23147727,
+      20943184
+    ],
+    "Cameron Johnson|DEN": [
+      23062500
+    ],
+    "Coby White|CHO": [
+      22839506,
+      24666667,
+      26493827
+    ],
+    "Miles Bridges|PHO": [
+      22826087
+    ],
+    "Christian Braun|DEN": [
+      21551726,
+      23275863,
+      25000000,
+      26724137,
+      28448274
+    ],
+    "Norman Powell|CHI": [
+      21500000,
+      22575000
+    ],
+    "CJ McCollum|ATL": [
+      21000000
+    ],
+    "Josh Hart|NYK": [
+      20923760,
+      22375280
+    ],
+    "Peyton Watson|CLE": [
+      20465116,
+      21488372,
+      22511628,
+      23534884
+    ],
+    "Kyle Kuzma|MIL": [
+      20345152
+    ],
+    "Ivica Zubac|IND": [
+      20342140,
+      21790300
+    ],
+    "Malik Monk|SAC": [
+      20190035,
+      21582451
+    ],
+    "Shaedon Sharpe|POR": [
+      20089287,
+      21696429,
+      23303571,
+      24910713
+    ],
+    "Dillon Brooks|PHO": [
+      19992727,
+      22530864,
+      24333333,
+      26135802
+    ],
+    "P.J. Washington|DAL": [
+      19813044,
+      21398088,
+      22983132,
+      24568176
+    ],
+    "Alex Caruso|OKC": [
+      19550160,
+      20998320,
+      22446480
+    ],
+    "Andrew Nembhard|IND": [
+      19550160,
+      20998320
+    ],
+    "Kristaps Porzingis|GSW": [
+      19512195,
+      20487805
+    ],
+    "Jakob Poeltl|TOR": [
+      19500000,
+      27300000,
+      29484000,
+      27300000
+    ],
+    "Ayo Dosunmu|MIN": [
+      19310345,
+      20855173,
+      22400001,
+      23944829,
+      25489652
+    ],
+    "Luguentz Dort|ATL": [
+      18222222
+    ],
+    "Grayson Allen|CHO": [
+      18125000,
+      19375000
+    ],
+    "Wendell Carter Jr.|ORL": [
+      18102000,
+      19550160,
+      20998320
+    ],
+    "Toumani Camara|POR": [
+      18080358,
+      19526786,
+      20973214,
+      22419642
+    ],
+    "Patrick Williams|CHI": [
+      18000000,
+      18000000,
+      18000000
+    ],
+    "Keldon Johnson|SAS": [
+      17500000
+    ],
+    "Daniel Gafford|DAL": [
+      17263584,
+      18126763,
+      18989942
+    ],
+    "Santi Aldama|DAL": [
+      17007043,
+      17007043
+    ],
+    "John Collins|DET": [
+      17000000,
+      17000000,
+      17000000
+    ],
+    "Victor Wembanyama|SAS": [
+      16868246,
+      43500000,
+      46980000,
+      50460000,
+      53940000,
+      57420000
+    ],
+    "Max Strus|LAC": [
+      16660836
+    ],
+    "Nikola Jovic|MIA": [
+      16200000,
+      14904000,
+      15096000,
+      16200000
+    ],
+    "Onyeka Okongwu|ATL": [
+      16120000,
+      16880000
+    ],
+    "Duncan Robinson|DET": [
+      15992957,
+      15151222
+    ],
+    "Terance Mann|NOP": [
+      15500000,
+      16000000
+    ],
+    "Gary Trent Jr.|MIL": [
+      15200000,
+      16400000,
+      16400000,
+      16000000
+    ],
+    "Brandon Miller|CHO": [
+      15104626,
+      36034483,
+      38917241,
+      41800000,
+      44682759,
+      47565517
+    ],
+    "Mitchell Robinson|BOS": [
+      15044000,
+      15796200,
+      16548400
+    ],
+    "Tobias Harris|SAS": [
+      15044000,
+      15796200
+    ],
+    "Obi Toppin|IND": [
+      15000000,
+      16025000
+    ],
+    "Isaiah Stewart|MEM": [
+      15000000,
+      15000000
+    ],
+    "Herbert Jones|NOP": [
+      14898786,
+      20858300,
+      22526964,
+      24195628
+    ],
+    "Caris LeVert|MIL": [
+      14809200
+    ],
+    "Dennis Schroder|CHO": [
+      14809200,
+      15514400
+    ],
+    "AJ Dybantsa|WAS": [
+      14748000,
+      15485760,
+      16223040,
+      20457254
+    ],
+    "Josh Green|UTA": [
+      14679012
+    ],
+    "Bobby Portis|MIA": [
+      14521414,
+      15597074
+    ],
+    "Cooper Flagg|DAL": [
+      14517480,
+      15208680,
+      19178146
+    ],
+    "Nickeil Alexander-Walker|ATL": [
+      14403710,
+      15161800,
+      15919890
+    ],
+    "Grant Williams|CHO": [
+      14265750
+    ],
+    "Jock Landale|ATL": [
+      14100000
+    ],
+    "Tari Eason|HOU": [
+      14051724,
+      15175862,
+      16300000,
+      17424138,
+      18548276
+    ],
+    "Rui Hachimura|DEN": [
+      14000000,
+      14000000
+    ],
+    "Corey Kispert|ATL": [
+      13975000,
+      13050000,
+      13050000
+    ],
+    "Robert Williams|POR": [
+      13968254,
+      14666667,
+      15365079
+    ],
+    "Quentin Grimes|LAL": [
+      13953489,
+      14651163,
+      15348837,
+      16046511
+    ],
+    "Julian Champagnie|SAS": [
+      13888889,
+      15000000,
+      16111111
+    ],
+    "Zaccharie Risacher|DAL": [
+      13826040,
+      17434637
+    ],
+    "Scoot Henderson|POR": [
+      13585523
+    ],
+    "Dorian Finney-Smith|ATL": [
+      13335000,
+      13335000,
+      13335000
+    ],
+    "Darryn Peterson|UTA": [
+      13195320,
+      13855320,
+      14515320,
+      18318335
+    ],
+    "Deni Avdija|POR": [
+      13125000,
+      11875000
+    ],
+    "Sandro Mamukelashvili|LAL": [
+      13000000,
+      12350000,
+      13000000,
+      13650000
+    ],
+    "Steven Adams|HOU": [
+      13000000,
+      11869566
+    ],
+    "Dylan Harper|SAS": [
+      12989040,
+      13607760,
+      17172994
+    ],
+    "Donte DiVincenzo|MIN": [
+      12535000
+    ],
+    "Moses Moody|GSW": [
+      12500000,
+      13425925
+    ],
+    "Jarred Vanderbilt|LAL": [
+      12428571,
+      13285714
+    ],
+    "Davion Mitchell|MIA": [
+      12400000
+    ],
+    "Alex Sarr|WAS": [
+      12370680,
+      15611798
+    ],
+    "Amen Thompson|HOU": [
+      12258609,
+      35862069,
+      38731034,
+      41600000,
+      44468966,
+      47337931
+    ],
+    "Cameron Boozer|MEM": [
+      11849760,
+      12441840,
+      13034880,
+      16476089
+    ],
+    "Isaac Okoro|CHI": [
+      11814814
+    ],
+    "Mark Williams|PHO": [
+      11728395,
+      12666667,
+      13604938
+    ],
+    "VJ Edgecombe|PHI": [
+      11663880,
+      12219720,
+      15445727
+    ],
+    "Isaiah Joe|DET": [
+      11323006,
+      11323006
+    ],
+    "Ausar Thompson|DET": [
+      11117925,
+      26724138,
+      28862069,
+      31000000,
+      33137931,
+      35275862
+    ],
+    "Reed Sheppard|HOU": [
+      11108880,
+      14041625
+    ],
+    "Aaron Nesmith|IND": [
+      11000000,
+      19418000,
+      20971440
+    ],
+    "T.J. McConnell|IND": [
+      11000000,
+      11800000,
+      11800000
+    ],
+    "Royce O'Neale|CHO": [
+      10875000,
+      11625000
+    ],
+    "Sam Hauser|BOS": [
+      10848215,
+      11651785,
+      12455356
+    ],
+    "Collin Gillespie|PHO": [
+      10714286,
+      11571429,
+      12428571,
+      13285714
+    ],
+    "Caleb Wilson|CHI": [
+      10683720,
+      11217960,
+      11752320,
+      14866685
+    ],
+    "Jusuf Nurkic|UTA": [
+      10576923,
+      11423077
+    ],
+    "Kon Knueppel|CHO": [
+      10516560,
+      11017560,
+      13937214
+    ],
+    "Derrick Jones Jr.|DEN": [
+      10476190
+    ],
+    "Luke Kornet|SAS": [
+      10450000,
+      9900000,
+      9350000
+    ],
+    "Anthony Black|ORL": [
+      10106316
+    ],
+    "A.J. Green|MIL": [
+      10044644,
+      10848215,
+      11651786,
+      12455355
+    ],
+    "Stephon Castle|SAS": [
+      10015920,
+      12670139
+    ],
+    "Caleb Martin|DAL": [
+      10001493,
+      9371351
+    ],
+    "Day'Ron Sharpe|BRK": [
+      10000000,
+      10000000
+    ],
+    "Keaton Wagler|LAC": [
+      9674760,
+      10158240,
+      10641960,
+      13483364
+    ],
+    "Buddy Hield|CHI": [
+      9658536,
+      10097560
+    ],
+    "Ace Bailey|UTA": [
+      9523080,
+      9976560,
+      12640302
+    ],
+    "Naji Marshall|DAL": [
+      9428571,
+      18195600,
+      17285820,
+      16376040
+    ],
+    "Jalen Smith|CHI": [
+      9428571
+    ],
+    "Collin Sexton|LAL": [
+      9366000,
+      9834300
+    ],
+    "Moritz Wagner|BRK": [
+      9268293,
+      9731707
+    ],
+    "Bilal Coulibaly|WAS": [
+      9240012
+    ],
+    "Aaron Wiggins|ATL": [
+      9224300,
+      8345797,
+      8345797
+    ],
+    "Ty Jerome|MEM": [
+      9220050,
+      9659100
+    ],
+    "Brook Lopez|LAC": [
+      9187500
+    ],
+    "Sam Merrill|CLE": [
+      9160715,
+      9839285,
+      10517856
+    ],
+    "Ron Holland|DET": [
+      9069600,
+      11491183
+    ],
+    "Dean Wade|PHI": [
+      9000000,
+      9450000,
+      9900000,
+      10350000
+    ],
+    "Mikel Brown Jr.|BRK": [
+      8787000,
+      9226440,
+      9666000,
+      12256488
+    ],
+    "Keon Ellis|BRK": [
+      8780488,
+      9219512
+    ],
+    "Tre Johnson|WAS": [
+      8649600,
+      9061680,
+      11490211
+    ],
+    "Jarace Walker|IND": [
+      8478542
+    ],
+    "Kevin Huerter|DET": [
+      8333333,
+      9000000,
+      9666667
+    ],
+    "Zach Collins|CHI": [
+      8292683,
+      8707317
+    ],
+    "Quinten Post|MEM": [
+      8285714,
+      8700000,
+      9114286
+    ],
+    "Max Christie|DAL": [
+      8285714,
+      8857143
+    ],
+    "Tidjane Salaun|CHO": [
+      8237880,
+      10445633
+    ],
+    "Deandre Ayton|WAS": [
+      8104000
+    ],
+    "Kelly Oubre Jr.|IND": [
+      8050000,
+      8450000
+    ],
+    "Darius Acuff Jr.|SAC": [
+      8021640,
+      8422920,
+      8823600,
+      11205972
+    ],
+    "Jonathan Isaac|ORL": [
+      10449421
+    ],
+    "Tre Mann|WAS": [
+      8000000,
+      8000000
+    ],
+    "Harrison Barnes|SAS": [
+      8000000
+    ],
+    "Tre Jones|CHI": [
+      8000000,
+      8000000
+    ],
+    "Jeremiah Fears|NOP": [
+      7896240,
+      8271960,
+      10505389
+    ],
+    "Taylor Hendricks|MEM": [
+      7805900
+    ],
+    "Bennedict Mathurin|NOP": [
+      7804878,
+      8195122
+    ],
+    "Jaylin Williams|OKC": [
+      7774648,
+      7774648
+    ],
+    "Payton Pritchard|BOS": [
+      7767857,
+      8303571,
+      21228200,
+      22926456
+    ],
+    "Goga Bitadze|ORL": [
+      7608696
+    ],
+    "Donovan Clingan|POR": [
+      7519920,
+      9550298
+    ],
+    "Zeke Nnaji|LAC": [
+      7466667,
+      7466667
+    ],
+    "Cason Wallace|OKC": [
+      7420806,
+      23965517,
+      25882759,
+      27800000,
+      29717241,
+      31634483
+    ],
+    "Kingston Flemings|ATL": [
+      7348680,
+      7716120,
+      8083680,
+      10282441
+    ],
+    "Dereck Lively II|DAL": [
+      7239131
+    ],
+    "Egor Demin|BRK": [
+      7233720,
+      7578240,
+      9639522
+    ],
+    "Gradey Dick|LAC": [
+      7131511
+    ],
+    "Clint Capela|HOU": [
+      7035000,
+      7370000
+    ],
+    "Jordan Hawkins|MEM": [
+      7021895
+    ],
+    "Isaiah Jackson|LAC": [
+      7000000,
+      6400000
+    ],
+    "Rob Dillingham|CHO": [
+      6889320
+    ],
+    "Al Horford|GSW": [
+      6822000,
+      7163100
+    ],
+    "Morez Johnson Jr.|DAL": [
+      6754800,
+      7093080,
+      7430640,
+      9466636
+    ],
+    "Collin Murray-Boyles|TOR": [
+      6649560,
+      6966000,
+      8874684
+    ],
+    "Keyonte George|UTA": [
+      6563925,
+      28700000,
+      29848000,
+      31041920,
+      32283597,
+      33574941
+    ],
+    "Tim Hardaway Jr.|MIA": [
+      6500000
+    ],
+    "Saddiq Bey|NOP": [
+      6440678,
+      17129630,
+      18500000,
+      19870370
+    ],
+    "Brayden Burries|MIL": [
+      6417360,
+      6738000,
+      7058520,
+      8999614
+    ],
+    "Zach Edey|MEM": [
+      6332760,
+      8067937
+    ],
+    "Khaman Maluach|PHO": [
+      6316680,
+      6617160,
+      8436880
+    ],
+    "Yaxel Lendeborg|GSW": [
+      6096240,
+      6401280,
+      6706200,
+      8899128
+    ],
+    "Luke Kennard|PHO": [
+      6064000,
+      6367200
+    ],
+    "Jonathan Kuminga|MIN": [
+      6064000,
+      6367200
+    ],
+    "Marcus Smart|HOU": [
+      6064000,
+      6367200
+    ],
+    "Cody Williams|MIN": [
+      6015600,
+      7669890
+    ],
+    "Cedric Coward|MEM": [
+      6001080,
+      6286920,
+      8342743
+    ],
+    "Spencer Jones|DEN": [
+      6000000,
+      5750000
+    ],
+    "Jaxson Hayes|UTA": [
+      6000000,
+      6000000
+    ],
+    "Josh Okogie|UTA": [
+      6000000,
+      6000000
+    ],
+    "Anfernee Simons|PHI": [
+      6000000,
+      6300000
+    ],
+    "Jake LaRavia|LAL": [
+      6000000
+    ],
+    "Jaden Hardy|LAL": [
+      6000000,
+      6000000
+    ],
+    "D'Angelo Russell|MEM": [
+      5969250
+    ],
+    "Jaime Jaquez Jr.|MIL": [
+      5939141
+    ],
+    "Nicolas Batum|LAC": [
+      5881680
+    ],
+    "Jordan Goodwin|PHO": [
+      5864198,
+      6333333,
+      6802469
+    ],
+    "Aday Mara|OKC": [
+      5791680,
+      6081480,
+      6371160,
+      8779459
+    ],
+    "Ousmane Dieng|MIL": [
+      5750000,
+      5750000,
+      5750000
+    ],
+    "Matas Buzelis|CHI": [
+      5715360,
+      7584283
+    ],
+    "Noa Essengue|CHI": [
+      5701200,
+      5972760,
+      8230464
+    ],
+    "Kris Dunn|DEN": [
+      5684800
+    ],
+    "Brandin Podziemski|GSW": [
+      5679459,
+      18965517,
+      20482759,
+      22000000,
+      23517241,
+      25034483
+    ],
+    "Paul Reed|DET": [
+      5602689
+    ],
+    "Khris Middleton|WAS": [
+      5591122,
+      5870678,
+      6150234
+    ],
+    "Nate Ament|MIL": [
+      5502000,
+      5777280,
+      6052200,
+      8648594
+    ],
+    "Precious Achiuwa|SAC": [
+      5477000,
+      5750850
+    ],
+    "De'Anthony Melton|GSW": [
+      5477000,
+      5750850
+    ],
+    "Nikola Topic|OKC": [
+      5429760
+    ],
+    "Derik Queen|NOP": [
+      5416080,
+      5673840,
+      8107918
+    ],
+    "Noah Clowney|BRK": [
+      5414034
+    ],
+    "Landry Shamet|NYK": [
+      5357143,
+      5785714,
+      6214286,
+      6642857
+    ],
+    "Kris Murray|MEM": [
+      5315004
+    ],
+    "Jordan Miller|LAC": [
+      5300000,
+      5000000,
+      5000000
+    ],
+    "Hannes Steinbach|CHO": [
+      5227200,
+      5488560,
+      5750160,
+      8515987
+    ],
+    "Marcus Sasser|DAL": [
+      5198983
+    ],
+    "Devin Carter|ATL": [
+      5158080
+    ],
+    "Carter Bryant|SAS": [
+      5145360,
+      5390640,
+      7983539
+    ],
+    "Ben Sheppard|IND": [
+      5031669
+    ],
+    "Kenrich Williams|OKC": [
+      5000000
+    ],
+    "Dailyn Swain|CHI": [
+      4965480,
+      5213760,
+      5461920,
+      8373124
+    ],
+    "Bub Carrington|WAS": [
+      4900560,
+      7257730
+    ],
+    "Thomas Sorber|OKC": [
+      4887720,
+      5120400,
+      7849573
+    ],
+    "Brice Sensabaugh|UTA": [
+      4862237
+    ],
+    "Julian Strawther|DEN": [
+      4826931
+    ],
+    "Bennett Stirtz|OKC": [
+      4717320,
+      4953240,
+      5189400,
+      7960540
+    ],
+    "Kel'el Ware|MIL": [
+      4654920,
+      7135992
+    ],
+    "Yang Hansen|POR": [
+      4643520,
+      4864920,
+      7462788
+    ],
+    "Gui Santos|GSW": [
+      4629630,
+      5000000,
+      5370370
+    ],
+    "Jose Alvarado|NYK": [
+      4500000,
+      4860000,
+      5220000
+    ],
+    "Josh Minott|BRK": [
+      4500000,
+      4500000
+    ],
+    "Ebuka Okorie|DET": [
+      4481280,
+      4705440,
+      4929360,
+      7571497
+    ],
+    "Jared McCain|OKC": [
+      4422600,
+      6784268
+    ],
+    "Joan Beringer|MIN": [
+      4411200,
+      4621200,
+      7098163
+    ],
+    "Christian Anderson Jr.|CHO": [
+      4257480,
+      4470000,
+      4683120,
+      7202639
+    ],
+    "Dalton Knecht|LAL": [
+      4201080
+    ],
+    "Walter Clayton|MEM": [
+      4190520
+    ],
+    "Allen Graves|TOR": [
+      4065720,
+      4268880,
+      4472640,
+      6887866
+    ],
+    "Nolan Traore|BRK": [
+      4002000,
+      4193040,
+      6457282
+    ],
+    "Ryan Rollins|MIL": [
+      4000000,
+      4000000
+    ],
+    "Daniss Jenkins|DET": [
+      4000000
+    ],
+    "Tristan Da Silva|ORL": [
+      3991200,
+      6138466
+    ],
+    "Miles McBride|NYK": [
+      3956523
+    ],
+    "Javonte Green|DET": [
+      3943679
+    ],
+    "Jayden Quaintance|SAS": [
+      3902760,
+      4097880,
+      4292880,
+      6619621
+    ],
+    "DeAndre Jordan|NOP": [
+      3876529,
+      4070355
+    ],
+    "LeBron James|PHI": [
+      3876529,
+      4070355
+    ],
+    "Svi Mykhailiuk|UTA": [
+      3850000,
+      4025000
+    ],
+    "Kasparas Jakucionis|MIL": [
+      3841680,
+      4024440,
+      6205687
+    ],
+    "Gary Harris|DET": [
+      3815861
+    ],
+    "Taurean Prince|DET": [
+      3815861
+    ],
+    "Pat Connaughton|CHO": [
+      3815861
+    ],
+    "Ja'Kobe Walter|TOR": [
+      3811800,
+      5870172
+    ],
+    "Karim Lopez|MEM": [
+      3746760,
+      3934320,
+      4121760,
+      6565964
+    ],
+    "Cole Anthony|MEM": [
+      3700000,
+      3700000
+    ],
+    "Will Riley|WAS": [
+      3688320,
+      3864000,
+      6155352
+    ],
+    "Jaylon Tyson|CLE": [
+      3658560,
+      5641500
+    ],
+    "Labaron Philon Jr.|PHI": [
+      3597120,
+      3776760,
+      3956760,
+      6508871
+    ],
+    "Drake Powell|BRK": [
+      3540600,
+      3709320,
+      6101832
+    ],
+    "Yves Missi|NOP": [
+      3512760,
+      5595827
+    ],
+    "Zuby Ejiofor|ATL": [
+      3453360,
+      3626160,
+      3798360,
+      6445818
+    ],
+    "Dominick Barlow|PHI": [
+      3415000
+    ],
+    "Ariel Hukporti|PHI": [
+      3400000
+    ],
+    "Asa Newell|ATL": [
+      3399480,
+      3560880,
+      6042814
+    ],
+    "DaRon Holmes|DEN": [
+      3372120
+    ],
+    "Cameron Carr|LAL": [
+      3315360,
+      3481080,
+      3646800,
+      6378253
+    ],
+    "Mo Bamba|UTA": [
+      3286399,
+      3681991
+    ],
+    "Nique Clifford|OKC": [
+      3263400,
+      3418800,
+      5979481
+    ],
+    "AJ Johnson|NOP": [
+      3237120,
+      5493394
+    ],
+    "Sergio de Larrea|DAL": [
+      3182280,
+      3341280,
+      3500880,
+      6305086
+    ],
+    "Ron Harper Jr.|BOS": [
+      3150752,
+      3308290,
+      3465828,
+      3779359
+    ],
+    "Jase Richardson|ORL": [
+      3132360,
+      3282000,
+      5910882
+    ],
+    "Kyshawn George|WAS": [
+      3108000,
+      5435892
+    ],
+    "Nassir Little|PHO": [
+      3107143,
+      3107143,
+      3107143
+    ],
+    "Jaylen Clark|MIN": [
+      3086420,
+      3333334,
+      3580246
+    ],
+    "Tarris Reed Jr.|SAS": [
+      3076920,
+      3230520,
+      3384480,
+      6102218
+    ],
+    "Ben Saraf|BRK": [
+      3028560,
+      3172920,
+      5720776
+    ],
+    "Tarik Biberovic|DAL": [
+      3000000,
+      3000000
+    ],
+    "Kyle Filipowski|UTA": [
+      3000000,
+      3000000
+    ],
+    "Chris Cenac Jr.|BOS": [
+      2988120,
+      3137640,
+      3287400,
+      5930470
+    ],
+    "Pacome Dadiet|NYK": [
+      2983680,
+      5373608
+    ],
+    "Joshua Jefferson|BRK": [
+      2969520,
+      3118560,
+      3266880,
+      5896718
+    ],
+    "Alex Karaban|SAC": [
+      2948280,
+      3095640,
+      3243120,
+      5853832
+    ],
+    "Danny Wolf|BRK": [
+      2941440,
+      3081840,
+      5559640
+    ],
+    "Koa Peat|PHO": [
+      2926800,
+      3073080,
+      3219840,
+      5811811
+    ],
+    "Hugo Gonzalez|BOS": [
+      2923560,
+      3062640,
+      5528065
+    ],
+    "Liam McNeeley|CHO": [
+      2902080,
+      3040320,
+      5487778
+    ],
+    "Yanic Konan Niederhauser|LAC": [
+      2880960,
+      3018480,
+      5448356
+    ],
+    "Ajay Mitchell|OKC": [
+      2850000,
+      2850000
+    ],
+    "Bones Hyland|MIN": [
+      2845883
+    ],
+    "Terrence Shannon Jr.|MIN": [
+      2801640,
+      5054159
+    ],
+    "Micah Potter|POR": [
+      2801346
+    ],
+    "Jericho Sims|MIL": [
+      2801346
+    ],
+    "Luka Garza|BOS": [
+      2801346
+    ],
+    "Ryan Dunn|PHO": [
+      2784240,
+      5025553
+    ],
+    "Isaiah Collier|UTA": [
+      2763960,
+      4988948
+    ],
+    "Baylor Scheierman|BOS": [
+      2744040,
+      4952993
+    ],
+    "Neemias Queta|BOS": [
+      2667944,
+      12500000,
+      13500000,
+      14500000,
+      15500000
+    ],
+    "Justin Champagnie|WAS": [
+      2667944,
+      3005085
+    ],
+    "Vit Krejci|POR": [
+      2667944,
+      3005085
+    ],
+    "Jay Huff|IND": [
+      2667944,
+      3005085
+    ],
+    "Kobe Sanders|LAC": [
+      2622139,
+      2753246,
+      2884353,
+      3019474
+    ],
+    "Jamaree Bouyea|PHO": [
+      2584539
+    ],
+    "Jamal Cain|ORL": [
+      2584539
+    ],
+    "Bryce McGowens|NOP": [
+      2584539,
+      2934742
+    ],
+    "Jabari Walker|PHI": [
+      2584539
+    ],
+    "Dru Smith|MIA": [
+      2584539,
+      2934742
+    ],
+    "Pete Nance|MIL": [
+      2537526
+    ],
+    "Olivier-Maxence Prosper|MEM": [
+      2497812
+    ],
+    "Sidy Cissoko|POR": [
+      2497812
+    ],
+    "Scotty Pippen Jr.|MEM": [
+      2461462,
+      2789215
+    ],
+    "Moussa Diabate|CHO": [
+      2461462
+    ],
+    "Daeqwon Plowden|SAC": [
+      2449421,
+      2664401
+    ],
+    "Isaiah Crawford|HOU": [
+      2449421,
+      2664401
+    ],
+    "Anthony Gill|WAS": [
+      2449421
+    ],
+    "Tony Bradley|UTA": [
+      2449421
+    ],
+    "Kyle Anderson|TOR": [
+      2449421
+    ],
+    "Jordan McLaughlin|SAS": [
+      2449421
+    ],
+    "Branden Carlson|POR": [
+      2449421
+    ],
+    "Jevon Carter|ORL": [
+      2449421
+    ],
+    "Nikola Vucevic|ORL": [
+      2449421
+    ],
+    "Jordan Clarkson|NYK": [
+      2449421
+    ],
+    "Andre Drummond|NYK": [
+      2449421
+    ],
+    "Trey Lyles|MIN": [
+      2449421
+    ],
+    "Nick Richards|MIA": [
+      2449421
+    ],
+    "Simone Fontecchio|MIA": [
+      2449421
+    ],
+    "Matisse Thybulle|LAL": [
+      2449421
+    ],
+    "Ziaire Williams|LAL": [
+      2449421
+    ],
+    "Kevon Looney|LAL": [
+      2449421
+    ],
+    "Larry Nance Jr.|IND": [
+      2449421
+    ],
+    "Jae'Sean Tate|HOU": [
+      2449421
+    ],
+    "Bogdan Bogdanovic|HOU": [
+      2449421
+    ],
+    "Gary Payton II|GSW": [
+      2449421
+    ],
+    "Charles Bassey|GSW": [
+      2449421
+    ],
+    "DeMar DeRozan|DEN": [
+      2449421
+    ],
+    "Marvin Bagley III|DEN": [
+      2449421
+    ],
+    "Tyus Jones|DEN": [
+      2449421
+    ],
+    "Mario Hezonja|CLE": [
+      2449421
+    ],
+    "Thomas Bryant|CLE": [
+      2449421
+    ],
+    "Mike Conley|BOS": [
+      2449421
+    ],
+    "Ben Simmons|SAC": [
+      2449421
+    ],
+    "James Wiseman|NYK": [
+      2449421
+    ],
+    "Trendon Watford|NOP": [
+      2449421
+    ],
+    "Georges Niang|GSW": [
+      2449421
+    ],
+    "Brandon Williams|GSW": [
+      2449421
+    ],
+    "Cam Spencer|MEM": [
+      2411090,
+      2616754,
+      2830685
+    ],
+    "Justin Edwards|PHI": [
+      2411090,
+      2616754
+    ],
+    "Tolu Smith|DET": [
+      2411090
+    ],
+    "Nae'Qwan Tomlin|CLE": [
+      2411090
+    ],
+    "Sion James|CHO": [
+      2411090,
+      2525901,
+      2735698
+    ],
+    "Ryan Kalkbrenner|CHO": [
+      2411090,
+      2525901,
+      2735698
+    ],
+    "Jordan Walsh|BOS": [
+      2406205,
+      4629630,
+      5000000,
+      5370370
+    ],
+    "Trayce Jackson-Davis|TOR": [
+      2406205
+    ],
+    "GG Jackson II|MEM": [
+      2406205
+    ],
+    "Craig Porter Jr.|CLE": [
+      2406205
+    ],
+    "Leonard Miller|CHI": [
+      2406205
+    ],
+    "Mouhamed Gueye|ATL": [
+      2406205
+    ],
+    "Pelle Larsson|MIA": [
+      2296271,
+      13392857,
+      14464286,
+      15535714,
+      16607143
+    ],
+    "Oso Ighodaro|PHO": [
+      2296271,
+      2486995,
+      8950617,
+      9666667,
+      10382716
+    ],
+    "Jamal Shead|TOR": [
+      2296271,
+      7407407,
+      8000000,
+      8592593
+    ],
+    "Tyler Kolek|NYK": [
+      2296271,
+      2486995
+    ],
+    "Karlo Matkovic|NOP": [
+      2296271
+    ],
+    "Johnny Furphy|IND": [
+      2296271,
+      2486995
+    ],
+    "Jamison Battle|TOR": [
+      2296271
+    ],
+    "Adem Bona|PHI": [
+      2296271,
+      2486995
+    ],
+    "Jaylen Wells|MEM": [
+      2296271,
+      2486995
+    ],
+    "Bronny James|LAL": [
+      2296271,
+      2486995
+    ],
+    "Mohamed Diawara|NYK": [
+      2232143,
+      2410714,
+      2589286,
+      2767857
+    ],
+    "JaVale McGee|DAL": [
+      2208856,
+      2208856
+    ],
+    "Alijah Martin|TOR": [
+      2185116,
+      2571895
+    ],
+    "Moussa Cisse|DAL": [
+      2185116,
+      2571895
+    ],
+    "Cam Thomas|UTA": [
+      2175301,
+      3219451
+    ],
+    "Rasheer Fleming|PHO": [
+      2150917,
+      2525901,
+      2735698
+    ],
+    "Maxime Raynaud|SAC": [
+      2150917,
+      2525901
+    ],
+    "Noah Penda|ORL": [
+      2150917,
+      2525901,
+      2735698
+    ],
+    "Micah Peavy|MEM": [
+      2150917
+    ],
+    "Adou Thiero|LAL": [
+      2150917,
+      2525901
+    ],
+    "Johni Broome|LAC": [
+      2150917
+    ],
+    "Will Richard|GSW": [
+      2150917,
+      2525901,
+      2735698
+    ],
+    "Chaz Lanier|DET": [
+      2150917,
+      2525901,
+      2735698
+    ],
+    "Tyrese Proctor|CLE": [
+      2150917,
+      2525901,
+      2735698
+    ],
+    "Ryan Nembhard|CHO": [
+      2150917
+    ],
+    "Myron Gardner|MIA": [
+      2150917,
+      2525901
+    ],
+    "John Konchar|MIN": [
+      2055000,
+      2055000,
+      2055000
+    ],
+    "Gabe Vincent|SAC": [
+      1970799
+    ],
+    "Cam Whitmore|CLE": [
+      1819437,
+      1819437,
+      1819437
+    ],
+    "Drew Peterson|CHI": [
+      1750018,
+      2756912
+    ],
+    "Baba Miller|LAC": [
+      1705630,
+      2294370,
+      2694363,
+      2918152
+    ],
+    "Blake Wesley|IND": [
+      1604793
+    ],
+    "Isaiah Evans|MIN": [
+      1357763,
+      2294370,
+      2694363,
+      2918152
+    ],
+    "Bogoljub Markovic|MIL": [
+      1357763,
+      2294370,
+      2694363,
+      2918152
+    ],
+    "Meleek Thomas|CLE": [
+      1357763,
+      2294370,
+      2694363,
+      2918152
+    ],
+    "Emanuel Sharp|SAC": [
+      1357763,
+      2294370,
+      2694363
+    ],
+    "Ryan Conwell|MIA": [
+      1357763,
+      2294370,
+      2694363
+    ],
+    "Henri Veesaar|ATL": [
+      1357763,
+      2294370,
+      2694363,
+      2918152
+    ],
+    "Jaden Bradley|TOR": [
+      1357763,
+      2294370,
+      2694363,
+      2918152
+    ],
+    "Bruce Thornton|HOU": [
+      1357763,
+      2294370,
+      2694363,
+      2918152
+    ],
+    "Trevon Brazile|DEN": [
+      1357763
+    ],
+    "Khalifa Diop|CLE": [
+      1357763,
+      2294370,
+      2694363,
+      2918152
+    ],
+    "Alpha Diallo|DEN": [
+      1357763
+    ],
+    "Haywood Highsmith|PHO": [
+      1000000
+    ],
+    "E.J. Liddell|PHO": [
+      706898
+    ],
+    "Vasilije Micic|MIL": [
+      666667,
+      666667
+    ],
+    "Mason Plumlee|SAC": [
+      646088
+    ],
+    "Mamadi Diakite|MEM": [
+      464050
+    ],
+    "Taj Gibson|NOP": [
+      148828
+    ],
+    "Lawson Lovering|MEM": [
+      125581
+    ]
+  },
+  "options": {
+    "Kyrie Irving": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Santi Aldama": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Cooper Flagg": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Zaccharie Risacher": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Caleb Martin": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Max Christie": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Morez Johnson Jr.": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Sergio de Larrea": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Tarik Biberovic": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Nikola Jokic": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Rui Hachimura": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Zeke Nnaji": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Stephen Curry": [
+      [
+        2028,
+        "player"
+      ]
+    ],
+    "Kristaps Porzingis": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Yaxel Lendeborg": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "De'Anthony Melton": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Gui Santos": [
+      [
+        2028,
+        "player"
+      ]
+    ],
+    "Will Richard": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Kevin Durant": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Alperen Sengun": [
+      [
+        2029,
+        "player"
+      ]
+    ],
+    "Reed Sheppard": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Marcus Smart": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Bruce Thornton": [
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Brandon Ingram": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Aaron Gordon": [
+      [
+        2028,
+        "player"
+      ]
+    ],
+    "Keaton Wagler": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Bradley Beal": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Jordan Miller": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Yanic Konan Niederhauser": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Kobe Sanders": [
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Baba Miller": [
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Luka Doncic": [
+      [
+        2028,
+        "player"
+      ]
+    ],
+    "Austin Reaves": [
+      [
+        2029,
+        "player"
+      ]
+    ],
+    "Walker Kessler": [
+      [
+        2029,
+        "player"
+      ]
+    ],
+    "Quentin Grimes": [
+      [
+        2029,
+        "player"
+      ]
+    ],
+    "Sandro Mamukelashvili": [
+      [
+        2029,
+        "player"
+      ]
+    ],
+    "Jarred Vanderbilt": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Jaden Hardy": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Cameron Carr": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Bronny James": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Adou Thiero": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Jerami Grant": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Isaiah Stewart": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Cameron Boozer": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Ty Jerome": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Zach Edey": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Cedric Coward": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Karim Lopez": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Cam Spencer": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Jaylen Wells": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Rudy Gobert": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Jonathan Kuminga": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Cody Williams": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Joan Beringer": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Terrence Shannon Jr.": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Isaiah Evans": [
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Jalen Green": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Herbert Jones": [
+      [
+        2029,
+        "player"
+      ]
+    ],
+    "Jeremiah Fears": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Bennedict Mathurin": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Derik Queen": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Yves Missi": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "AJ Johnson": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Bryce McGowens": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Jaylin Williams": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Aday Mara": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Thomas Sorber": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Bennett Stirtz": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Jared McCain": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Nique Clifford": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Ajay Mitchell": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Devin Booker": [
+      [
+        2029,
+        "player"
+      ]
+    ],
+    "Dejounte Murray": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Khaman Maluach": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Luke Kennard": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Jordan Goodwin": [
+      [
+        2028,
+        "player"
+      ]
+    ],
+    "Koa Peat": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Ryan Dunn": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Oso Ighodaro": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Rasheer Fleming": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Jrue Holiday": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Damian Lillard": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Donovan Clingan": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Yang Hansen": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Vit Krejci": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Dylan Harper": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Luke Kornet": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Stephon Castle": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Carter Bryant": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Jayden Quaintance": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Tarris Reed Jr.": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Malik Monk": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Darius Acuff Jr.": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Alex Karaban": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Maxime Raynaud": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Emanuel Sharp": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Jaren Jackson Jr.": [
+      [
+        2029,
+        "player"
+      ]
+    ],
+    "Darryn Peterson": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Ace Bailey": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Josh Okogie": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Jaxson Hayes": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Svi Mykhailiuk": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Kyle Filipowski": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Isaiah Collier": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Cam Thomas": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Nickeil Alexander-Walker": [
+      [
+        2028,
+        "player"
+      ]
+    ],
+    "Corey Kispert": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Dorian Finney-Smith": [
+      [
+        2028,
+        "player"
+      ]
+    ],
+    "Aaron Wiggins": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Kingston Flemings": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Zuby Ejiofor": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Asa Newell": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Henri Veesaar": [
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Julius Randle": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Day'Ron Sharpe": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Mikel Brown Jr.": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Egor Demin": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Josh Minott": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Nolan Traore": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Drake Powell": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Ben Saraf": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Joshua Jefferson": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Danny Wolf": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Jayson Tatum": [
+      [
+        2029,
+        "player"
+      ]
+    ],
+    "Paul George": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Derrick White": [
+      [
+        2028,
+        "player"
+      ]
+    ],
+    "Ron Harper Jr.": [
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Chris Cenac Jr.": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Hugo Gonzalez": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Baylor Scheierman": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Naz Reid": [
+      [
+        2029,
+        "player"
+      ]
+    ],
+    "Grayson Allen": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Kon Knueppel": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Tidjane Salaun": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Hannes Steinbach": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Christian Anderson Jr.": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Liam McNeeley": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Sion James": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Ryan Kalkbrenner": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Norman Powell": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Patrick Williams": [
+      [
+        2028,
+        "player"
+      ]
+    ],
+    "Buddy Hield": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Zach Collins": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Tre Jones": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Matas Buzelis": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Noa Essengue": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Dailyn Swain": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Drew Peterson": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Peyton Watson": [
+      [
+        2029,
+        "player"
+      ]
+    ],
+    "Jaylon Tyson": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Tyrese Proctor": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Cam Whitmore": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Khalifa Diop": [
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Meleek Thomas": [
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Isaiah Joe": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Ron Holland": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Ebuka Okorie": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Chaz Lanier": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "T.J. McConnell": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Johnny Furphy": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Giannis Antetokounmpo": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Bam Adebayo": [
+      [
+        2028,
+        "player"
+      ]
+    ],
+    "Andrew Wiggins": [
+      [
+        2028,
+        "player"
+      ]
+    ],
+    "Bobby Portis": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Klay Thompson": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Dru Smith": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Ryan Conwell": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Myles Turner": [
+      [
+        2028,
+        "player"
+      ]
+    ],
+    "Brayden Burries": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Ousmane Dieng": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Nate Ament": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Kel'el Ware": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Ryan Rollins": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Kasparas Jakucionis": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Bogoljub Markovic": [
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Vasilije Micic": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Karl-Anthony Towns": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "OG Anunoby": [
+      [
+        2028,
+        "player"
+      ]
+    ],
+    "Jalen Brunson": [
+      [
+        2028,
+        "player"
+      ]
+    ],
+    "Mikal Bridges": [
+      [
+        2029,
+        "player"
+      ]
+    ],
+    "Josh Hart": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Pacome Dadiet": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Tyler Kolek": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Jalen Suggs": [
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Wendell Carter Jr.": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Tristan Da Silva": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Jase Richardson": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Kevin Porter Jr.": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Noah Penda": [
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Joel Embiid": [
+      [
+        2028,
+        "player"
+      ]
+    ],
+    "VJ Edgecombe": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Anfernee Simons": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "LeBron James": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Labaron Philon Jr.": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Justin Edwards": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Adem Bona": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Kawhi Leonard": [
+      [
+        2028,
+        "player"
+      ]
+    ],
+    "Collin Murray-Boyles": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Allen Graves": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Ja'Kobe Walter": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Alijah Martin": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Jaden Bradley": [
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Anthony Davis": [
+      [
+        2027,
+        "player"
+      ]
+    ],
+    "Trae Young": [
+      [
+        2029,
+        "player"
+      ]
+    ],
+    "AJ Dybantsa": [
+      [
+        2028,
+        "team"
+      ],
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Alex Sarr": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Tre Johnson": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Tre Mann": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Bub Carrington": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Will Riley": [
+      [
+        2027,
+        "team"
+      ],
+      [
+        2028,
+        "team"
+      ]
+    ],
+    "Kyshawn George": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Justin Champagnie": [
+      [
+        2027,
+        "team"
+      ]
+    ],
+    "Victor Wembanyama": [
+      [
+        2031,
+        "player"
+      ]
+    ],
+    "Shai Gilgeous-Alexander": [
+      [
+        2030,
+        "player"
+      ]
+    ],
+    "Paolo Banchero": [
+      [
+        2030,
+        "player"
+      ]
+    ],
+    "Donovan Mitchell": [
+      [
+        2030,
+        "player"
+      ]
+    ],
+    "Jamal Shead": [
+      [
+        2029,
+        "team"
+      ]
+    ],
+    "Jordan Walsh": [
+      [
+        2029,
+        "team"
+      ]
+    ]
+  },
+  "extensions": {
+    "Paolo Banchero": {
+      "startsYear": 2026,
+      "years": 5,
+      "totalValue": 239250000
+    },
+    "Jalen Williams": {
+      "startsYear": 2026,
+      "years": 5,
+      "totalValue": 239250000
+    },
+    "Chet Holmgren": {
+      "startsYear": 2026,
+      "years": 5,
+      "totalValue": 239250000
+    },
+    "Keegan Murray": {
+      "startsYear": 2026,
+      "years": 5,
+      "totalValue": 140000000
+    },
+    "Christian Braun": {
+      "startsYear": 2026,
+      "years": 5,
+      "totalValue": 125000000
+    },
+    "Jabari Smith Jr.": {
+      "startsYear": 2026,
+      "years": 5,
+      "totalValue": 122000000
+    },
+    "Dyson Daniels": {
+      "startsYear": 2026,
+      "years": 4,
+      "totalValue": 100000000
+    },
+    "Shaedon Sharpe": {
+      "startsYear": 2026,
+      "years": 4,
+      "totalValue": 90000000
+    },
+    "Nikola Jovic": {
+      "startsYear": 2026,
+      "years": 4,
+      "totalValue": 62400000
+    },
+    "Shai Gilgeous-Alexander": {
+      "startsYear": 2027,
+      "years": 4,
+      "totalValue": 284592000
+    },
+    "De'Aaron Fox": {
+      "startsYear": 2026,
+      "years": 4,
+      "totalValue": 221760000
+    },
+    "Jaren Jackson Jr.": {
+      "startsYear": 2026,
+      "years": 4,
+      "totalValue": 205000000
+    },
+    "Luka Doncic": {
+      "startsYear": 2026,
+      "years": 3,
+      "totalValue": 160380000
+    },
+    "Mikal Bridges": {
+      "startsYear": 2026,
+      "years": 4,
+      "totalValue": 150000000
+    },
+    "Devin Booker": {
+      "startsYear": 2028,
+      "years": 2,
+      "totalValue": 145345200
+    },
+    "Kevin Durant": {
+      "startsYear": 2026,
+      "years": 2,
+      "totalValue": 90000000
+    },
+    "P.J. Washington": {
+      "startsYear": 2026,
+      "years": 4,
+      "totalValue": 88762440
+    },
+    "Jakob Poeltl": {
+      "signedDate": "2025-07-01",
+      "startsYear": 2027,
+      "years": 3,
+      "totalValue": 84084000
+    },
+    "Toumani Camara": {
+      "startsYear": 2026,
+      "years": 4,
+      "totalValue": 81000000
+    },
+    "Herbert Jones": {
+      "startsYear": 2027,
+      "years": 3,
+      "totalValue": 67580892
+    },
+    "Daniel Gafford": {
+      "startsYear": 2026,
+      "years": 3,
+      "totalValue": 54380289
+    },
+    "Julian Champagnie": {
+      "startsYear": 2026,
+      "years": 3,
+      "totalValue": 45000000
+    },
+    "A.J. Green": {
+      "startsYear": 2026,
+      "years": 4,
+      "totalValue": 45000000
+    },
+    "Robert Williams": {
+      "startsYear": 2026,
+      "years": 3,
+      "totalValue": 43500000
+    },
+    "Aaron Nesmith": {
+      "startsYear": 2027,
+      "years": 2,
+      "totalValue": 40389440
+    },
+    "Kristaps Porzingis": {
+      "startsYear": 2026,
+      "years": 2,
+      "totalValue": 40000000
+    },
+    "CJ McCollum": {
+      "startsYear": 2026,
+      "years": 1,
+      "totalValue": 21000000
+    },
+    "Zach Collins": {
+      "startsYear": 2026,
+      "years": 2,
+      "totalValue": 17000000
+    },
+    "Gui Santos": {
+      "startsYear": 2026,
+      "years": 3,
+      "totalValue": 15000000
+    },
+    "Victor Wembanyama": {
+      "startsYear": 2027,
+      "years": 5,
+      "totalValue": 255200000
+    },
+    "Brandon Miller": {
+      "startsYear": 2027,
+      "years": 5,
+      "totalValue": 208800000
+    },
+    "Amen Thompson": {
+      "startsYear": 2027,
+      "years": 5,
+      "totalValue": 208000000
+    },
+    "Keyonte George": {
+      "startsYear": 2027,
+      "years": 5,
+      "totalValue": 155000000
+    },
+    "Ausar Thompson": {
+      "startsYear": 2027,
+      "years": 5,
+      "totalValue": 155000000
+    },
+    "Cason Wallace": {
+      "startsYear": 2027,
+      "years": 5,
+      "totalValue": 135000000
+    },
+    "Brandin Podziemski": {
+      "startsYear": 2027,
+      "years": 5,
+      "totalValue": 110000000
+    },
+    "Donovan Mitchell": {
+      "startsYear": 2027,
+      "years": 4,
+      "totalValue": 275968000
+    },
+    "Stephen Curry": {
+      "startsYear": 2027,
+      "years": 2,
+      "totalValue": 115856000
+    },
+    "Kawhi Leonard": {
+      "startsYear": 2027,
+      "years": 2,
+      "totalValue": 115000000
+    },
+    "Dillon Brooks": {
+      "startsYear": 2027,
+      "years": 3,
+      "totalValue": 72999999
+    },
+    "Pelle Larsson": {
+      "startsYear": 2027,
+      "years": 4,
+      "totalValue": 60000000
+    },
+    "Neemias Queta": {
+      "startsYear": 2027,
+      "years": 4,
+      "totalValue": 56000000
+    },
+    "Saddiq Bey": {
+      "startsYear": 2027,
+      "years": 3,
+      "totalValue": 55500000
+    },
+    "Naji Marshall": {
+      "startsYear": 2027,
+      "years": 3,
+      "totalValue": 52200000
+    },
+    "Payton Pritchard": {
+      "startsYear": 2028,
+      "years": 2,
+      "totalValue": 44154656
+    },
+    "Jaden McDaniels": {
+      "startsYear": 2029,
+      "years": 1,
+      "totalValue": 40000000
+    },
+    "Andrew Wiggins": {
+      "startsYear": 2027,
+      "years": 2,
+      "totalValue": 33830356
+    },
+    "Oso Ighodaro": {
+      "startsYear": 2028,
+      "years": 3,
+      "totalValue": 29000000
+    },
+    "Jamal Shead": {
+      "startsYear": 2027,
+      "years": 3,
+      "totalValue": 24000000
+    },
+    "Jordan Walsh": {
+      "startsYear": 2027,
+      "years": 3,
+      "totalValue": 15750000
+    }
+  },
+  "extensionEligibleUnsignedRookieScale": [
+    "Anthony Black",
+    "Noah Clowney",
+    "Bilal Coulibaly",
+    "Gradey Dick",
+    "Scoot Henderson",
+    "Taylor Hendricks",
+    "Jaime Jaquez Jr.",
+    "Dereck Lively II",
+    "Kris Murray",
+    "Marcus Sasser",
+    "Brice Sensabaugh",
+    "Ben Sheppard",
+    "Julian Strawther",
+    "Jarace Walker"
+  ],
+  "overrides": {
+    "Damian Lillard|POR": [
+      13398800,
+      14104000
+    ],
+    "Bradley Beal|LAC": [
+      6424800,
+      6746040
+    ],
+    "Klay Thompson|MIA": [
+      5600000,
+      5880000
+    ],
+    "Kevin Porter Jr.|ORL": [
+      2431769,
+      3450720
+    ],
+    "James Harden|CLE": [
+      31000000,
+      32300000,
+      33700000
+    ],
+    "Jalen Duren|DET": [
+      40000000,
+      40000000,
+      40000000,
+      40000000
+    ],
+    "Kentavious Caldwell-Pope|PHI": [
+      2449421
+    ]
+  },
+  "overrideNotes": "Live-contract salaries from Massiveball where Basketball-Reference lists only dead-money/stretched rows (Lillard, Beal, Thompson, Porter) or a different current salary (Harden, Duren). Applied only when the override current salary matches the snapshot salary and the BRef row does not. Caldwell-Pope: Massiveball lists a one-year minimum deal in Philadelphia; Basketball-Reference lists only his Memphis dead money."
+}

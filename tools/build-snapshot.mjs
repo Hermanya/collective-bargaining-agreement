@@ -45,6 +45,108 @@ const restrictions = JSON.parse(readFileSync(join(rawDir, "restrictions.json"), 
 const overlay = new Map();
 for (const r of restrictions.players) overlay.set(`${r.teamId}:${norm(r.name)}`, r);
 
+// --- Contract years overlay (0.9.0) ----------------------------------------
+// data-raw/contracts.json: salaries by season (Basketball-Reference
+// contracts table, Dec 24, 2026), future option markers (Massiveball,
+// Dec 24, 2026), signed extensions + unsigned rookie-scale extension
+// eligibility (Hoops Rumors trackers). Matching: exact current-salary row
+// wins; otherwise the same-team row (snapshot salary is the apron figure
+// and can differ from base salary by bonuses); otherwise any row for the
+// player (traded between the Dec 6 payroll snapshot and Dec 24). Players
+// with no row are gaps, listed in the metadata — never invented.
+const contractsData = JSON.parse(readFileSync(join(rawDir, "contracts.json"), "utf8"));
+const CONTRACT_NAME_ALIASES = {
+  "christian anderson": "Christian Anderson Jr.",
+  "nicolas claxton": "Nic Claxton",
+  "craig porter": "Craig Porter Jr.",
+  "morez johnson": "Morez Johnson Jr.",
+  "daron holmes ii": "DaRon Holmes",
+  "ronald holland ii": "Ron Holland",
+  "gg jackson": "GG Jackson II",
+  "nahshon hyland": "Bones Hyland",
+  "labaron philon": "Labaron Philon Jr.",
+  "robert williams iii": "Robert Williams",
+  "hansen yang": "Yang Hansen",
+  "airious bailey": "Ace Bailey",
+  "alexandre sarr": "Alex Sarr",
+  "carlton carrington": "Bub Carrington",
+};
+const BREF_TEAM_ALIASES = { BRK: "BKN", PHO: "PHX", CHO: "CHA" };
+const salaryRowsByPlayer = new Map();
+for (const [source, table] of [
+  ["basketball-reference", contractsData.salaries],
+  ["massiveball-override", contractsData.overrides],
+]) {
+  for (const [key, salaries] of Object.entries(table)) {
+    const [name, team] = key.split("|");
+    const list = salaryRowsByPlayer.get(norm(name)) ?? [];
+    list.push({ team: BREF_TEAM_ALIASES[team] ?? team, salaries, source });
+    salaryRowsByPlayer.set(norm(name), list);
+  }
+}
+const optionsByPlayer = new Map(
+  Object.entries(contractsData.options).map(([name, opts]) => [norm(name), opts]),
+);
+const extensionsByPlayer = new Map(
+  Object.entries(contractsData.extensions).map(([name, ext]) => [norm(name), ext]),
+);
+const extensionEligibleSet = new Set(
+  contractsData.extensionEligibleUnsignedRookieScale.map((name) => norm(name)),
+);
+const contractCoverage = {
+  modelled: 0,
+  exactSalaryMatch: 0,
+  salaryMismatch: [],
+  teamMismatch: [],
+  gaps: [],
+  withOptions: 0,
+  withExtension: 0,
+  extensionEligible: 0,
+  expiring: 0,
+};
+function contractFor(teamId, player) {
+  const key = norm(CONTRACT_NAME_ALIASES[norm(player.name)] ?? player.name);
+  const rows = salaryRowsByPlayer.get(key) ?? [];
+  const row =
+    rows.find((r) => r.salaries[0] === player.salary) ??
+    rows.find((r) => r.team === teamId) ??
+    rows[0];
+  if (!row) {
+    contractCoverage.gaps.push(`${player.name} (${teamId})`);
+    return undefined;
+  }
+  contractCoverage.modelled += 1;
+  if (row.salaries[0] === player.salary) contractCoverage.exactSalaryMatch += 1;
+  else {
+    contractCoverage.salaryMismatch.push(
+      `${player.name} (${teamId}): snapshot apron salary ${player.salary} vs published base ${row.salaries[0]}`,
+    );
+  }
+  if (row.team !== teamId) {
+    contractCoverage.teamMismatch.push(
+      `${player.name}: ${teamId} on Dec 6 payrolls, ${row.team} in Dec 24 contract tables`,
+    );
+  }
+  const yearsRemaining = row.salaries.length;
+  if (yearsRemaining <= 1) contractCoverage.expiring += 1;
+  const options = (optionsByPlayer.get(key) ?? [])
+    .filter(([year]) => year >= 2027 && year <= 2026 + yearsRemaining - 1)
+    .map(([year, type]) => ({ year, type }));
+  if (options.length) contractCoverage.withOptions += 1;
+  const extension = extensionsByPlayer.get(key);
+  if (extension) contractCoverage.withExtension += 1;
+  const extensionEligible = extensionEligibleSet.has(key);
+  if (extensionEligible) contractCoverage.extensionEligible += 1;
+  return {
+    yearsRemaining,
+    salariesByYear: row.salaries,
+    ...(options.length ? { options } : {}),
+    ...(extension ? { extension } : {}),
+    ...(extensionEligible ? { extensionEligible: true } : {}),
+    freeAgencyYear: 2026 + yearsRemaining,
+  };
+}
+
 
 const MONTHS = { Jan: "01", Feb: "02", Mar: "03", Apr: "04", May: "05", Jun: "06", Jul: "07", Aug: "08", Sep: "09", Sept: "09", Oct: "10", Nov: "11", Dec: "12" };
 function parseNoteRestrictions(p) {
@@ -87,6 +189,8 @@ for (const team of teams) {
     parseNoteRestrictions(p);
     // Team-page notes sometimes encode restrictions in prose; surface them.
     if (p.notes && /no-trade|can block/i.test(p.notes)) p.noTradeClause = true;
+    const contract = contractFor(team.teamId, p);
+    if (contract) p.contract = contract;
   }
   const salarySum = team.players.reduce((s, p) => s + p.salary, 0);
   report.push({
@@ -272,6 +376,7 @@ const playerLiteral = (p) => {
   if (p.isMinimum) parts.push(`isMinimum: true`);
   if (p.restrictedDestinations)
     parts.push(`restrictedDestinations: ${JSON.stringify(p.restrictedDestinations)}`);
+  if (p.contract) parts.push(`contract: ${JSON.stringify(p.contract)}`);
   return `        { ${parts.join(", ")} },`;
 };
 
@@ -366,6 +471,24 @@ const meta = {
       provides: "Poison-pill incoming values for the seven rookie-scale extensions; veto-rights cross-check.",
       figuresAsOf: "2026-11-05",
     },
+    {
+      name: "Basketball-Reference player contracts",
+      url: "https://www.basketball-reference.com/contracts/players.html",
+      provides: "Salary by season 2026-27 through 2031-32 for every contract on the books; years remaining and free-agency year derive from it.",
+      figuresAsOf: contractsData.asOf,
+    },
+    {
+      name: "Massiveball contracts",
+      url: "https://massiveball.net/en/contracts/",
+      provides: "Player/team option markers by season (future seasons modelled; current-season options already exercised/declined omitted) and live-contract salaries where Basketball-Reference lists only dead-money rows.",
+      figuresAsOf: contractsData.asOf,
+    },
+    {
+      name: "Hoops Rumors extension trackers",
+      url: "https://www.hoopsrumors.com/2026/07/2026-27-nba-contract-extension-tracker.html",
+      provides: "Signed extensions from the 2025/26 and 2026/27 league years (years, start season, reported total; maximum-salary totals are projections) and the unsigned rookie-scale extension-eligible list.",
+      figuresAsOf: contractsData.asOf,
+    },
   ],
   coverage: {
     teams: 30,
@@ -374,7 +497,7 @@ const meta = {
     minimumContractsFlagged: minimums,
     playersWithRestrictions: restricted,
     tradeExceptions: tpes,
-    contractYearsAndOptions: "not modelled (current-season salary only)",
+    contractYearsAndOptions: `${contractCoverage.modelled} of ${totalPlayers} players with years remaining + salaries by year + free-agency year; ${contractCoverage.withOptions} with future option years; ${contractCoverage.withExtension} with a signed extension (2025/26 + 2026/27 league years); ${contractCoverage.extensionEligible} extension-eligible unsigned rookie-scale; ${contractCoverage.expiring} expiring after 2026-27; gaps: ${contractCoverage.gaps.join(", ") || "none"}`,
     draftPicks: `${totalHeldPicks} held + ${totalConditionalPicks} conditional pick rights, 2027-2033, both rounds (RealGM held/conditional counts; descriptions carry protections/swaps; structured protection/original-team fields parsed only for simple cells)`,
     frozenPicks: frozenPicks.join("; ") || "none",
     draftRights: `${totalDraftRights} unsigned draft rights across ${draftRightTeams} teams (Basketball-Reference active list; retired/longtime-inactive rights omitted by source, so historical rights beyond this list are not modelled)`,
@@ -382,7 +505,9 @@ const meta = {
     cashSentThisSeason: "not modelled (assumed 0)",
   },
   accuracyTier:
-    "B — single-source transcription of published cap sheets and pick tables, cross-checked for internal consistency (salary sums vs payroll, Toronto vs hand-built fixture, pick census per year/round). Payroll is Apron Team Salary and exceeds the sum of modelled salaries by each team's dead money plus unlikely bonuses; that gap is reported per team in teamNotes.unmodelledPayroll and is not itemised. Picks are tier B-: held/conditional counts and prose encumbrances from RealGM; complex conditional-conveyance chains (rollovers, least/most-favourable webs) are described, not executed, and structured protection/original-team fields are parsed only where the cell is simple.",
+    "B — contract years are tier B (Basketball-Reference salaries by season cross-checked against Massiveball option markers and the snapshot's current salaries: " +
+    `${contractCoverage.exactSalaryMatch} exact current-salary matches, ${contractCoverage.salaryMismatch.length} apron-vs-base differences listed in notes, ${contractCoverage.gaps.length} gaps). ` +
+    "Overall B — single-source transcription of published cap sheets and pick tables, cross-checked for internal consistency (salary sums vs payroll, Toronto vs hand-built fixture, pick census per year/round). Payroll is Apron Team Salary and exceeds the sum of modelled salaries by each team's dead money plus unlikely bonuses; that gap is reported per team in teamNotes.unmodelledPayroll and is not itemised. Picks are tier B-: held/conditional counts and prose encumbrances from RealGM; complex conditional-conveyance chains (rollovers, least/most-favourable webs) are described, not executed, and structured protection/original-team fields are parsed only where the cell is simple.",
   notes: [
     "Payrolls/rosters are as of Dec 6, 2026; restrictions overlay and draft-pick holdings are as of Dec 24, 2026. In-season moves between those dates may not be reflected in rosters.",
     "Pick model: held rights (including swap rights and protected picks the holder controls) are tradable and satisfy Stepien; conditional rights may not convey and do not. Held counts can exceed 30 in a round/year because protected own picks count held while the conveyance right sits elsewhere as conditional, and unsettled obligations can appear in two years (e.g. Miami 2027/2028).",
@@ -390,6 +515,10 @@ const meta = {
     "Draft rights are the Basketball-Reference active stash list as of Dec 24, 2026; the source omits retired/longtime-inactive players, so teams may hold additional historical rights not modelled here.",
     "\"Cannot be traded this season\" is modelled as tradeEligibleDate 2027-07-01 (next league year).",
     ...unappliedRestrictions,
+    `Contract years (0.9.0): yearsRemaining counts the current season; freeAgencyYear assumes option years are played out (a player option/ETO can bring free agency forward). salariesByYear is published base salary and can differ from Player.salary (Apron Team Salary figure, incl. unlikely bonuses) — ${contractCoverage.salaryMismatch.length} such differences: ${contractCoverage.salaryMismatch.join("; ") || "none"}.`,
+    `Contract gaps (no published contract row matched; contract omitted, never invented): ${contractCoverage.gaps.join(", ") || "none"}.`,
+    `Players whose team differs between the Dec 6 payroll snapshot and Dec 24 contract tables (contract still applied by salary/name match): ${contractCoverage.teamMismatch.join("; ") || "none"}.`,
+    "Signed extensions are modelled only for the 2025/26 and 2026/27 league years (Hoops Rumors trackers); older extensions already running are not flagged as extensions, though their years/salaries are in salariesByYear. Mutual options (e.g. Podziemski, Pritchard final years) are not modelled — the option type union has no mutual. Extension-eligible is set only for the 14 unsigned rookie-scale players Hoops Rumors names; absence means unknown, not ineligible.",
     "Facts compiled from public sources. Not affiliated with the NBA. Verify against a second source before relying on any single figure.",
   ],
 };
@@ -408,9 +537,12 @@ const out = `/**
  * GENERATED FILE — do not edit by hand.
  * Regenerate with: node tools/build-snapshot.mjs
  * Inputs: data-raw/<TEAM>.json + data-raw/restrictions.json + data-raw/picks-*.json
+ * + data-raw/contracts.json (contract years/options/extensions overlay)
  *
  * 2026-27 league snapshot: all 30 teams, Apron Team Salary, hard caps,
- * standard-contract rosters with current-season salaries, trade kickers,
+ * standard-contract rosters with current-season salaries, contract years
+ * (years remaining, salaries by year, future options, signed extensions,
+ * free-agency year), trade kickers,
  * minimum flags, trade exceptions, a restrictions overlay
  * (eligibility dates, aggregation locks, veto rights, poison pill), and
  * draft-pick holdings 2027-2033 (held + conditional, protections/swaps in
@@ -462,6 +594,7 @@ ${teams.map(teamLiteral).join("\n")}
 
 mkdirSync(join(root, "src/data"), { recursive: true });
 writeFileSync(join(root, "src/data/2026-27.ts"), out);
+console.log(`contracts: ${contractCoverage.modelled}/${totalPlayers} modelled, ${contractCoverage.exactSalaryMatch} exact salary matches, ${contractCoverage.withOptions} with options, ${contractCoverage.withExtension} extensions, ${contractCoverage.extensionEligible} extension-eligible, ${contractCoverage.expiring} expiring, gaps: ${contractCoverage.gaps.join(", ") || "none"}`);
 console.log(`Wrote src/data/2026-27.ts: 30 teams, ${totalPlayers} players, ${kickers} kickers, ${minimums} minimums, ${restricted} restricted, ${tpes} TPEs, ${totalHeldPicks} held + ${totalConditionalPicks} conditional picks, ${totalDraftRights} draft rights, ${twoWayTotal} two-ways`);
 for (const r of report) {
   console.log(`${r.teamId} payroll ${r.payroll} salaries ${r.salarySum} unmodelled ${r.unmodelled} players ${r.players}/${r.rosterCount}`);

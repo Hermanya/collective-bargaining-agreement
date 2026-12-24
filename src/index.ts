@@ -33,7 +33,12 @@ export type {
   CompletionSearchResult,
   TradeCompletion,
 } from "./complete.ts";
-export { GENERATION_WEIGHTS, generateTrades, teamSignals } from "./generate.ts";
+export {
+  GENERATION_WEIGHTS,
+  MOVABILITY_CONTRACT_FACTORS,
+  generateTrades,
+  teamSignals,
+} from "./generate.ts";
 export type {
   GenerateTradesOptions,
   GenerateTradesResult,
@@ -53,6 +58,8 @@ export { REPLAY_SUMMARY, REPLAY_VALIDATION } from "./replay.ts";
 export type { ReplayEntry } from "./replay.ts";
 export { fmt, incomingSalaryOf, maxIncomingSalary, outgoingSalaryOf, validateTrade } from "./validate.ts";
 export type {
+  ContractExtension,
+  ContractOption,
   ContractYear,
   CreatedTradeException,
   DraftRight,
@@ -66,6 +73,7 @@ export type {
   PickProtection,
   PickSwap,
   Player,
+  PlayerContract,
   RuleId,
   SeasonConstants,
   SignAndTradeTerms,

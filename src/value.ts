@@ -25,8 +25,18 @@ import { fmt, incomingSalaryOf, validateTrade } from "./validate.ts";
  *   surplus is ~0 and only contract structure moves it (trade kicker paid
  *   by the receiver, poison-pill cap hit, option control/risk when
  *   contract years are modelled). The snapshot carries no age or
- *   contract-years data, so the default cannot do better. Real ranking
+ *   performance data, so the default cannot do better. Real ranking
  *   needs caller values.
+ * - Multi-year surplus (0.9.0): when Player.contract is modelled, surplus
+ *   sums over the remaining contract years — each future season's gross
+ *   value (caller value decayed per year; default gross = that season's
+ *   salary, so default surplus stays ~0) minus that season's salary,
+ *   discounted per year out. Option years add control/risk adjustments.
+ *   A caller may also supply, per player, an expected next contract
+ *   (priced into the years after this deal expires) and a market
+ *   preference (preferred/avoid destination teams). Both are caller
+ *   assertions the library never makes itself: it bundles no reporting
+ *   on where a player wants to play or what he will sign for next.
  * - Pick value is an expected-surplus curve by expected slot (see
  *   PICK_VALUE_CURVE), discounted by years out, adjusted for protections,
  *   conditionality and swaps, with the conveying team's payroll as a weak
@@ -44,6 +54,27 @@ export interface PlayerValuationInput {
   /** Wins above replacement for the current season; converted at
    *  dollarsPerWin. Ignored when valueDollars is present. */
   wins?: number;
+  /** Caller-asserted market preference: teams this player would prefer to
+   *  join or avoid. The library never asserts a preference itself — no
+   *  reporting is bundled. When the destination team is preferred, surplus
+   *  gains marketPreferencePreferredPct of current gross value (retention /
+   *  re-signing odds); when avoided, it loses marketPreferenceAvoidPct.
+   *  Generation also raises/lowers headline movability toward preferred /
+   *  avoided destinations. A preference is not a veto: only a no-trade
+   *  clause blocks a destination. */
+  marketPreference?: {
+    preferredTeamIds?: string[];
+    avoidTeamIds?: string[];
+  };
+  /** Caller-asserted expectation for the player's next contract after the
+   *  current deal expires. When supplied (and contract years are
+   *  modelled), multi-year surplus extends past expiry: those seasons are
+   *  priced at annualValue against the decayed gross value, discounted.
+   *  The library never asserts a next contract itself. */
+  expectedNextContract?: {
+    annualValue: number;
+    years: number;
+  };
   /** Caller note, carried into the line item for auditability. */
   note?: string;
 }
@@ -71,8 +102,25 @@ export const VALUE_MODEL_CONSTANTS = {
   /** Team-option year: control is worth this fraction of the option salary. */
   teamOptionControlPct: 0.05,
   /** Player-option year: the player keeps the upside, the team keeps the
-   *  downside; charged at this fraction of the option salary. */
+   *  downside; charged at this fraction of the option salary. Early-
+   *  termination options are charged the same way. */
   playerOptionRiskPct: 0.05,
+  /** Multi-year surplus discount per season beyond the current one. Same
+   *  0.92 as the pick curve: a dollar of surplus next season is worth
+   *  less than one now (cap growth, uncertainty, window timing). */
+  futureSurplusDiscountPerYear: 0.92,
+  /** Caller gross value decay per future season in multi-year surplus:
+   *  age/performance decline the caller has not modelled year by year.
+   *  Labelled heuristic; override by supplying per-season values is not
+   *  supported — encode a steeper decline in a lower current value. */
+  grossValueDecayPerYear: 0.95,
+  /** Caller-asserted preferred destination: surplus adjustment as a
+   *  fraction of current gross value (retention/re-signing odds). */
+  marketPreferencePreferredPct: 0.05,
+  /** Caller-asserted avoided destination: surplus adjustment as a
+   *  fraction of current gross value (flight risk / discontent). Larger
+   *  than the preferred bonus: avoiding is the stronger signal. */
+  marketPreferenceAvoidPct: 0.1,
   /** A created trade exception is an option, often expiring unused; valued
    *  at this fraction of its face amount. */
   tradeExceptionValueFactor: 0.2,
@@ -129,17 +177,32 @@ export interface PlayerValue {
   grossValue: number;
   /** Salary obligation the receiver counts (kicker/poison-pill included). */
   salary: number;
-  /** grossValue - salary, plus documented contract-structure adjustments. */
+  /** Multi-year surplus when contract years are modelled (discounted sum
+   *  over remaining seasons, plus option and caller-assertion
+   *  adjustments); otherwise current-season grossValue - salary plus
+   *  documented contract-structure adjustments. */
   surplus: number;
+  /** Current-season surplus only (gross - receiver salary + option /
+   *  preference adjustments attributed to this season), for callers who
+   *  want the single-season view. Equals surplus when no contract years
+   *  are modelled. */
+  currentSeasonSurplus: number;
+  /** Seasons of team control acquired, when contract years are modelled. */
+  yearsRemaining?: number;
+  /** Summer of free agency if the contract runs its course. */
+  freeAgencyYear?: number;
   source: ValuationSource;
   /** Human-readable derivation, e.g. "caller value $60,000,000 - salary ...". */
   detail: string;
 }
 
-/** Value one player under the model. Exported for inspection/reuse. */
+/** Value one player under the model. Exported for inspection/reuse.
+ *  `destinationTeamId` enables the caller-asserted market-preference
+ *  adjustment; without it no preference is applied. */
 export function valuePlayer(
   player: Player,
   options: ValuationOptions = {},
+  destinationTeamId?: string,
 ): PlayerValue {
   const salary = incomingSalaryOf(player);
   const input = options.values?.[player.id];
@@ -175,22 +238,149 @@ export function valuePlayer(
       `receiver counts ${fmt(salary)} (kicker/poison-pill) against ${fmt(player.salary)} salary`,
     );
   }
-  // Option control/risk, only when contract years are modelled (the
-  // snapshot does not carry them; caller states may).
-  for (const year of player.years ?? []) {
-    if (year.option === "team") {
-      const adj = Math.round(year.salary * VALUE_MODEL_CONSTANTS.teamOptionControlPct);
-      surplus += adj;
-      adjustments.push(`team option ${year.season} control +${fmt(adj)}`);
-    } else if (year.option === "player") {
-      const adj = Math.round(year.salary * VALUE_MODEL_CONSTANTS.playerOptionRiskPct);
-      surplus -= adj;
-      adjustments.push(`player option ${year.season} risk -${fmt(adj)}`);
+  const contract = player.contract;
+  const discount = VALUE_MODEL_CONSTANTS.futureSurplusDiscountPerYear;
+  // Option control/risk. Contract options (future seasons) are the 0.9.0
+  // source; legacy per-season years[] is honoured when no contract is
+  // modelled. Option season index is derived from the free-agency year:
+  // the last contract season starts freeAgencyYear - 1.
+  const optionAdjustments: { index: number; amount: number; label: string }[] = [];
+  if (contract?.options?.length) {
+    const lastSeasonStart = contract.freeAgencyYear - 1;
+    for (const option of contract.options) {
+      const index = option.year - (lastSeasonStart - contract.yearsRemaining + 1);
+      if (index < 0 || index >= contract.yearsRemaining) continue;
+      const optionSalary =
+        contract.salariesByYear?.[index] ?? player.salary;
+      if (option.type === "team") {
+        const adj = Math.round(
+          optionSalary * VALUE_MODEL_CONSTANTS.teamOptionControlPct * discount ** index,
+        );
+        optionAdjustments.push({
+          index,
+          amount: adj,
+          label: `team option ${option.year}-${String(option.year + 1).slice(2)} control +${fmt(adj)}`,
+        });
+      } else {
+        const adj = Math.round(
+          optionSalary * VALUE_MODEL_CONSTANTS.playerOptionRiskPct * discount ** index,
+        );
+        optionAdjustments.push({
+          index,
+          amount: -adj,
+          label: `${option.type === "eto" ? "early-termination" : "player"} option ${option.year}-${String(option.year + 1).slice(2)} risk -${fmt(adj)}`,
+        });
+      }
+    }
+  } else {
+    for (const year of player.years ?? []) {
+      if (year.option === "team") {
+        const adj = Math.round(year.salary * VALUE_MODEL_CONSTANTS.teamOptionControlPct);
+        optionAdjustments.push({ index: 0, amount: adj, label: `team option ${year.season} control +${fmt(adj)}` });
+      } else if (year.option === "player") {
+        const adj = Math.round(year.salary * VALUE_MODEL_CONSTANTS.playerOptionRiskPct);
+        optionAdjustments.push({ index: 0, amount: -adj, label: `player option ${year.season} risk -${fmt(adj)}` });
+      }
     }
   }
+  for (const adj of optionAdjustments) {
+    surplus += adj.amount;
+    adjustments.push(adj.label);
+  }
+  const currentSeasonSurplus = surplus;
+
+  // Multi-year surplus: future seasons of the modelled contract. Caller
+  // gross value decays per season; the default gross tracks each season's
+  // salary (surplus ~0 by construction). Salaries come from
+  // salariesByYear when present, else the current salary is held flat and
+  // labelled as such.
+  if (contract && contract.yearsRemaining > 1) {
+    const decay = VALUE_MODEL_CONSTANTS.grossValueDecayPerYear;
+    let future = 0;
+    for (let i = 1; i < contract.yearsRemaining; i += 1) {
+      const seasonSalary = contract.salariesByYear?.[i] ?? player.salary;
+      const seasonGross =
+        source === "default-salary" ? seasonSalary : grossValue * decay ** i;
+      future += (seasonGross - seasonSalary) * discount ** i;
+    }
+    future = Math.round(future);
+    surplus += future;
+    adjustments.push(
+      `${contract.yearsRemaining} years control (FA ${contract.freeAgencyYear}): future seasons ${future >= 0 ? "+" : ""}${fmt(future)} ` +
+        `(gross ${source === "default-salary" ? "tracks salary (default)" : `decays ${decay}/yr`}, discounted ${discount}/yr` +
+        `${contract.salariesByYear ? "" : "; future salaries held flat at current — salariesByYear not modelled"})`,
+    );
+  } else if (contract) {
+    adjustments.push(`expiring contract (FA ${contract.freeAgencyYear})`);
+  }
+  if (contract?.extension) {
+    const ext = contract.extension;
+    adjustments.push(
+      `signed extension: ${ext.years} yr from ${ext.startsYear}-${String(ext.startsYear + 1).slice(2)}` +
+        (ext.totalValue ? `, ${fmt(ext.totalValue)} total` : "") +
+        (ext.signedDate ? `, signed ${ext.signedDate}` : ""),
+    );
+  }
+  if (contract?.extensionEligible) {
+    adjustments.push("extension-eligible, decision outstanding (sourced)");
+  }
+
+  // Caller-asserted expected next contract: seasons past expiry priced at
+  // the asserted annual value against decayed gross. Only meaningful with
+  // modelled contract years (the expiry point) and a caller gross value;
+  // under the default the gross would just track the asserted salary.
+  const next = input?.expectedNextContract;
+  if (next && contract && source !== "default-salary" && next.years > 0) {
+    const decay = VALUE_MODEL_CONSTANTS.grossValueDecayPerYear;
+    let amount = 0;
+    for (let j = 0; j < next.years; j += 1) {
+      const i = contract.yearsRemaining + j;
+      amount += (grossValue * decay ** i - next.annualValue) * discount ** i;
+    }
+    amount = Math.round(amount);
+    surplus += amount;
+    adjustments.push(
+      `caller-asserted next contract ${next.years} yr x ${fmt(next.annualValue)} from FA ${contract.freeAgencyYear}: ${amount >= 0 ? "+" : ""}${fmt(amount)}`,
+    );
+  } else if (next && !contract) {
+    adjustments.push(
+      "caller-asserted next contract ignored: contract years not modelled, expiry unknown",
+    );
+  }
+
+  // Caller-asserted market preference toward the destination.
+  const preference = input?.marketPreference;
+  if (preference && destinationTeamId) {
+    if (preference.preferredTeamIds?.includes(destinationTeamId)) {
+      const adj = Math.round(grossValue * VALUE_MODEL_CONSTANTS.marketPreferencePreferredPct);
+      surplus += adj;
+      adjustments.push(
+        `caller-asserted preferred destination ${destinationTeamId} +${fmt(adj)}`,
+      );
+    } else if (preference.avoidTeamIds?.includes(destinationTeamId)) {
+      const adj = Math.round(grossValue * VALUE_MODEL_CONSTANTS.marketPreferenceAvoidPct);
+      surplus -= adj;
+      adjustments.push(
+        `caller-asserted avoided destination ${destinationTeamId} -${fmt(adj)}`,
+      );
+    }
+  }
+
   detail += `; salary ${fmt(salary)}; surplus ${fmt(surplus)}`;
   if (adjustments.length > 0) detail += ` [${adjustments.join("; ")}]`;
-  return { playerId: player.id, playerName: player.name, grossValue, salary, surplus, source, detail };
+  return {
+    playerId: player.id,
+    playerName: player.name,
+    grossValue,
+    salary,
+    surplus,
+    currentSeasonSurplus,
+    ...(contract
+      ? { yearsRemaining: contract.yearsRemaining, freeAgencyYear: contract.freeAgencyYear }
+      : {}),
+    source,
+    detail,
+  };
 }
 
 export interface PickValue {
@@ -333,6 +523,15 @@ export interface TeamValueResult {
   grossOut: number;
   salaryIn: number;
   salaryOut: number;
+  /** Years of team control exchanged, summed over moved players whose
+   *  contract years are modelled (players without contract data count 0
+   *  and are listed in controlUnknownPlayerIds). */
+  controlYearsIn: number;
+  controlYearsOut: number;
+  /** controlYearsIn - controlYearsOut. */
+  netControlYears: number;
+  /** Moved players with no modelled contract years, in or out. */
+  controlUnknownPlayerIds: string[];
   assetsIn: ValueLineItem[];
   assetsOut: ValueLineItem[];
 }
@@ -420,7 +619,7 @@ export function evaluateTrade(
         notes.push(`Player "${playerId}" not valued (unknown id or destination; see validation).`);
         continue;
       }
-      const v = valuePlayer(found.player, options);
+      const v = valuePlayer(found.player, options, toTeamId);
       (v.source === "default-salary" ? defaultValued : callerValued).add(playerId);
       items.push({
         kind: "player",
@@ -549,6 +748,21 @@ export function evaluateTrade(
       list.reduce((acc, i) => acc + i[key], 0);
     const surplusIn = sum(assetsIn, "surplus");
     const surplusOut = sum(assetsOut, "surplus");
+    const controlOf = (list: ValueLineItem[]) =>
+      list
+        .filter((i) => i.kind === "player")
+        .reduce(
+          (acc, i) => acc + (playerById.get(i.id)?.player.contract?.yearsRemaining ?? 0),
+          0,
+        );
+    const controlUnknownPlayerIds = [...assetsIn, ...assetsOut]
+      .filter(
+        (i) => i.kind === "player" && !playerById.get(i.id)?.player.contract,
+      )
+      .map((i) => i.id)
+      .sort();
+    const controlYearsIn = controlOf(assetsIn);
+    const controlYearsOut = controlOf(assetsOut);
     return {
       teamId,
       surplusIn,
@@ -558,6 +772,10 @@ export function evaluateTrade(
       grossOut: sum(assetsOut, "grossValue"),
       salaryIn: sum(assetsIn, "salary"),
       salaryOut: sum(assetsOut, "salary"),
+      controlYearsIn,
+      controlYearsOut,
+      netControlYears: controlYearsIn - controlYearsOut,
+      controlUnknownPlayerIds,
       assetsIn,
       assetsOut,
     };
@@ -597,7 +815,12 @@ export function evaluateTrade(
     ...teams.map(
       (t) =>
         `${t.teamId}: surplus in ${fmt(t.surplusIn)}, out ${fmt(t.surplusOut)}, net ${fmt(t.netSurplus)}` +
-        ` (gross ${fmt(t.grossIn)} in / ${fmt(t.grossOut)} out; salary ${fmt(t.salaryIn)} in / ${fmt(t.salaryOut)} out).`,
+        ` (gross ${fmt(t.grossIn)} in / ${fmt(t.grossOut)} out; salary ${fmt(t.salaryIn)} in / ${fmt(t.salaryOut)} out; ` +
+        `years control ${t.controlYearsIn} in / ${t.controlYearsOut} out, net ${t.netControlYears >= 0 ? "+" : ""}${t.netControlYears}` +
+        (t.controlUnknownPlayerIds.length > 0
+          ? `; contract years unknown for ${t.controlUnknownPlayerIds.join(", ")}`
+          : "") +
+        `).`,
     ),
     `Fairness: ${summary}`,
     ...(usedDefaultValuation

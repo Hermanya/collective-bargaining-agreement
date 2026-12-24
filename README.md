@@ -165,11 +165,26 @@ evaluation.fairness.label;    // "even" | "lean" | "lopsided" | "theft"
   WARP-to-dollars net-value work). Surplus = gross − salary obligation
   (receiver's figure, kicker/poison-pill included), plus option
   control/risk at 5% of option salary when contract years are modelled.
+- **Multi-year surplus (0.9.0).** When `Player.contract` is modelled —
+  the snapshot carries it for 433 of 436 players — surplus sums over the
+  remaining contract years: each future season's gross (caller value
+  decayed 0.95/yr; the default gross tracks that season's salary, so
+  default surplus stays ~0) minus that season's salary, discounted
+  0.92/yr, plus option control/risk. `evaluateTrade` reports years
+  control in/out/net per team (`controlYearsIn/Out`,
+  `netControlYears`). Two caller assertions extend it, and the library
+  never makes either itself — no reporting is bundled:
+  `values[id].expectedNextContract { annualValue, years }` prices the
+  seasons past expiry at the asserted annual value against decayed gross,
+  and `values[id].marketPreference { preferredTeamIds, avoidTeamIds }`
+  adjusts surplus toward preferred (+5% of gross) and avoided (−10%)
+  destinations. A preference is not a veto; only a no-trade clause
+  blocks a destination.
 - **Default fallback is labelled.** A player with no caller value gets
   gross = salary — "the market thinks salary = value" — so default
   surplus is ~0 and only contract structure moves it (receiver-paid
   kicker, poison-pill cap hit, options). The snapshot carries no age or
-  contract-years data, so the default cannot do better. Results name the
+  performance data, so the default cannot do better. Results name the
   fallback players (`valuation.defaultValuedPlayerIds`,
   `usedDefaultValuation`); real ranking needs caller values. Bring your
   own ratings (EPM, DARKO, your model) converted to dollars or wins —
@@ -205,8 +220,7 @@ grades lean the other way ($7.9M, Washington gains, the facilitator
 absorbs negative surplus uncompensated, which the imbalance surfaces
 rather than hides).
 
-Limits, honestly: single-season surplus (no multi-year contract value
-beyond option adjustments); no team-direction or window weighting — a
+Limits, honestly: no team-direction or window weighting — a
 contender and a rebuilder value the same win differently, encode that in
 your values; facilitator compensation shows up as imbalance but the
 search does not generate it.
@@ -229,8 +243,8 @@ const feed = generateTrades(leagueSnapshot2026_27(), { focusTeamId: "TOR", maxRe
 
 Transparent heuristics, labelled as such — no ML, no fake probabilities.
 There is no transaction-history training set in this package, and the
-snapshot carries no age, contract-years, position, performance, or
-standings data, so generation uses only cap-sheet signals, each documented
+snapshot carries no age, position, performance, or standings data, so
+generation uses cap-sheet and contract-length signals, each documented
 in the output (`diagnostics.signalsUsed` / `missingSignals`):
 
 - **Apron/tax pressure** — payroll vs cap/tax/aprons, hard-cap room.
@@ -238,6 +252,17 @@ in the output (`diagnostics.signalsUsed` / `missingSignals`):
   max salaries and minimums less. Headline movability discounts top-two
   star status, trade kickers, poison pills, aggregation locks, and is zero
   when ineligible or no-trade.
+- **Contract length (0.9.0)** — expiring deals (1 year remaining) are
+  deadline currency, movability ×1.15; a signed extension is a commitment
+  signal the other way, ×0.7 while its seasons are still future (×0.85
+  once started) — this is what drops Jakob Poeltl, extended through
+  2029-30, down Toronto's feed; extension-eligible with the decision
+  outstanding is flagged in the rationale as uncertainty (×1.05), never
+  as a prediction. Caller-asserted market preference moves movability
+  toward preferred (×1.1) and avoided (×0.6) destinations. Factors are
+  exported as `MOVABILITY_CONTRACT_FACTORS`; per-team contract signals
+  (expiring list, extension-signed, extension-eligible) ride on
+  `teamSignals().contractSignals`.
 - **Restriction expiry** — trade-eligibility dates, including the Jan 15
   wave.
 - **Roster salary-tier shape** and top-two salary concentration (position
@@ -272,15 +297,16 @@ Honest limits: plausibility ranks fit to cap-sheet signals, not likelihood
 in any calibrated sense — a team below the tax with eight firsts (Washington
 in the snapshot) does not score as a seller no matter how famous its top
 salary is, so Davis packages surface through `focusPlayerId`, not the
-Toronto feed. Expiring contracts, the strongest real-world trade signal,
-are invisible until contract years enter the snapshot.
+Toronto feed.
 
 ## League snapshot (built-in data)
 
 Agents should not have to bring their own league state. The package ships a
 dated snapshot of the 2026-27 NBA — all 30 teams with Apron Team Salary,
 hard-cap status, standard-contract rosters (436 players, current-season
-salaries), trade kickers, minimum-contract flags, trade exceptions, a
+salaries), contract years for 433 of them (years remaining, salaries by
+year, future option years, signed extensions, free-agency year), trade
+kickers, minimum-contract flags, trade exceptions, a
 restrictions overlay (eligibility dates, aggregation locks, veto rights,
 destination restrictions, poison-pill incoming values), draft-pick
 holdings 2027–2033 (403 held + 43 conditional pick rights, both rounds,
@@ -309,7 +335,16 @@ Provenance and limits, plainly:
   Basketball-Reference's draft-rights table — the active stash list; that
   source omits retired/longtime-inactive players, so historical rights
   beyond the list (RealGM retains more) are not modelled, and teams absent
-  from the list hold no active rights per that source. Moves between those dates are not reflected in rosters;
+  from the list hold no active rights per that source. **Contract years
+  as of Dec 24, 2026**: salaries by season from Basketball-Reference's
+  contracts table (390 of 433 modelled players match the snapshot salary
+  exactly; the rest differ by apron-vs-base bonuses and are listed in the
+  metadata notes), future option markers from Massiveball, signed
+  extensions (2025/26 + 2026/27 league years, 50 players) and the
+  unsigned rookie-scale extension-eligible list (14 players) from Hoops
+  Rumors' extension trackers. Three players have no matched contract row
+  (Quenton Jackson, Dylan Cardwell, Tristan Vukcevic) and carry no
+  `contract` — gaps are listed, never invented. Moves between those dates are not reflected in rosters;
   11 restriction entries for players who changed teams after Dec 6 are
   listed in the metadata notes as unapplied rather than silently dropped.
 - **Accuracy tier B** (picks B−): single-source transcription, internally
@@ -329,8 +364,10 @@ Provenance and limits, plainly:
   salaries by each team's dead money plus unlikely bonuses — that gap is
   reported per team as `teamNotes[team].unmodelledPayroll`, not itemised.
   Verify any single figure against a second source before relying on it.
-- **Not modelled**: contract years/options/guarantees (current-season salary
-  only), cash already sent this season (assumed 0), buyout/setoff changes
+- **Not modelled**: guarantees/guarantee dates, mutual options (no mutual
+  type in the option union), extensions signed before the 2025/26 league
+  year as extension flags (their years and salaries are still in
+  `salariesByYear`), cash already sent this season (assumed 0), buyout/setoff changes
   to dead money (dead money sits in `unmodelledPayroll`, see below).
 - Implicit one-year veto rights are modelled as `noTradeClause` (consent
   required), same as Damian Lillard's formal clause, the league's only one.
@@ -339,7 +376,8 @@ Provenance and limits, plainly:
 Refreshing: the snapshot is generated, never hand-edited.
 `data-raw/<TEAM>.json` holds the per-team transcription,
 `data-raw/restrictions.json` the overlay, `data-raw/picks-*.json` the
-pick holdings, and `data-raw/draft-rights.json` the draft-rights list; `node tools/build-snapshot.mjs` regenerates
+pick holdings, `data-raw/draft-rights.json` the draft-rights list, and
+`data-raw/contracts.json` the contract-years overlay; `node tools/build-snapshot.mjs` regenerates
 `src/data/2026-27.ts` and fails loudly on inconsistency (duplicate ids,
 salary sums over payroll, roster-count mismatches, missing pick cells).
 Cadence: refresh after the trade deadline and at each league-year rollover,
@@ -358,6 +396,14 @@ and one sample fixture (`torontoWashingtonFixture()`).
 - `Player.salary` is the current-season salary and the sender's outgoing
   matching figure. The receiver's incoming figure adds any trade kicker, or
   uses `poisonPillIncomingSalary` for poison-pill contracts.
+- `Player.contract` (optional) carries contract-length facts:
+  `yearsRemaining` including the current season, `salariesByYear` (base
+  salary per remaining season, current first — may differ from
+  `Player.salary` by unlikely bonuses), future `options`
+  (`{ year, type: "player" | "team" | "eto" }`, year = season start year),
+  a signed `extension` (`{ signedDate?, startsYear, years, totalValue? }`),
+  `extensionEligible` where sourced, and `freeAgencyYear` (option years
+  counted as played out). Absence means unknown, never asserted false.
 - Multi-team trades need `playerDestinations` (playerId → teamId). Two-team
   trades infer destinations.
 - All money is whole dollars.
