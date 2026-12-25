@@ -14,6 +14,7 @@ import {
   DEFAULT_SURPLUS_CONSTANTS,
   defaultSurplusProfile,
   isUnpricedYouth,
+  valuePick,
   valuePlayer,
   type TradeValueEvaluation,
   type ValuationOptions,
@@ -174,6 +175,13 @@ export interface GenerateTradesOptions {
    *  tried best-first; the budget cuts the tail, and diagnostics say so.
    *  Default 25000. */
   maxSearchNodes?: number;
+  /** Consolidation seeds (0.13.0): expiring/mid-size salary as ballast
+   *  plus held first(s) and/or a young player aimed at a seller/rebuild
+   *  team's best movable player — the realistic path for a contract
+   *  like RJ Barrett's, which has no straight-swap market. Applies to
+   *  the focus-team feed and when the focus player is on the focus
+   *  team (he is the ballast). Default true. */
+  consolidation?: boolean;
 }
 
 export interface TeamSignals {
@@ -332,7 +340,7 @@ export interface FitBreakdown {
 }
 
 export interface GeneratedTrade {
-  kind: "acquire" | "sell" | "focus-player";
+  kind: "acquire" | "sell" | "focus-player" | "consolidation";
   headline: {
     playerId: string;
     playerName: string;
@@ -374,6 +382,16 @@ export interface GeneratedTrade {
     };
   };
   partnerTeamId: string;
+  /** Consolidation package anatomy (0.13.0, kind="consolidation"
+   *  only): the salary ballast, young player(s) and pick(s) seeded
+   *  with the target headline. Completion may add further movements;
+   *  those are in addedMovements. */
+  consolidation?: {
+    ballastPlayerIds: string[];
+    youngPlayerIds: string[];
+    pickIds: string[];
+    targetPlayerId: string;
+  };
   /** Full legal trade; feed back into validateTrade/evaluateTrade. */
   trade: Trade;
   validation: ValidationResult;
@@ -410,6 +428,10 @@ export interface GenerateTradesResult {
      *  suggestions (0.12.2; empty when protectStars is false). */
     protectedYoungRebuildIds: string[];
     usedDefaultValuation: boolean;
+    /** Consolidation seeds constructed / with legal completions
+     *  (0.13.0; zero when options.consolidation is false). */
+    consolidationSeeds: number;
+    consolidationSeedsWithCompletions: number;
     signalsUsed: string[];
     missingSignals: string[];
     disclaimer: string;
@@ -460,6 +482,40 @@ export const FIT_CONSTANTS = {
   ageWindowScale: 14,
 } as const;
 
+/** Consolidation seeding constants (0.13.0), exported for inspection.
+ *  A consolidation seed aims a focus team's expiring/mid-size salary
+ *  (ballast) plus held first-round pick(s) and/or a young player at a
+ *  seller/rebuild team's best movable player. Pick count is sized to
+ *  the modelled gross-value gap (target gross minus ballast gross;
+ *  multi-year surplus of max deals is deeply negative and would size
+ *  zero picks, which is not a consolidation) with at least one first
+ *  when held, so packages land near fairness instead of theft; picks are
+ *  spaced at least two years apart so the seed itself respects Stepien
+ *  shape. Cornerstone / scoring-leader / young-rebuild protections
+ *  apply to targets exactly as to acquire headlines. */
+export const CONSOLIDATION_CONSTANTS = {
+  /** Ballast salary floor: below this the contract is not matching
+   *  currency for a star-tier target. */
+  ballastMinSalary: 15_000_000,
+  /** Target salary floor (star tier). */
+  targetMinSalary: 25_000_000,
+  /** Target must out-earn the ballast by at least this factor — a
+   *  consolidation upgrades, it does not swap sideways. */
+  targetSalaryMultiple: 1.1,
+  /** Max held firsts seeded in one package. */
+  maxPicks: 3,
+  /** Young throw-in: age at/below this, salary at/below the cap, and
+   *  never a protected cornerstone. */
+  youngMaxAge: 24,
+  youngMaxSalary: 12_000_000,
+  /** Partner teams considered, best seller-fit first. */
+  maxPartners: 10,
+  /** Targets seeded per partner. */
+  maxTargetsPerPartner: 2,
+  /** Ballast contracts seeded in the focus-team feed. */
+  maxBallast: 2,
+} as const;
+
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -479,6 +535,7 @@ const SIGNALS_USED = [
   "reported health status (questionable/out/season-ending suppress headline movability; long-term-out players protected from filler; absence of health data is unknown, never healthy)",
   "games-missed history where modelled (rationale + value availability discount; games not played for any reason, not injury alone)",
   "basketball fit (0.11.0): headline usage vs destination top-two usage concentration, minutes/position role realism (entrenched same-position rotation minutes), age vs team direction; published statistics, not a rating",
+  "consolidation seeding (0.13.0): expiring/mid-size ballast + held first(s) spaced for Stepien + optional young player aimed at seller/rebuild teams' best movable players; pick count sized to the modelled gross-value gap; labelled kind=consolidation",
   "standings (0.11.0): record/conference rank refine buyer/seller archetypes and set team direction (contender/playoff/play-in/rebuild) for age-window fit",
 ];
 
@@ -1172,6 +1229,7 @@ export function fitScore(breakdown: FitBreakdown): number {
 
 interface Seed {
   kind: GeneratedTrade["kind"];
+  consolidation?: NonNullable<GeneratedTrade["consolidation"]>;
   headlinePlayer: Player;
   fromTeamId: string;
   toTeamId: string;
@@ -1307,7 +1365,7 @@ export function generateTrades(
   const pairFit = (partnerId: string, kind: Seed["kind"]): number => {
     const partner = signals.get(partnerId)!;
     const pressureDiff = Math.abs(focusSignals.pressure - partner.pressure);
-    if (kind === "acquire") {
+    if (kind === "acquire" || kind === "consolidation") {
       return clamp01(0.55 * sellerPct(partnerId) + 0.45 * pressureDiff);
     }
     // Selling (or moving the focus player): buyers with absorption fit.
@@ -1333,6 +1391,19 @@ export function generateTrades(
       return d !== 0 ? d : a < b ? -1 : 1;
     })
     .slice(0, 3);
+
+  const valuationOptionsForSeeds: ValuationOptions = {
+    ...(options.values ? { values: options.values } : {}),
+    ...(options.dollarsPerWin !== undefined ? { dollarsPerWin: options.dollarsPerWin } : {}),
+    ...(options.expectedSlots ? { expectedSlots: options.expectedSlots } : {}),
+    ...(options.availabilityDiscount !== undefined
+      ? { availabilityDiscount: options.availabilityDiscount }
+      : {}),
+    ...(options.ageCurve !== undefined ? { ageCurve: options.ageCurve } : {}),
+    ...(options.defaultSurplusModel !== undefined
+      ? { defaultSurplusModel: options.defaultSurplusModel }
+      : {}),
+  };
 
   // --- Seeds ---------------------------------------------------------------
   const seeds: Seed[] = [];
@@ -1457,6 +1528,165 @@ export function generateTrades(
       }
     }
   }
+
+  // --- Consolidation seeds (0.13.0) ---------------------------------------
+  // Expiring/mid-size salary as ballast + held first(s) and/or a young
+  // player for a seller/rebuild team's best movable player. Runs for the
+  // focus-team feed and when the focus player is on the focus team (he
+  // is the ballast — Barrett's realistic path). Not when acquiring a
+  // focus player from elsewhere: that ask is already a single headline.
+  const consolidationEnabled = options.consolidation ?? true;
+  let consolidationSeedCount = 0;
+  const acquiringFocusPlayer = Boolean(focusPlayer && focusPlayer.team.id !== focusTeamId);
+  if (consolidationEnabled && !acquiringFocusPlayer) {
+    const C = CONSOLIDATION_CONSTANTS;
+    const ballastCandidates: Player[] = focusPlayer
+      ? focusPlayer.player.salary >= 10_000_000 &&
+        // A long-term-out / season-ending focus player is not ballast
+        // currency (Kawhi/Barnes focus feeds stay focus-player deals).
+        !isLongTermOut(state, focusPlayer.player) &&
+        // A cornerstone focus player is the prize, not ballast.
+        !cornerstoneIdsByTeam.get(focusTeamId)!.includes(focusPlayer.player.id) &&
+        !callerProtected.has(focusPlayer.player.id)
+        ? [focusPlayer.player]
+        : []
+      : focusTeam.players
+          .filter(
+            (pl) =>
+              pl.salary >= C.ballastMinSalary &&
+              !callerProtected.has(pl.id) &&
+              !(protectStars && starIdsByTeam.get(focusTeamId)!.includes(pl.id)) &&
+              !commonSenseProtected(focusTeamId).includes(pl.id),
+          )
+          .map((pl) => ({ pl, move: movability(state, focusTeam, pl) }))
+          .filter((h) => h.move > 0)
+          .sort((a, b) => {
+            // Expiring ballast first (deadline currency), then salary.
+            const ea = a.pl.contract && a.pl.contract.yearsRemaining <= 1 ? 1 : 0;
+            const eb = b.pl.contract && b.pl.contract.yearsRemaining <= 1 ? 1 : 0;
+            if (eb !== ea) return eb - ea;
+            return b.pl.salary !== a.pl.salary
+              ? b.pl.salary - a.pl.salary
+              : a.pl.id < b.pl.id ? -1 : 1;
+          })
+          .slice(0, C.maxBallast)
+          .map((h) => h.pl);
+    const heldFirsts = (focusTeam.picks ?? [])
+      .filter((pk) => pk.round === 1 && !pk.conditional && !pk.frozen)
+      .sort((a, b) => a.year - b.year || (a.id < b.id ? -1 : 1));
+    // Young throw-in: a real rotation young player (15+ mpg), least
+    // modelled surplus first — the sweetener a team can actually part
+    // with, not its best prospect (Murray-Boyles is not ballast).
+    const youngCandidates = focusTeam.players
+      .filter(
+        (pl) =>
+          (pl.fit?.age ?? 99) <= C.youngMaxAge &&
+          pl.salary <= C.youngMaxSalary &&
+          (pl.fit?.minutesPerGame ?? 0) >= 15 &&
+          !callerProtected.has(pl.id) &&
+          !commonSenseProtected(focusTeamId).includes(pl.id) &&
+          !(protectStars && starIdsByTeam.get(focusTeamId)!.includes(pl.id)),
+      )
+      .sort((a, b) => {
+        const d =
+          valuePlayer(a, valuationOptionsForSeeds).surplus -
+          valuePlayer(b, valuationOptionsForSeeds).surplus;
+        return d !== 0 ? d : a.id < b.id ? -1 : 1;
+      });
+    for (const ballast of ballastCandidates) {
+      const consolidationPartners = state.teams
+        .map((t) => t.id)
+        .filter((id) => id !== focusTeamId)
+        .sort((a, b) => {
+          const score = (id: string) =>
+            sellerPct(id) +
+            (signals.get(id)!.direction === "rebuild"
+              ? 0.35
+              : signals.get(id)!.direction === "play-in"
+                ? 0.15
+                : 0);
+          const d = score(b) - score(a);
+          return d !== 0 ? d : a < b ? -1 : 1;
+        })
+        .slice(0, C.maxPartners);
+      for (const partnerId of consolidationPartners) {
+        const partner = teamById.get(partnerId)!;
+        const partnerSignals = signals.get(partnerId)!;
+        // Sellers/rebuilds only: a contender does not take ballast+picks
+        // for its best movable player in an unprompted feed.
+        if (
+          partnerSignals.direction !== "rebuild" &&
+          partnerSignals.direction !== "play-in" &&
+          sellerPct(partnerId) < 0.6
+        )
+          continue;
+        const targets = partner.players
+          .filter(
+            (pl) =>
+              pl.salary >= Math.max(C.targetMinSalary, ballast.salary * C.targetSalaryMultiple) &&
+              !callerProtected.has(pl.id) &&
+              !commonSenseProtected(partnerId).includes(pl.id) &&
+              !(pl.restrictedDestinations ?? []).includes(focusTeamId),
+          )
+          .map((pl) => ({
+            pl,
+            move: movability(state, partner, pl, focusTeamId, options.values),
+          }))
+          .filter((h) => h.move >= 0.1)
+          .sort((a, b) => {
+            const d =
+              b.move * (0.5 + b.pl.salary / 60_000_000) -
+              a.move * (0.5 + a.pl.salary / 60_000_000);
+            return d !== 0 ? d : a.pl.id < b.pl.id ? -1 : 1;
+          })
+          .slice(0, C.maxTargetsPerPartner);
+        for (const { pl: target, move } of targets) {
+          // Size the sweetener to the modelled gross-value gap so the
+          // package lands near fairness: picks first (spaced >=2 years
+          // for Stepien shape), at least one first when held (ballast
+          // alone is a swap, not a consolidation), one young player if
+          // picks alone cannot close the gap or no picks are held.
+          const gap =
+            valuePlayer(target, valuationOptionsForSeeds).grossValue -
+            valuePlayer(ballast, valuationOptionsForSeeds).grossValue;
+          const pickIds: string[] = [];
+          let pickValue = 0;
+          for (const pk of heldFirsts) {
+            if (pickIds.length >= C.maxPicks) break;
+            if (pickIds.length >= 1 && pickValue >= gap) break;
+            const lastYear = pickIds.length
+              ? heldFirsts.find((x) => x.id === pickIds[pickIds.length - 1])!.year
+              : -Infinity;
+            if (pk.year - lastYear < 2) continue;
+            pickIds.push(pk.id);
+            pickValue += valuePick(state, pk, valuationOptionsForSeeds, focusTeamId).value;
+          }
+          const youngPlayerIds: string[] = [];
+          if (pickValue < gap && youngCandidates.length > 0) {
+            const young = youngCandidates.find((y) => y.id !== ballast.id);
+            if (young) youngPlayerIds.push(young.id);
+          }
+          if (pickIds.length === 0 && youngPlayerIds.length === 0) continue;
+          consolidationSeedCount += 1;
+          addSeed({
+            kind: "consolidation",
+            headlinePlayer: target,
+            fromTeamId: partnerId,
+            toTeamId: focusTeamId,
+            partnerTeamId: partnerId,
+            pressureFit: pairFit(partnerId, "consolidation"),
+            movability: move,
+            consolidation: {
+              ballastPlayerIds: [ballast.id],
+              youngPlayerIds,
+              pickIds,
+              targetPlayerId: target.id,
+            },
+          });
+        }
+      }
+    }
+  }
   seeds.sort((a, b) => {
     if (b.priority !== a.priority) return b.priority - a.priority;
     if (a.headlinePlayer.id !== b.headlinePlayer.id)
@@ -1465,18 +1695,7 @@ export function generateTrades(
   });
 
   // --- Run seeds through completion search ---------------------------------
-  const valuationOptions: ValuationOptions = {
-    ...(options.values ? { values: options.values } : {}),
-    ...(options.dollarsPerWin !== undefined ? { dollarsPerWin: options.dollarsPerWin } : {}),
-    ...(options.expectedSlots ? { expectedSlots: options.expectedSlots } : {}),
-    ...(options.availabilityDiscount !== undefined
-      ? { availabilityDiscount: options.availabilityDiscount }
-      : {}),
-    ...(options.ageCurve !== undefined ? { ageCurve: options.ageCurve } : {}),
-    ...(options.defaultSurplusModel !== undefined
-      ? { defaultSurplusModel: options.defaultSurplusModel }
-      : {}),
-  };
+  const valuationOptions = valuationOptionsForSeeds;
   const rationaleFor = (
     seed: Seed,
     completion: TradeCompletion,
@@ -1601,6 +1820,37 @@ export function generateTrades(
       }
       for (const line of seed.fit.detail) lines.push(`Fit: ${line}`);
     }
+    if (seed.kind === "consolidation" && seed.consolidation) {
+      const nameOf = (id: string) => playerHome.get(id)?.player.name ?? id;
+      const ballast = seed.consolidation.ballastPlayerIds
+        .map((id) => playerHome.get(id)?.player)
+        .filter(Boolean) as Player[];
+      const ballastFacts = ballast.map(
+        (b) =>
+          `${b.name} ${fmt(b.salary)}` +
+          (b.contract
+            ? b.contract.yearsRemaining <= 1
+              ? ` expiring (free agent summer ${b.contract.freeAgencyYear})`
+              : `, ${b.contract.yearsRemaining} years remaining`
+            : ""),
+      );
+      lines.push(
+        `Consolidation: ${focusTeamId} sends salary ballast (${ballastFacts.join(", ")})` +
+          (seed.consolidation.youngPlayerIds.length
+            ? ` plus young player ${seed.consolidation.youngPlayerIds.map(nameOf).join(", ")}`
+            : "") +
+          (seed.consolidation.pickIds.length
+            ? ` plus ${seed.consolidation.pickIds.length} held first-round pick(s) (${seed.consolidation.pickIds.join(", ")}; ${focusTeamId} holds ${focusSignals.heldFirstRoundPicks} firsts)`
+            : "") +
+          ` for ${hp.name}. Ballast is matching currency, not the return; pick count is sized to the modelled gross-value gap.`,
+      );
+      const partnerSignals = signals.get(seed.partnerTeamId)!;
+      if (partnerSignals.standings) {
+        lines.push(
+          `${seed.partnerTeamId} has played like a ${partnerSignals.direction} (${partnerSignals.standings.wins}-${partnerSignals.standings.losses}${partnerSignals.standings.asOf ? ` as of ${partnerSignals.standings.asOf}` : ""}) — direction is an assumption from the record, not reported intent; this deal only makes sense if that holds.`,
+        );
+      }
+    }
     const focusResult = completion.validation.teams.find((t) => t.teamId === focusTeamId);
     lines.push(
       `Legal construction with ${completion.addedMovements.length} added player(s)` +
@@ -1622,6 +1872,7 @@ export function generateTrades(
     let nodesVisited = 0;
     let seedsTried = 0;
     let seedsWithCompletions = 0;
+    let consolidationSeedsWithCompletions = 0;
     let budgetExhausted = false;
     const generated: GeneratedTrade[] = [];
     const seenSignatures = new Set<string>();
@@ -1631,16 +1882,55 @@ export function generateTrades(
         break;
       }
       seedsTried += 1;
-      const partial: Trade = {
-        sides: [
-          {
-            teamId: seed.fromTeamId,
-            outgoingPlayerIds: [seed.headlinePlayer.id],
-          },
-          { teamId: seed.toTeamId, outgoingPlayerIds: [] },
-        ],
-        playerDestinations: { [seed.headlinePlayer.id]: seed.toTeamId },
-      };
+      const seededPlayerIds = seed.consolidation
+        ? [
+            seed.headlinePlayer.id,
+            ...seed.consolidation.ballastPlayerIds,
+            ...seed.consolidation.youngPlayerIds,
+          ]
+        : [seed.headlinePlayer.id];
+      const partial: Trade = seed.consolidation
+        ? {
+            sides: [
+              {
+                teamId: seed.fromTeamId,
+                outgoingPlayerIds: [seed.headlinePlayer.id],
+              },
+              {
+                teamId: seed.toTeamId,
+                outgoingPlayerIds: [
+                  ...seed.consolidation.ballastPlayerIds,
+                  ...seed.consolidation.youngPlayerIds,
+                ],
+                ...(seed.consolidation.pickIds.length
+                  ? { outgoingPickIds: [...seed.consolidation.pickIds] }
+                  : {}),
+              },
+            ],
+            playerDestinations: Object.fromEntries([
+              [seed.headlinePlayer.id, seed.toTeamId],
+              ...[...seed.consolidation.ballastPlayerIds, ...seed.consolidation.youngPlayerIds].map(
+                (id) => [id, seed.fromTeamId] as const,
+              ),
+            ]),
+            ...(seed.consolidation.pickIds.length
+              ? {
+                  pickDestinations: Object.fromEntries(
+                    seed.consolidation.pickIds.map((id) => [id, seed.fromTeamId]),
+                  ),
+                }
+              : {}),
+          }
+        : {
+            sides: [
+              {
+                teamId: seed.fromTeamId,
+                outgoingPlayerIds: [seed.headlinePlayer.id],
+              },
+              { teamId: seed.toTeamId, outgoingPlayerIds: [] },
+            ],
+            playerDestinations: { [seed.headlinePlayer.id]: seed.toTeamId },
+          };
       const involved = new Set([seed.fromTeamId, seed.toTeamId]);
       const protectedIds = [
         ...callerProtected,
@@ -1656,7 +1946,21 @@ export function generateTrades(
             .filter((p) => isLongTermOut(state, p))
             .map((p) => p.id),
         ),
-      ].filter((id) => id !== seed.headlinePlayer.id && id !== options.focusPlayerId);
+        // Consolidation completions must not attach the focus team's
+        // best young rotation player as matching filler (0.13.0):
+        // age <=24, 15+ mpg, modelled surplus >= $8M stays home unless
+        // explicitly seeded.
+        ...(seed.kind === "consolidation"
+          ? focusTeam.players
+              .filter(
+                (p) =>
+                  (p.fit?.age ?? 99) <= CONSOLIDATION_CONSTANTS.youngMaxAge &&
+                  (p.fit?.minutesPerGame ?? 0) >= 15 &&
+                  valuePlayer(p, valuationOptions).surplus >= 8_000_000,
+              )
+              .map((p) => p.id)
+          : []),
+      ].filter((id) => !seededPlayerIds.includes(id) && id !== options.focusPlayerId);
 
       const perSeedBudget = Math.min(1200, nodeBudget - nodesVisited);
       let result = completeTrade(state, partial, {
@@ -1689,7 +1993,7 @@ export function generateTrades(
                   .filter((p) => isLongTermOut(state, p))
                   .map((p) => p.id),
               ),
-            ].filter((id) => id !== seed.headlinePlayer.id && id !== options.focusPlayerId),
+            ].filter((id) => !seededPlayerIds.includes(id) && id !== options.focusPlayerId),
             maxSearchNodes: Math.min(1200, nodeBudget - nodesVisited),
             ...valuationOptions,
           });
@@ -1699,6 +2003,7 @@ export function generateTrades(
       }
       if (result.completions.length === 0) continue;
       seedsWithCompletions += 1;
+      if (seed.kind === "consolidation") consolidationSeedsWithCompletions += 1;
 
       for (const completion of result.completions) {
         const signature = canonicalTradeKey(completion.trade);
@@ -1797,6 +2102,7 @@ export function generateTrades(
               : {}),
           },
           partnerTeamId: seed.partnerTeamId,
+          ...(seed.consolidation ? { consolidation: seed.consolidation } : {}),
           trade: completion.trade,
           validation: completion.validation,
           value: completion.value,
@@ -1808,7 +2114,14 @@ export function generateTrades(
       }
     }
 
-    return { generated, nodesVisited, seedsTried, seedsWithCompletions, budgetExhausted };
+    return {
+      generated,
+      nodesVisited,
+      seedsTried,
+      seedsWithCompletions,
+      consolidationSeedsWithCompletions,
+      budgetExhausted,
+    };
   };
   let run = runSeeds(false);
   if (run.generated.length === 0 && protectStars) {
@@ -1828,7 +2141,14 @@ export function generateTrades(
       };
     }
   }
-  const { generated, nodesVisited, seedsTried, seedsWithCompletions, budgetExhausted } = run;
+  const {
+    generated,
+    nodesVisited,
+    seedsTried,
+    seedsWithCompletions,
+    consolidationSeedsWithCompletions,
+    budgetExhausted,
+  } = run;
 
   generated.sort((a, b) => {
     if (b.plausibility.score !== a.plausibility.score)
@@ -1904,6 +2224,8 @@ export function generateTrades(
       protectedScoringLeaderIds: protectedScoringLeaderIds.sort(),
       protectedYoungRebuildIds: protectedYoungRebuildIds.sort(),
       usedDefaultValuation: trades.some((t) => t.value.valuation.usedDefaultValuation),
+      consolidationSeeds: consolidationSeedCount,
+      consolidationSeedsWithCompletions,
       signalsUsed: SIGNALS_USED,
       missingSignals: MISSING_SIGNALS,
       disclaimer: DISCLAIMER,

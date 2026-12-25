@@ -47,6 +47,7 @@ export type {
   TradeCompletion,
 } from "./complete.ts";
 export {
+  CONSOLIDATION_CONSTANTS,
   FIT_COMPONENT_WEIGHTS,
   FIT_CONSTANTS,
   GENERATION_WEIGHTS,

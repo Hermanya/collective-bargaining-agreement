@@ -176,3 +176,56 @@ test("all 30 team feeds are duplicate-free (0.12.2)", () => {
     );
   }
 });
+
+test("consolidation: Barrett as ballast surfaces star-tier routes (0.13.0)", () => {
+  const result = generateTrades(state, { focusPlayerId: "rj-barrett", maxResults: 8 });
+  assert.ok(result.diagnostics.consolidationSeeds > 0, "consolidation seeds constructed");
+  assert.ok(
+    result.diagnostics.consolidationSeedsWithCompletions > 0,
+    "consolidation seeds completed",
+  );
+  const consolidation = result.trades.filter((t) => t.kind === "consolidation");
+  assert.ok(consolidation.length > 0, "Barrett feed includes consolidation routes");
+  for (const trade of consolidation) {
+    assert.ok(trade.consolidation, "anatomy block present");
+    assert.deepEqual(trade.consolidation!.ballastPlayerIds, ["rj-barrett"]);
+    assert.ok(
+      trade.consolidation!.pickIds.length >= 1,
+      "at least one held first seeded (ballast alone is a swap)",
+    );
+    assert.equal(trade.headline.playerId, trade.consolidation!.targetPlayerId);
+    assert.ok(trade.headline.salary >= 25_000_000, "star-tier target");
+    assert.equal(validateTrade(state, trade.trade).legal, true);
+    // Best young rotation player is not completion filler.
+    const torSide = trade.trade.sides.find((s) => s.teamId === "TOR")!;
+    assert.ok(
+      !torSide.outgoingPlayerIds.includes("collin-murray-boyles"),
+      "Murray-Boyles not attached as filler",
+    );
+    assert.ok(
+      trade.rationale.some((line) => line.startsWith("Consolidation:")),
+      "rationale labels the consolidation",
+    );
+  }
+  // No theft at the top of the feed.
+  assert.notEqual(result.trades[0]!.value.fairness.label, "theft");
+});
+
+test("consolidation can be disabled and Toronto feed gains routes (0.13.0)", () => {
+  const off = generateTrades(state, {
+    focusPlayerId: "rj-barrett",
+    maxResults: 8,
+    consolidation: false,
+  });
+  assert.equal(off.diagnostics.consolidationSeeds, 0);
+  assert.ok(off.trades.every((t) => t.kind !== "consolidation"));
+
+  const toronto = generateTrades(state, { focusTeamId: "TOR", maxResults: 10 });
+  assert.ok(toronto.diagnostics.consolidationSeeds > 0);
+  assert.ok(
+    toronto.trades.some((t) => t.kind === "consolidation"),
+    "Toronto team feed includes a consolidation package",
+  );
+  const movements = toronto.trades.map((t) => playerMovementKey(t.trade));
+  assert.equal(new Set(movements).size, movements.length, "dedup holds with consolidation");
+});

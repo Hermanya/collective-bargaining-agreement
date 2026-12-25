@@ -389,8 +389,8 @@ Team archetype scores (buyer/seller/facilitator) are exported via
 rank across the league, since the raw scores live on different scales.
 Seeds — acquire a seller-fit partner's movable high-salary players (its
 top-salary star always included as a candidate), sell the focus team's
-movable mid-size contracts to buyer-fit partners, or move the focus player
-— each run through the completion search (two-team first, facilitator
+movable mid-size contracts to buyer-fit partners, move the focus player,
+or consolidate (0.13.0, below) — each run through the completion search (two-team first, facilitator
 retry on failure, because the Davis construction needed three teams and
 generation should discover that itself). Every generated package therefore
 validates legal and carries its value-fairness evaluation.
@@ -435,6 +435,40 @@ player or `protectStars: false`.
   diagnostics notes. Rationale lines state signal facts only
 ("TOR payroll $208,051,402, hard-capped at the first apron with $963,598
 of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
+
+- **Consolidation (0.13.0).** Generation used to seed one headline
+  player, so RJ Barrett only ever moved as himself — but Toronto's
+  realistic path is his expiring $29.6M as salary ballast plus picks
+  and/or a young player for one better player. Consolidation seeds
+  (`kind: "consolidation"`, `options.consolidation` default true;
+  constants exported as `CONSOLIDATION_CONSTANTS`) run in the focus-team
+  feed and when the focus player is on the focus team (he is the
+  ballast): ballast is an expiring/mid-size contract (≥$15M in the team
+  feed, expiring first), targets are seller/rebuild/play-in partners'
+  best movable star-tier players (≥$25M and ≥1.1× ballast salary;
+  cornerstone / scoring-leader / young-rebuild protections apply to
+  targets exactly as to acquire headlines). Held firsts are seeded
+  spaced ≥2 years apart (Stepien shape), count sized to the modelled
+  gross-value gap with at least one first when held (multi-year surplus
+  of max deals is deeply negative and would size zero picks — not a
+  consolidation), max three; a young rotation player (≤24, 15+ mpg,
+  least modelled surplus first) is added when picks alone cannot close
+  the gap, and the focus team's best young rotation player (modelled
+  surplus ≥$8M) is protected from completion filler — Murray-Boyles is
+  not ballast. Packages carry a `consolidation` anatomy block
+  (ballast/young/pick ids, target) and rationale lines stating the
+  expiring-ballast facts, pick inventory, and the partner's dated
+  direction as an assumption, not intent. Diagnostics count
+  `consolidationSeeds` / `consolidationSeedsWithCompletions`.
+  Barrett focus generation now returns, below the two straight-swap
+  destinations (Charlotte 82.5 lean, Utah 81.7 even), consolidation
+  routes: Brandon Ingram from the Clippers (71.2, even — Barrett +
+  Quickley + 2027 first, Hachimura back), Zach LaVine from Sacramento
+  (62.8, lean, two firsts), Jordan Poole from New Orleans (66.9,
+  lopsided). Toronto's team feed gains Ingram consolidation at #8
+  (71.2) and Lauri Markkanen from Utah (68.4, even — Quickley + Poeltl
+  + two firsts). No theft tops any feed; labelled lopsided/theft
+  variants still appear lower where the model prices them so.
 
 Toronto feed, before/after 0.12.0: the 0.11.0 feed led with
 Barrett→MEM for Boozer + Jerome (88.3, "even") — the common-sense
