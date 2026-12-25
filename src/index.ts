@@ -73,6 +73,18 @@ export type {
   PlausibilityBreakdown,
   TeamSignals,
 } from "./generate.ts";
+export {
+  ARCHETYPE_CONSTANTS,
+  archetypeSimilarityPenalty,
+  classifyArchetype,
+  isClearArchetypeUpgrade,
+  positionGroupOf,
+} from "./archetype.ts";
+export type {
+  ArchetypeProfile,
+  ArchetypeSimilarity,
+  PlayerArchetype,
+} from "./archetype.ts";
 export { SEASON_2026_27 } from "./constants.ts";
 export {
   LEAGUE_2026_27_SNAPSHOT,

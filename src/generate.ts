@@ -11,6 +11,12 @@ import type {
 } from "./types.ts";
 import { fmt } from "./validate.ts";
 import {
+  ARCHETYPE_CONSTANTS,
+  archetypeSimilarityPenalty,
+  classifyArchetype,
+  type ArchetypeProfile,
+} from "./archetype.ts";
+import {
   DEFAULT_SURPLUS_CONSTANTS,
   defaultSurplusProfile,
   isUnpricedYouth,
@@ -77,6 +83,16 @@ import {
  * with documented exemptions for scoring leaders (expiring, age 32+,
  * rebuilding team — those leaders do move). The explicit focus player
  * is always excepted: asking about Boozer directly still works.
+ *
+ * Archetypes (0.15.0): every player carries a labelled heuristic
+ * archetype from fit facts (see archetype.ts), and plausibility is
+ * multiplied by an archetype similarity factor computed from the
+ * completed trade — a headline replicating an outgoing player's
+ * archetype without a clear upgrade (Ingram for Barrett: same
+ * high-usage midrange wing, older, no more efficient) is penalized,
+ * as is duplicating the destination's remaining top-usage archetype.
+ * An archetype change (Hunter's low-usage efficiency for Barrett's
+ * volume) is not.
  */
 
 /**
@@ -326,6 +342,14 @@ export interface PlausibilityBreakdown {
   /** Fit sub-score breakdown (0.11.0), each 0..1. */
   fitBreakdown: FitBreakdown;
   weights: typeof GENERATION_WEIGHTS;
+  /** Archetype similarity factor (0.15.0): multiplies the weighted
+   *  score. 1 = no duplication; below 1 when the headline replicates
+   *  an outgoing player's archetype without a clear upgrade (the
+   *  Ingram-for-Barrett replica trade) or duplicates the destination's
+   *  remaining top-usage archetype. Salary dumps are exempt. */
+  archetypeFactor: number;
+  /** Fact lines behind archetypeFactor. */
+  archetypeDetail: string[];
 }
 
 export interface FitBreakdown {
@@ -385,6 +409,9 @@ export interface GeneratedTrade {
       pointsPerGame?: number;
       trueShootingPct?: number;
     };
+    /** Archetype classification (0.15.0): labelled heuristic from fit
+     *  facts + salary/contract tags; proxy limits in the label. */
+    archetype: ArchetypeProfile;
   };
   partnerTeamId: string;
   /** Consolidation package anatomy (0.13.0, kind="consolidation"
@@ -583,6 +610,7 @@ const SIGNALS_USED = [
   "basketball fit (0.11.0): headline usage vs destination top-two usage concentration, minutes/position role realism (entrenched same-position rotation minutes), age vs team direction; published statistics, not a rating",
   "consolidation seeding (0.13.0): expiring/mid-size ballast + held first(s) spaced for Stepien + optional young player aimed at seller/rebuild teams' best movable players; pick count sized to the modelled gross-value gap; labelled kind=consolidation",
   "salary-dump seeding (0.14.0): negative-surplus multi-year contract + pick(s) sized to surplus shortfall into cap-room/trade-exception absorption; labelled kind=salary-dump",
+  "player archetypes (0.15.0): labelled heuristic classification from fit facts (primary creator / secondary scorer / bench scorer / 3&D wing proxy / low-usage efficient big / young cornerstone/prospect / rotation tiers; defence and shot location unmodelled, proxy limits in labels) + expiring-ballast and salary-tier-mismatch tags; archetype similarity penalizes plausibility when the headline replicates an outgoing player's archetype without a clear efficiency/age upgrade (Ingram-for-Barrett) or duplicates the destination's remaining top-usage archetype; salary dumps exempt",
   "standings (0.11.0): record/conference rank refine buyer/seller archetypes and set team direction (contender/playoff/play-in/rebuild) for age-window fit",
 ];
 
@@ -595,6 +623,7 @@ const MISSING_SIGNALS = [
   "current health status for players with no reported listing in the snapshot (unknown, not healthy)",
   "composite player ratings (EPM/DARKO/etc. deliberately not bundled; supply caller values for quality — the default surplus model is a labelled heuristic over raw minutes/usage/efficiency/age facts, offence/role only: no defence, spacing gravity or scheme value, so downside adjustments are shrunk toward salary)",
   "lineup-level fit (spacing, defensive scheme, secondary positions; primary position only)",
+  "defence, shot location and playmaking quality behind archetype labels (3&D and low-usage-rotation are proxies from usage/minutes/efficiency; stretch-big vs rim-runner is not distinguished)",
 ];
 
 const DISCLAIMER =
@@ -1902,6 +1931,7 @@ export function generateTrades(
   const rationaleFor = (
     seed: Seed,
     completion: TradeCompletion,
+    archetypeDetail: string[] = [],
   ): string[] => {
     const partner = signals.get(seed.partnerTeamId)!;
     const lines: string[] = [];
@@ -2023,6 +2053,8 @@ export function generateTrades(
       }
       for (const line of seed.fit.detail) lines.push(`Fit: ${line}`);
     }
+    lines.push(`Archetype: ${classifyArchetype(hp).evidence}`);
+    for (const line of archetypeDetail) lines.push(line);
     if (seed.kind === "consolidation" && seed.consolidation) {
       const nameOf = (id: string) => playerHome.get(id)?.player.name ?? id;
       const ballast = seed.consolidation.ballastPlayerIds
@@ -2271,9 +2303,62 @@ export function generateTrades(
             1 / (1 + 0.35 * Math.max(0, movements - 1) + 0.25 * Math.max(0, teamCount - 2)),
           ),
         };
+        // Archetype similarity (0.15.0): computed from the completed
+        // trade, not the seed — an acquire seed can become a replica
+        // trade when completion sends the same-archetype player out
+        // (Ingram in, Barrett out). Salary dumps are exempt:
+        // absorption does not care about archetype.
+        let archetypeFactor = 1;
+        const archetypeDetail: string[] = [];
+        if (seed.kind !== "salary-dump") {
+          const destSide = completion.trade.sides.find(
+            (s) => s.teamId === seed.toTeamId,
+          );
+          const outgoing = (destSide?.outgoingPlayerIds ?? [])
+            .map((id) => playerHome.get(id)?.player)
+            .filter(Boolean) as Player[];
+          const similarity = archetypeSimilarityPenalty(
+            seed.headlinePlayer,
+            outgoing,
+          );
+          archetypeFactor = Math.min(archetypeFactor, similarity.factor);
+          archetypeDetail.push(...similarity.detail);
+          // Destination duplication: headline replicates the archetype
+          // of the destination's remaining top-usage player.
+          const destTeam = teamById.get(seed.toTeamId);
+          const outgoingIds = new Set(outgoing.map((p) => p.id));
+          const remainingTop = (destTeam?.players ?? [])
+            .filter(
+              (p) =>
+                p.id !== seed.headlinePlayer.id &&
+                !outgoingIds.has(p.id) &&
+                (p.fit?.games ?? 0) >= 5 &&
+                (p.fit?.usageRate ?? 0) >= ARCHETYPE_CONSTANTS.similarityMinUsage,
+            )
+            .sort(
+              (a, b) => (b.fit?.usageRate ?? 0) - (a.fit?.usageRate ?? 0),
+            )[0];
+          if (
+            remainingTop &&
+            (seed.headlinePlayer.fit?.usageRate ?? 0) >=
+              ARCHETYPE_CONSTANTS.similarityMinUsage &&
+            classifyArchetype(remainingTop).archetype ===
+              classifyArchetype(seed.headlinePlayer).archetype &&
+            classifyArchetype(seed.headlinePlayer).archetype !== "unmodelled"
+          ) {
+            archetypeFactor = Math.min(
+              archetypeFactor,
+              ARCHETYPE_CONSTANTS.destinationDuplicationFactor,
+            );
+            archetypeDetail.push(
+              `Archetype: ${seed.headlinePlayer.name} duplicates ${seed.toTeamId}'s remaining top-usage archetype (${remainingTop.name}, ${classifyArchetype(remainingTop).label}) — duplication factor ${ARCHETYPE_CONSTANTS.destinationDuplicationFactor}.`,
+            );
+          }
+        }
         const score =
           Math.round(
             1000 *
+              archetypeFactor *
               (GENERATION_WEIGHTS.fairness * components.fairness +
                 GENERATION_WEIGHTS.pressureFit * components.pressureFit +
                 GENERATION_WEIGHTS.movability * components.movability +
@@ -2348,6 +2433,7 @@ export function generateTrades(
                   },
                 }
               : {}),
+            archetype: classifyArchetype(seed.headlinePlayer),
           },
           partnerTeamId: seed.partnerTeamId,
           ...(seed.consolidation ? { consolidation: seed.consolidation } : {}),
@@ -2355,8 +2441,15 @@ export function generateTrades(
           trade: completion.trade,
           validation: completion.validation,
           value: completion.value,
-          plausibility: { score, components, fitBreakdown: seed.fit, weights: GENERATION_WEIGHTS },
-          rationale: rationaleFor(seed, completion),
+          plausibility: {
+            score,
+            components,
+            fitBreakdown: seed.fit,
+            weights: GENERATION_WEIGHTS,
+            archetypeFactor,
+            archetypeDetail,
+          },
+          rationale: rationaleFor(seed, completion, archetypeDetail),
           addedMovements: completion.addedMovements,
           addedPickMovements: completion.addedPickMovements,
         });

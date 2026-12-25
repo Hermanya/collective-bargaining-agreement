@@ -233,11 +233,14 @@ test("generation: Poeltl extension discount drops him down Toronto's feed", () =
   // him (Hunter/Kuzma pick variants, Charlotte/Milwaukee youth ballast):
   // Poeltl -> MEM moves to #10. 0.13.0 consolidation seeds insert
   // Ingram/Markkanen/LaVine routes above him: Poeltl -> MEM is #14.
+  // 0.15.0 archetype similarity penalizes replica deals above him
+  // (Ingram-for-Barrett, Kuzma, Markkanen-via-Quickley): Poeltl -> MEM
+  // moves to #11.
   assert.equal(poeltlBos, -1, `Poeltl->BOS at #${poeltlBos + 1}, expected out of top 15`);
   const poeltlMem = feed.trades.findIndex(
     (t) => t.headline.playerId === "jakob-poeltl" && t.partnerTeamId === "MEM",
   );
-  assert.equal(poeltlMem, 13, `Poeltl->MEM at #${poeltlMem + 1}, expected #14`);
+  assert.equal(poeltlMem, 10, `Poeltl->MEM at #${poeltlMem + 1}, expected #11`);
   const poeltl = feed.trades.find((t) => t.headline.playerId === "jakob-poeltl")!;
   assert.deepEqual(poeltl.headline.contract, {
     yearsRemaining: 4,

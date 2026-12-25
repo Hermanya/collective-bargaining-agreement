@@ -35,6 +35,7 @@ test("generateTrades Toronto feed: legal, ranked, rationalised, disclaimer", () 
     const expected =
       Math.round(
         1000 *
+          trade.plausibility.archetypeFactor *
           (weights.fairness * components.fairness +
             weights.pressureFit * components.pressureFit +
             weights.movability * components.movability +

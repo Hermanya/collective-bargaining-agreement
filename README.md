@@ -460,15 +460,13 @@ of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
   expiring-ballast facts, pick inventory, and the partner's dated
   direction as an assumption, not intent. Diagnostics count
   `consolidationSeeds` / `consolidationSeedsWithCompletions`.
-  Barrett focus generation now returns, below the two straight-swap
-  destinations (Charlotte 82.5 lean, Utah 81.7 even), consolidation
-  routes: Brandon Ingram from the Clippers (71.2, even — Barrett +
-  Quickley + 2027 first, Hachimura back), Zach LaVine from Sacramento
-  (62.8, lean, two firsts), Jordan Poole from New Orleans (66.9,
-  lopsided). Toronto's team feed gains Ingram consolidation at #8
-  (71.2) and Lauri Markkanen from Utah (68.4, even — Quickley + Poeltl
-  + two firsts). No theft tops any feed; labelled lopsided/theft
-  variants still appear lower where the model prices them so.
+  Barrett focus generation returns consolidation routes below the
+  straight-swap destinations (Jordan Poole from New Orleans 66.9,
+  lopsided; Zach LaVine from Sacramento 62.8, lean, two firsts).
+  Brandon Ingram from the Clippers originally ranked 71.2 — the
+  archetype replica trade 0.15.0 now penalizes (below). No theft tops
+  any feed; labelled lopsided/theft variants still appear lower where
+  the model prices them so.
 
 - **Salary dumps (0.14.0).** The inverse seed: attach pick(s) to escape
   a negative-surplus contract. Candidates are multi-year, $10–40M,
@@ -497,6 +495,40 @@ of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
   Charlotte's $41M exception. League-wide, Bridges-to-Charlotte is the
   Knicks' dump seed; Milwaukee seeds none (its negative contracts are
   expiring or young).
+
+- **Archetypes (0.15.0).** Every player carries a labelled heuristic
+  archetype from fit facts (`classifyArchetype`, constants exported as
+  `ARCHETYPE_CONSTANTS`): young cornerstone (≤23, 26+ mpg, 22%+ usage)
+  / young prospect (≤22), primary creator (28%+ usage, 28+ mpg),
+  secondary scorer (20.5%+ usage, 20+ mpg — DeRozan at 37 stays one,
+  role shrunk), bench scorer, 3&D wing proxy (wing, ≤20% usage, 24+
+  mpg, ≥54% TS — Bridges, Hunter; the D is unmodelled and the label
+  says so), low-usage efficient big (≤21% usage, ≥58% TS — Poeltl,
+  Sabonis; rim-runner vs hub vs stretch is not distinguished without
+  shot data), low-usage rotation, rotation/end-of-bench tiers, and
+  unmodelled without fit facts. Orthogonal tags: `expiring-ballast`
+  (expiring, $15M+) and `salary-tier-mismatch` ($28M+ at ≤20% usage —
+  Bridges paid above his modelled role). Confidence is sample-size
+  based; evidence lines cite the facts. Archetype is a role
+  description, not a rating. Plausibility is multiplied by an
+  archetype similarity factor computed from the *completed* trade
+  (an acquire seed can become a replica when completion sends the
+  same-archetype player out): headline replicating an outgoing
+  player's archetype at real usage (both ≥20%) without a clear upgrade
+  — TS gap ≥3 points, or 3+ years younger / 5+ ppg at no efficiency
+  loss — costs ×0.82 in the same position group, ×0.93 across groups;
+  duplicating the destination's remaining top-usage archetype costs
+  ×0.92; salary dumps are exempt (absorption does not care). The
+  trigger: Ingram (SF, 26.8% usage, 51.7% TS, age 29) for Barrett
+  (SF, 26.6%, 52.1%, age 26) plus Quickley and a first — paying to
+  replicate the problem. It drops from 71.2 to 58.4, out of Toronto's
+  feed top six and Barrett's top four destinations; LaVine (63.9% TS)
+  is a clear upgrade within the archetype and unpenalized, and
+  Hunter-for-Barrett (archetype change) still leads Toronto's feed at
+  82.9 with factor 1. `headline.archetype`,
+  `plausibility.archetypeFactor`/`archetypeDetail`, rationale lines,
+  `league_snapshot` rosters and `explain_rules`
+  (`generation.archetypeConstants`) all surface it.
 
 Toronto feed, before/after 0.12.0: the 0.11.0 feed led with
 Barrett→MEM for Boozer + Jerome (88.3, "even") — the common-sense
