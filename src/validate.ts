@@ -97,6 +97,117 @@ function apronLine(constants: LeagueState["constants"], hardCap: HardCap): numbe
   return null;
 }
 
+/**
+ * The league-calendar phase a trade date falls in — declared once here
+ * instead of re-derived per rule. Before 0.11.1 this state machine was
+ * implicit: the trade-window block, roster limits, Stepien's June
+ * window, the sign-and-trade window, and the prior-season-TPE test each
+ * re-parsed the season and re-compared dates, with different guards for
+ * missing constants (roster limits default to in-season; the trade
+ * window stays silent; complete.ts never applied the June window at
+ * all). deriveSeasonCalendar is now the single derivation; the boolean
+ * fields preserve each rule's historical default exactly, and `phase`
+ * names the state — including "unknown" for missing/stale constants,
+ * which the scattered comparisons could not express.
+ */
+export type SeasonPhase =
+  | "prior-league-year"
+  | "preseason"
+  | "in-season-open"
+  | "in-season-closed"
+  | "offseason"
+  | "unknown";
+
+export interface SeasonCalendar {
+  phase: SeasonPhase;
+  /** Start year parsed from constants.season ("2026-27" -> 2026), or
+   *  null when unparseable. Other modules fall back to 2026 for scoring
+   *  heuristics; legality rules treat it as unknown. */
+  seasonStartYear: number | null;
+  /** `${seasonStartYear}-07-01`, or null when the season is unparseable. */
+  leagueYearStart: string | null;
+  /** `${seasonStartYear + 1}-06-30`, or null when unparseable. */
+  leagueYearEnd: string | null;
+  /** Date is before the league year: prior-season salaries/rules apply. */
+  priorLeagueYear: boolean;
+  /** After the trade deadline through the regular-season end: in-season
+   *  trading is closed. Requires both dates modelled. */
+  tradingClosed: boolean;
+  /** After the regular season through the league-year end: trading has
+   *  reopened under next-season rules this engine only warns about.
+   *  Stepien's "June window" is this same state (the imminent draft is
+   *  current, not future) — one state, previously two derivations. */
+  offseasonAfterSeason: boolean;
+  /** Roster-limit sense of in-season. Defaults true when the season
+   *  dates are unmodelled (historical behaviour, preserved). */
+  inSeason: boolean;
+  /** Sign-and-trades must complete before the regular season; closed
+   *  from regularSeasonStart onward. Requires the date modelled. Note
+   *  this stays closed in the following offseason under stale constants
+   *  — preserved behaviour, surfaced by phase "unknown" there. */
+  signAndTradeClosed: boolean;
+  /** First future draft year for Stepien purposes: seasonStartYear + 1,
+   *  or + 2 in the offseason June window. Null when unparseable. */
+  nextDraftYear: number | null;
+}
+
+export function deriveSeasonCalendar(
+  constants: LeagueState["constants"],
+  date: string,
+): SeasonCalendar {
+  const parsed = Number.parseInt(constants.season.slice(0, 4), 10);
+  const seasonStartYear = Number.isFinite(parsed) ? parsed : null;
+  const leagueYearStart = seasonStartYear !== null ? `${seasonStartYear}-07-01` : null;
+  const leagueYearEnd = seasonStartYear !== null ? `${seasonStartYear + 1}-06-30` : null;
+  const { tradeDeadline, regularSeasonStart, regularSeasonEnd } = constants;
+
+  const priorLeagueYear = leagueYearStart !== null && date < leagueYearStart;
+  const tradingClosed =
+    tradeDeadline !== undefined &&
+    regularSeasonEnd !== undefined &&
+    date > tradeDeadline &&
+    date <= regularSeasonEnd;
+  const offseasonAfterSeason =
+    regularSeasonEnd !== undefined &&
+    leagueYearEnd !== null &&
+    date > regularSeasonEnd &&
+    date <= leagueYearEnd;
+  const inSeason =
+    (regularSeasonStart === undefined || date >= regularSeasonStart) &&
+    (regularSeasonEnd === undefined || date <= regularSeasonEnd);
+  const signAndTradeClosed =
+    regularSeasonStart !== undefined && date >= regularSeasonStart;
+  const nextDraftYear =
+    seasonStartYear !== null
+      ? seasonStartYear + (offseasonAfterSeason ? 2 : 1)
+      : null;
+
+  const phase: SeasonPhase = priorLeagueYear
+    ? "prior-league-year"
+    : tradingClosed
+      ? "in-season-closed"
+      : offseasonAfterSeason
+        ? "offseason"
+        : regularSeasonStart !== undefined && date < regularSeasonStart
+          ? "preseason"
+          : inSeason && regularSeasonStart !== undefined && regularSeasonEnd !== undefined
+            ? "in-season-open"
+            : "unknown";
+
+  return {
+    phase,
+    seasonStartYear,
+    leagueYearStart,
+    leagueYearEnd,
+    priorLeagueYear,
+    tradingClosed,
+    offseasonAfterSeason,
+    inSeason,
+    signAndTradeClosed,
+    nextDraftYear,
+  };
+}
+
 export function validateTrade(state: LeagueState, trade: Trade): ValidationResult {
   const { constants } = state;
   const violations: Violation[] = [];
@@ -115,55 +226,38 @@ export function validateTrade(state: LeagueState, trade: Trade): ValidationResul
   }
 
   // --- Trade window --------------------------------------------------------
+  // Phase from deriveSeasonCalendar (single derivation; see its doc).
   // In-season trades close at the deadline and reopen after the regular
   // season under offseason rules (next-season salaries, expiring-contract
   // restrictions) this engine does not model — hence violation only for
   // the certain window, warnings outside it.
-  {
-    const seasonStartYear = Number.parseInt(constants.season.slice(0, 4), 10);
-    const leagueYearStart = Number.isFinite(seasonStartYear)
-      ? `${seasonStartYear}-07-01`
-      : undefined;
-    const leagueYearEnd = Number.isFinite(seasonStartYear)
-      ? `${seasonStartYear + 1}-06-30`
-      : undefined;
-    if (
-      constants.tradeDeadline &&
-      constants.regularSeasonEnd &&
-      state.date > constants.tradeDeadline &&
-      state.date <= constants.regularSeasonEnd
-    ) {
-      violations.push({
-        rule: "trade-window",
-        teamId: trade.sides[0]?.teamId ?? "",
-        detail:
-          `Trade date ${state.date} is after the ${constants.season} trade deadline ` +
-          `(${constants.tradeDeadline}) and before the regular season ends ` +
-          `(${constants.regularSeasonEnd}); in-season trading is closed.`,
-      });
-    } else if (
-      constants.regularSeasonEnd &&
-      leagueYearEnd &&
-      state.date > constants.regularSeasonEnd &&
-      state.date <= leagueYearEnd
-    ) {
-      warnings.push({
-        rule: "trade-window",
-        teamId: trade.sides[0]?.teamId ?? "",
-        detail:
-          `Trade date ${state.date} is in the offseason window after the regular season: ` +
-          `trading has reopened, but next-season salaries and expiring-contract rules ` +
-          `apply and are not modelled; figures here use current-season salary.`,
-      });
-    } else if (leagueYearStart && state.date < leagueYearStart) {
-      warnings.push({
-        rule: "trade-window",
-        teamId: trade.sides[0]?.teamId ?? "",
-        detail:
-          `Trade date ${state.date} precedes the ${constants.season} league year ` +
-          `(starts ${leagueYearStart}); prior-season salaries and rules would apply.`,
-      });
-    }
+  const calendar = deriveSeasonCalendar(constants, state.date);
+  if (calendar.tradingClosed) {
+    violations.push({
+      rule: "trade-window",
+      teamId: trade.sides[0]?.teamId ?? "",
+      detail:
+        `Trade date ${state.date} is after the ${constants.season} trade deadline ` +
+        `(${constants.tradeDeadline}) and before the regular season ends ` +
+        `(${constants.regularSeasonEnd}); in-season trading is closed.`,
+    });
+  } else if (calendar.offseasonAfterSeason) {
+    warnings.push({
+      rule: "trade-window",
+      teamId: trade.sides[0]?.teamId ?? "",
+      detail:
+        `Trade date ${state.date} is in the offseason window after the regular season: ` +
+        `trading has reopened, but next-season salaries and expiring-contract rules ` +
+        `apply and are not modelled; figures here use current-season salary.`,
+    });
+  } else if (calendar.priorLeagueYear) {
+    warnings.push({
+      rule: "trade-window",
+      teamId: trade.sides[0]?.teamId ?? "",
+      detail:
+        `Trade date ${state.date} precedes the ${constants.season} league year ` +
+        `(starts ${calendar.leagueYearStart}); prior-season salaries and rules would apply.`,
+    });
   }
 
   const sideByTeam = new Map(trade.sides.map((s) => [s.teamId, s]));
@@ -394,10 +488,7 @@ export function validateTrade(state: LeagueState, trade: Trade): ValidationResul
     let exempt = incoming
       .filter((f) => f.player.isMinimum && !isTwoWay(f))
       .reduce((sum, f) => sum + incomingSalaryOf(f.player), 0);
-    const seasonStartYearForTpe = Number.parseInt(constants.season.slice(0, 4), 10);
-    const leagueYearStart = Number.isFinite(seasonStartYearForTpe)
-      ? `${seasonStartYearForTpe}-07-01`
-      : undefined;
+    const leagueYearStart = calendar.leagueYearStart ?? undefined;
     // Hard cap an exception use itself triggers (MLE/room/BAE absorption).
     let exceptionHardCap: HardCap = null;
     for (const tpeId of side.useTradeExceptionIds ?? []) {
@@ -567,9 +658,7 @@ export function validateTrade(state: LeagueState, trade: Trade): ValidationResul
     // (cut to maxRoster by the regular season); the minimum likewise only
     // binds in-season. Replay evidence: July sign-and-trades and October
     // preseason deals routinely sit at 16-17.
-    const inSeason =
-      (!constants.regularSeasonStart || state.date >= constants.regularSeasonStart) &&
-      (!constants.regularSeasonEnd || state.date <= constants.regularSeasonEnd);
+    const inSeason = calendar.inSeason;
     const maxRosterEffective = inSeason
       ? constants.maxRoster
       : (constants.maxOffseasonRoster ?? 21);
@@ -659,21 +748,12 @@ export function validateTrade(state: LeagueState, trade: Trade): ValidationResul
       outgoingPicks.filter((f) => f.pick.round === 1 && !f.pick.conditional).map((f) => f.pick.year),
     );
     if (sentHeldFirstYears.size > 0) {
-      const seasonStartYear = Number.parseInt(constants.season.slice(0, 4), 10);
-      // Stepien governs consecutive *future* drafts. In the June window
-      // after the regular season ends (still the same league year), the
-      // imminent draft is the current draft, not a future one — replay
-      // evidence: Orlando's June 15, 2025 Bane deal sent the 2025 (#16),
-      // 2026, 2028 and 2030 firsts legally. Future drafts then start the
-      // following year.
-      const juneWindow =
-        constants.regularSeasonEnd !== undefined &&
-        Number.isFinite(seasonStartYear) &&
-        state.date > constants.regularSeasonEnd &&
-        state.date <= `${seasonStartYear + 1}-06-30`;
-      const nextDraftYear = Number.isFinite(seasonStartYear)
-        ? seasonStartYear + (juneWindow ? 2 : 1)
-        : Math.min(...sentHeldFirstYears);
+      // Stepien governs consecutive *future* drafts. In the offseason
+      // June window (calendar.offseasonAfterSeason) the imminent draft
+      // is the current draft, not a future one — replay evidence:
+      // Orlando's June 15, 2025 Bane deal sent the 2025 (#16), 2026,
+      // 2028 and 2030 firsts legally. calendar.nextDraftYear encodes it.
+      const nextDraftYear = calendar.nextDraftYear ?? Math.min(...sentHeldFirstYears);
       const lastYear = Math.max(
         nextDraftYear + 6,
         ...(team.picks ?? []).map((p) => p.year),
@@ -707,8 +787,8 @@ export function validateTrade(state: LeagueState, trade: Trade): ValidationResul
     // penalty freezes). Snapshot data also flags already-frozen picks,
     // enforced above regardless of payroll.
     if (aboveSecondApronAfter) {
-      const seasonStartYear = Number.parseInt(constants.season.slice(0, 4), 10);
-      const frozenYear = Number.isFinite(seasonStartYear) ? seasonStartYear + 7 : Infinity;
+      const frozenYear =
+        calendar.seasonStartYear !== null ? calendar.seasonStartYear + 7 : Infinity;
       for (const f of outgoingPicks) {
         if (f.pick.round === 1 && !f.pick.frozen && f.pick.year >= frozenYear) {
           violations.push({
@@ -752,7 +832,7 @@ export function validateTrade(state: LeagueState, trade: Trade): ValidationResul
             `season; a team can only sign-and-trade its own free agent.`,
         });
       }
-      if (constants.regularSeasonStart && state.date >= constants.regularSeasonStart) {
+      if (calendar.signAndTradeClosed) {
         violations.push({
           rule: "sign-and-trade",
           teamId: team.id,

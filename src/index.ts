@@ -71,7 +71,15 @@ export type { SnapshotMeta, SnapshotSource } from "./data/2026-27.ts";
 export { torontoWashingtonFixture } from "./fixture.ts";
 export { REPLAY_SUMMARY, REPLAY_VALIDATION } from "./replay.ts";
 export type { ReplayEntry } from "./replay.ts";
-export { fmt, incomingSalaryOf, maxIncomingSalary, outgoingSalaryOf, validateTrade } from "./validate.ts";
+export {
+  deriveSeasonCalendar,
+  fmt,
+  incomingSalaryOf,
+  maxIncomingSalary,
+  outgoingSalaryOf,
+  validateTrade,
+} from "./validate.ts";
+export type { SeasonCalendar, SeasonPhase } from "./validate.ts";
 export type {
   ContractExtension,
   ContractOption,

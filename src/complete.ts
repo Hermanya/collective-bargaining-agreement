@@ -11,7 +11,7 @@ import type {
   ValidationResult,
   Violation,
 } from "./types.ts";
-import { fmt, validateTrade } from "./validate.ts";
+import { deriveSeasonCalendar, fmt, validateTrade } from "./validate.ts";
 import {
   evaluateTrade,
   type TradeValueEvaluation,
@@ -957,7 +957,12 @@ export function completeTrade(
       bases.push({ added: c.addedMovements, validation: c.validation });
     }
 
-    const nextDraftYear = seasonStartYear + 1;
+    // Same derivation as the validator's Stepien window (June offseason
+    // shifts future drafts a year out); pre-0.11.1 this hardcoded +1 and
+    // the rescue stage searched stranded years the validator disagreed with.
+    const nextDraftYear =
+      deriveSeasonCalendar(state.constants, state.date).nextDraftYear ??
+      seasonStartYear + 1;
     for (const base of bases) {
       if (nodesVisited >= maxSearchNodes) { budgetExhausted = true; exhaustedSearch = false; break; }
       if (base.validation.legal) {
