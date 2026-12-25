@@ -140,7 +140,15 @@ test("age curve: default valuation age-scaled, caller values only on opt-in", ()
   const fallback = valuePlayer(barnes);
   assert.equal(fallback.ageCurve?.applied, true);
   assert.ok(fallback.surplus > 0, fallback.detail);
-  assert.equal(valuePlayer(barnes, { ageCurve: false }).surplus, 0);
+  // Age curve off: production-model surplus remains (0.12.0) but is
+  // smaller; the salary-as-value default with age curve off is zero.
+  assert.ok(
+    valuePlayer(barnes, { ageCurve: false }).surplus < fallback.surplus,
+  );
+  assert.equal(
+    valuePlayer(barnes, { defaultSurplusModel: false, ageCurve: false }).surplus,
+    0,
+  );
 
   // Caller value: no age adjustment by default (already prices age).
   const caller = valuePlayer(barnes, {

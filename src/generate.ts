@@ -10,7 +10,14 @@ import type {
   ValidationResult,
 } from "./types.ts";
 import { fmt } from "./validate.ts";
-import type { TradeValueEvaluation, ValuationOptions } from "./value.ts";
+import {
+  DEFAULT_SURPLUS_CONSTANTS,
+  defaultSurplusProfile,
+  isUnpricedYouth,
+  valuePlayer,
+  type TradeValueEvaluation,
+  type ValuationOptions,
+} from "./value.ts";
 
 /**
  * Most-likely-trades generation: given a focus team and/or player, propose
@@ -57,6 +64,18 @@ import type { TradeValueEvaluation, ValuationOptions } from "./value.ts";
  * outgoing — unless the player is the explicit focus player. A partner's
  * star can still be the headline acquisition; that is the point of the
  * feed. Set options.protectStars=false to disable.
+ *
+ * Common-sense protection (0.12.0): top-two-salary protection alone let
+ * the Toronto feed propose RJ Barrett for Cameron Boozer + Ty Jerome —
+ * a 19-year-old cornerstone on a rookie deal and Memphis's leading
+ * scorer, suggested as salary filler because neither is a top-two
+ * salary. Cornerstones (young starter profile, unpriced lottery youth
+ * with too small a sample to value, or modelled default surplus above
+ * the published threshold) and team scoring leaders are
+ * now protected from filler suggestions and discounted as headlines,
+ * with documented exemptions for scoring leaders (expiring, age 32+,
+ * rebuilding team — those leaders do move). The explicit focus player
+ * is always excepted: asking about Boozer directly still works.
  */
 
 export interface GenerateTradesOptions {
@@ -69,8 +88,8 @@ export interface GenerateTradesOptions {
   /** Max generated trades returned. Default 5. */
   maxResults?: number;
   /** Caller player values for fairness ranking (see value.ts). Without
-   *  them the labelled salary-as-value default applies and fairness mostly
-   *  measures contract structure. */
+   *  them the labelled heuristic surplus default applies and fairness
+   *  measures modelled surplus. */
   values?: ValuationOptions["values"];
   dollarsPerWin?: number;
   expectedSlots?: Record<string, number>;
@@ -78,12 +97,16 @@ export interface GenerateTradesOptions {
    *  Default on for caller values; false disables. */
   availabilityDiscount?: ValuationOptions["availabilityDiscount"];
   /** Age-curve tuning for fairness evaluation (see value.ts). Default
-   *  on for the salary-as-value default only. */
+   *  on for the default valuation only. */
   ageCurve?: ValuationOptions["ageCurve"];
+  /** Heuristic default surplus model for fairness evaluation (0.12.0,
+   *  see value.ts). Default true; false restores salary-as-value. */
+  defaultSurplusModel?: ValuationOptions["defaultSurplusModel"];
   /** Player ids never suggested moving (in addition to star protection). */
   protectedPlayerIds?: string[];
-  /** Protect each team's top two salaries from filler/seed suggestions
-   *  (focus player excepted). Default true. */
+  /** Protect each team's top two salaries — plus cornerstones and
+   *  scoring leaders (0.12.0 common-sense protection) — from
+   *  filler/seed suggestions (focus player excepted). Default true. */
   protectStars?: boolean;
   /** Total completion-search validation budget across all seeds. Seeds are
    *  tried best-first; the budget cuts the tail, and diagnostics say so.
@@ -189,6 +212,13 @@ export interface TeamSignals {
     usageTopTwo: number;
     /** Minutes-weighted average age of modelled rotation players. */
     rotationAverageAge?: number;
+    /** Team scoring leader by points per game (0.12.0; 10+ games).
+     *  Protected from filler suggestions unless expiring / age 32+ /
+     *  rebuilding — a leading scorer is not salary ballast. */
+    scoringLeader?: { playerId: string; playerName: string; pointsPerGame: number };
+    /** Cornerstone-profile / high-modelled-surplus players (0.12.0),
+     *  protected from filler/headline suggestions. */
+    cornerstonePlayerIds: string[];
   };
   notes: string[];
 }
@@ -302,6 +332,12 @@ export interface GenerateTradesResult {
     nodesVisited: number;
     budgetExhausted: boolean;
     protectedStarIds: string[];
+    /** Cornerstones protected from filler/headline suggestions
+     *  (0.12.0; empty when protectStars is false). */
+    protectedCornerstoneIds: string[];
+    /** Scoring leaders protected from filler suggestions (0.12.0,
+     *  exemptions applied; empty when protectStars is false). */
+    protectedScoringLeaderIds: string[];
     usedDefaultValuation: boolean;
     signalsUsed: string[];
     missingSignals: string[];
@@ -365,7 +401,8 @@ const SIGNALS_USED = [
   "draft-pick inventory (held firsts; pick-rich teams score as buyers)",
   "trade-exception inventory (absorption capacity; facilitator score)",
   "unmodelled payroll gap (dead money + unlikely bonuses)",
-  "value fairness of the finished package (caller values, else labelled salary-as-value; multi-year surplus when contract years are modelled)",
+  "value fairness of the finished package (caller values, else the labelled heuristic surplus model over fit facts — production-implied gross shrunk toward salary plus decaying youth-potential premium — with salary-as-value where fit facts are unmodelled; multi-year surplus when contract years are modelled)",
+  "common-sense protection (0.12.0): cornerstones (age <=23 starter-minutes/usage profile, or modelled default surplus >= $25M) and team scoring leaders (17+ ppg, unless expiring / age 32+ / rebuilding) are protected from filler suggestions and discounted as headlines; focus player excepted",
   "caller-asserted market preference / expected next contract, when supplied in options.values (never asserted by the library)",
   "reported health status (questionable/out/season-ending suppress headline movability; long-term-out players protected from filler; absence of health data is unknown, never healthy)",
   "games-missed history where modelled (rationale + value availability discount; games not played for any reason, not injury alone)",
@@ -380,7 +417,7 @@ const MISSING_SIGNALS = [
   "reported interest or rumours (generation is unprompted by design)",
   "market preference and next-contract expectations unless the caller asserts them (no reporting bundled)",
   "current health status for players with no reported listing in the snapshot (unknown, not healthy)",
-  "composite player ratings (EPM/DARKO/etc. deliberately not bundled; supply caller values for quality — fit uses raw usage/minutes/age facts only)",
+  "composite player ratings (EPM/DARKO/etc. deliberately not bundled; supply caller values for quality — the default surplus model is a labelled heuristic over raw minutes/usage/efficiency/age facts, offence/role only: no defence, spacing gravity or scheme value, so downside adjustments are shrunk toward salary)",
   "lineup-level fit (spacing, defensive scheme, secondary positions; primary position only)",
 ];
 
@@ -596,12 +633,23 @@ export function teamSignals(state: LeagueState, teamId: string): TeamSignals {
     (sum, p) => sum + (p.fit!.minutesPerGame ?? 0),
     0,
   );
+  const leader = scoringLeader(team);
   const fitSignals: TeamSignals["fitSignals"] = {
     modelled: withFit.length,
     unmodelled: team.players.length - withFit.length,
     positionCounts,
     rotationPositionCounts,
     topUsage,
+    ...(leader
+      ? {
+          scoringLeader: {
+            playerId: leader.id,
+            playerName: leader.name,
+            pointsPerGame: leader.fit!.pointsPerGame!,
+          },
+        }
+      : {}),
+    cornerstonePlayerIds: cornerstonePlayerIds(team),
     usageTopTwo:
       Math.round(topUsage.slice(0, 2).reduce((sum, p) => sum + p.usageRate, 0) * 10) / 10,
     ...(rotationMinutes > 0
@@ -743,6 +791,91 @@ export const MOVABILITY_CONTRACT_FACTORS = {
   avoidedDestination: 0.6,
 } as const;
 
+/** Common-sense movability factors (0.12.0). A cornerstone headline
+ *  is near-untouchable in an unprompted feed; a scoring leader is
+ *  discounted unless an exemption applies (expiring contract, age
+ *  32+, rebuilding team — those leaders genuinely move). The explicit
+ *  focus player keeps the 0.3 movability floor in generateTrades. */
+export const MOVABILITY_COMMON_SENSE_FACTORS = {
+  cornerstone: 0.25,
+  scoringLeader: 0.5,
+  /** Scoring-leader protection/penalty applies at/above this ppg. */
+  scoringLeaderMinPoints: 17,
+  /** Minimum games for scoring-leader status (a hot week is not a
+   *  leading scorer). */
+  scoringLeaderMinGames: 10,
+  /** Age at/above which a scoring leader is exempt (veteran scorer on
+   *  the move is a deadline staple). */
+  scoringLeaderExemptAge: 32,
+  /** Win percentage below which the team counts as rebuilding and its
+   *  scoring leader is exempt. */
+  rebuildingWinPct: 0.38,
+} as const;
+
+/** Team scoring leader by points per game among players with a real
+ *  sample (10+ games), or undefined. Exported for inspection. */
+export function scoringLeader(team: TeamState): Player | undefined {
+  return team.players
+    .filter(
+      (p) =>
+        p.fit?.pointsPerGame !== undefined &&
+        (p.fit.games ?? 0) >= MOVABILITY_COMMON_SENSE_FACTORS.scoringLeaderMinGames,
+    )
+    .sort(
+      (a, b) =>
+        b.fit!.pointsPerGame! - a.fit!.pointsPerGame! ||
+        (b.fit!.minutesPerGame ?? 0) - (a.fit!.minutesPerGame ?? 0),
+    )[0];
+}
+
+/** True when a scoring leader is exempt from protection/penalty:
+ *  expiring contract, age 32+, or a rebuilding team. */
+function scoringLeaderExempt(team: TeamState, player: Player): boolean {
+  if (player.contract && player.contract.yearsRemaining <= 1) return true;
+  if ((player.fit?.age ?? 0) >= MOVABILITY_COMMON_SENSE_FACTORS.scoringLeaderExemptAge)
+    return true;
+  const st = team.standings;
+  if (
+    st &&
+    st.wins + st.losses > 0 &&
+    st.wins / (st.wins + st.losses) <
+      MOVABILITY_COMMON_SENSE_FACTORS.rebuildingWinPct
+  )
+    return true;
+  return false;
+}
+
+/** Protected scoring leader for a team, or undefined when the leader
+ *  is below the ppg threshold or exempt. */
+function protectedScoringLeader(team: TeamState): Player | undefined {
+  const leader = scoringLeader(team);
+  if (!leader) return undefined;
+  if (
+    leader.fit!.pointsPerGame! <
+    MOVABILITY_COMMON_SENSE_FACTORS.scoringLeaderMinPoints
+  )
+    return undefined;
+  return scoringLeaderExempt(team, leader) ? undefined : leader;
+}
+
+/** Cornerstone player ids for a team (0.12.0): young starter profile
+ *  (age/minutes/usage, see DEFAULT_SURPLUS_CONSTANTS) or modelled
+ *  default total surplus at/above the published threshold. Exported
+ *  for inspection; generation protects these from filler/headline
+ *  suggestions unless the player is the explicit focus. */
+export function cornerstonePlayerIds(team: TeamState): string[] {
+  return team.players
+    .filter(
+      (p) =>
+        defaultSurplusProfile(p)?.cornerstoneProfile ||
+        isUnpricedYouth(p) ||
+        valuePlayer(p).surplus >=
+          DEFAULT_SURPLUS_CONSTANTS.cornerstoneSurplusDollars,
+    )
+    .map((p) => p.id)
+    .sort();
+}
+
 function movability(
   state: LeagueState,
   team: TeamState,
@@ -792,6 +925,13 @@ function movability(
         : days !== null && days <= 45
           ? MOVABILITY_HEALTH_FACTORS.outReturningMidTerm
           : MOVABILITY_HEALTH_FACTORS.outLongTerm;
+  }
+  // Common-sense discounts (0.12.0): cornerstones and (non-exempt)
+  // scoring leaders are not unprompted-feed headlines.
+  if (defaultSurplusProfile(player)?.cornerstoneProfile || isUnpricedYouth(player)) {
+    band *= MOVABILITY_COMMON_SENSE_FACTORS.cornerstone;
+  } else if (protectedScoringLeader(team)?.id === player.id) {
+    band *= MOVABILITY_COMMON_SENSE_FACTORS.scoringLeader;
   }
   const preference = values?.[player.id]?.marketPreference;
   if (preference && destinationTeamId) {
@@ -992,6 +1132,48 @@ export function generateTrades(
         (id) => id !== options.focusPlayerId,
       )
     : [];
+  // Common-sense protection (0.12.0): cornerstones + scoring leaders,
+  // per team, focus player excepted.
+  const cornerstoneIdsByTeam = new Map<string, string[]>();
+  // Hard cornerstones (young starter profile / unpriced lottery youth)
+  // are never relaxed; surplus-threshold cornerstones and scoring
+  // leaders relax only when no legal package exists otherwise (a
+  // Davis-sized construction legitimately needs star salary back).
+  const hardCornerstoneIdsByTeam = new Map<string, string[]>();
+  const scoringLeaderIdsByTeam = new Map<string, string[]>();
+  for (const team of state.teams) {
+    cornerstoneIdsByTeam.set(team.id, cornerstonePlayerIds(team));
+    hardCornerstoneIdsByTeam.set(
+      team.id,
+      team.players
+        .filter(
+          (pl) =>
+            defaultSurplusProfile(pl)?.cornerstoneProfile || isUnpricedYouth(pl),
+        )
+        .map((pl) => pl.id),
+    );
+    const leader = protectedScoringLeader(team);
+    scoringLeaderIdsByTeam.set(team.id, leader ? [leader.id] : []);
+  }
+  const protectedCornerstoneIds = protectStars
+    ? [...new Set([...cornerstoneIdsByTeam.values()].flat())].filter(
+        (id) => id !== options.focusPlayerId,
+      )
+    : [];
+  const protectedScoringLeaderIds = protectStars
+    ? [...new Set([...scoringLeaderIdsByTeam.values()].flat())].filter(
+        (id) => id !== options.focusPlayerId,
+      )
+    : [];
+  const commonSenseProtected = (teamId: string, relax = false): string[] =>
+    protectStars
+      ? relax
+        ? [...(hardCornerstoneIdsByTeam.get(teamId) ?? [])]
+        : [
+            ...(cornerstoneIdsByTeam.get(teamId) ?? []),
+            ...(scoringLeaderIdsByTeam.get(teamId) ?? []),
+          ]
+      : [];
 
   // Archetype scores live on different absolute scales (a pick-rich team
   // with a huge exception maxes buyerScore; sellerScore rarely exceeds
@@ -1093,6 +1275,7 @@ export function generateTrades(
           (p) =>
             p.salary >= 12_000_000 &&
             !callerProtected.has(p.id) &&
+            !commonSenseProtected(partnerId).includes(p.id) &&
             !(p.restrictedDestinations ?? []).includes(focusTeamId),
         )
         .map((p) => ({ player: p, move: movability(state, partner, p, focusTeamId, options.values) }))
@@ -1113,6 +1296,7 @@ export function generateTrades(
         topSalary.salary >= 25_000_000 &&
         !headlines.some((h) => h.player.id === topSalary.id) &&
         !callerProtected.has(topSalary.id) &&
+        !commonSenseProtected(partnerId).includes(topSalary.id) &&
         !(topSalary.restrictedDestinations ?? []).includes(focusTeamId)
       ) {
         const move = movability(state, partner, topSalary, focusTeamId, options.values);
@@ -1138,7 +1322,8 @@ export function generateTrades(
         (p) =>
           p.salary >= 10_000_000 &&
           !callerProtected.has(p.id) &&
-          !(protectStars && starIdsByTeam.get(focusTeamId)!.includes(p.id)),
+          !(protectStars && starIdsByTeam.get(focusTeamId)!.includes(p.id)) &&
+          !commonSenseProtected(focusTeamId).includes(p.id),
       )
       .map((p) => ({ player: p, move: movability(state, focusTeam, p) }))
       .filter((h) => h.move > 0)
@@ -1175,14 +1360,10 @@ export function generateTrades(
       ? { availabilityDiscount: options.availabilityDiscount }
       : {}),
     ...(options.ageCurve !== undefined ? { ageCurve: options.ageCurve } : {}),
+    ...(options.defaultSurplusModel !== undefined
+      ? { defaultSurplusModel: options.defaultSurplusModel }
+      : {}),
   };
-  let nodesVisited = 0;
-  let seedsTried = 0;
-  let seedsWithCompletions = 0;
-  let budgetExhausted = false;
-  const generated: GeneratedTrade[] = [];
-  const seenSignatures = new Set<string>();
-
   const rationaleFor = (
     seed: Seed,
     completion: TradeCompletion,
@@ -1315,7 +1496,7 @@ export function generateTrades(
           : "") +
         `; fairness ${completion.value.fairness.label}, imbalance ${fmt(completion.value.imbalanceDollars)}` +
         (completion.value.valuation.usedDefaultValuation
-          ? " under default salary-as-value (supply values for real fairness)"
+          ? " under the default heuristic surplus model (supply values for real fairness)"
           : " under caller values") +
         (focusResult
           ? `; ${focusTeamId} payroll after: ${fmt(focusResult.payrollAfter)}.`
@@ -1324,197 +1505,228 @@ export function generateTrades(
     return lines;
   };
 
-  for (const seed of seeds) {
-    if (nodesVisited >= nodeBudget) {
-      budgetExhausted = true;
-      break;
-    }
-    seedsTried += 1;
-    const partial: Trade = {
-      sides: [
-        {
-          teamId: seed.fromTeamId,
-          outgoingPlayerIds: [seed.headlinePlayer.id],
-        },
-        { teamId: seed.toTeamId, outgoingPlayerIds: [] },
-      ],
-      playerDestinations: { [seed.headlinePlayer.id]: seed.toTeamId },
-    };
-    const involved = new Set([seed.fromTeamId, seed.toTeamId]);
-    const protectedIds = [
-      ...callerProtected,
-      ...(protectStars
-        ? [...involved].flatMap((id) => starIdsByTeam.get(id) ?? [])
-        : []),
-      // Long-term-out / season-ending players are not suggested as
-      // filler salary (0.10.0); the headline/focus player is excepted
-      // by the filter below.
-      ...[...involved].flatMap((id) =>
-        (teamById.get(id)?.players ?? [])
-          .filter((p) => isLongTermOut(state, p))
-          .map((p) => p.id),
-      ),
-    ].filter((id) => id !== seed.headlinePlayer.id && id !== options.focusPlayerId);
+  const runSeeds = (relaxCommonSense: boolean) => {
+    let nodesVisited = 0;
+    let seedsTried = 0;
+    let seedsWithCompletions = 0;
+    let budgetExhausted = false;
+    const generated: GeneratedTrade[] = [];
+    const seenSignatures = new Set<string>();
+    for (const seed of seeds) {
+      if (nodesVisited >= nodeBudget) {
+        budgetExhausted = true;
+        break;
+      }
+      seedsTried += 1;
+      const partial: Trade = {
+        sides: [
+          {
+            teamId: seed.fromTeamId,
+            outgoingPlayerIds: [seed.headlinePlayer.id],
+          },
+          { teamId: seed.toTeamId, outgoingPlayerIds: [] },
+        ],
+        playerDestinations: { [seed.headlinePlayer.id]: seed.toTeamId },
+      };
+      const involved = new Set([seed.fromTeamId, seed.toTeamId]);
+      const protectedIds = [
+        ...callerProtected,
+        ...(protectStars
+          ? [...involved].flatMap((id) => starIdsByTeam.get(id) ?? [])
+          : []),
+        ...[...involved].flatMap((id) => commonSenseProtected(id, relaxCommonSense)),
+        // Long-term-out / season-ending players are not suggested as
+        // filler salary (0.10.0); the headline/focus player is excepted
+        // by the filter below.
+        ...[...involved].flatMap((id) =>
+          (teamById.get(id)?.players ?? [])
+            .filter((p) => isLongTermOut(state, p))
+            .map((p) => p.id),
+        ),
+      ].filter((id) => id !== seed.headlinePlayer.id && id !== options.focusPlayerId);
 
-    const perSeedBudget = Math.min(1200, nodeBudget - nodesVisited);
-    let result = completeTrade(state, partial, {
-      maxResults: 2,
-      maxAdditionalPlayers: 3,
-      allowPicks: true,
-      protectedPlayerIds: protectedIds,
-      maxSearchNodes: perSeedBudget,
-      ...valuationOptions,
-    });
-    nodesVisited += result.diagnostics.nodesVisited;
-    if (result.completions.length === 0 && nodesVisited < nodeBudget) {
-      // Two-team failed; retry with the best facilitators (the Davis case
-      // needed three teams — generation should discover that itself).
-      const facilitators = facilitatorIds.filter((id) => !involved.has(id)).slice(0, 2);
-      if (facilitators.length > 0) {
-        const retry = completeTrade(state, partial, {
-          maxResults: 2,
-          maxAdditionalPlayers: 3,
-          allowPicks: true,
-          allowFacilitatorTeams: facilitators,
-          protectedPlayerIds: [
-            ...protectedIds,
-            ...(protectStars
-              ? facilitators.flatMap((id) => starIdsByTeam.get(id) ?? [])
-              : []),
-            ...facilitators.flatMap((id) =>
-              (teamById.get(id)?.players ?? [])
-                .filter((p) => isLongTermOut(state, p))
-                .map((p) => p.id),
+      const perSeedBudget = Math.min(1200, nodeBudget - nodesVisited);
+      let result = completeTrade(state, partial, {
+        maxResults: 2,
+        maxAdditionalPlayers: 3,
+        allowPicks: true,
+        protectedPlayerIds: protectedIds,
+        maxSearchNodes: perSeedBudget,
+        ...valuationOptions,
+      });
+      nodesVisited += result.diagnostics.nodesVisited;
+      if (result.completions.length === 0 && nodesVisited < nodeBudget) {
+        // Two-team failed; retry with the best facilitators (the Davis case
+        // needed three teams — generation should discover that itself).
+        const facilitators = facilitatorIds.filter((id) => !involved.has(id)).slice(0, 2);
+        if (facilitators.length > 0) {
+          const retry = completeTrade(state, partial, {
+            maxResults: 2,
+            maxAdditionalPlayers: 3,
+            allowPicks: true,
+            allowFacilitatorTeams: facilitators,
+            protectedPlayerIds: [
+              ...protectedIds,
+              ...(protectStars
+                ? facilitators.flatMap((id) => starIdsByTeam.get(id) ?? [])
+                : []),
+              ...facilitators.flatMap((id) => commonSenseProtected(id, relaxCommonSense)),
+              ...facilitators.flatMap((id) =>
+                (teamById.get(id)?.players ?? [])
+                  .filter((p) => isLongTermOut(state, p))
+                  .map((p) => p.id),
+              ),
+            ].filter((id) => id !== seed.headlinePlayer.id && id !== options.focusPlayerId),
+            maxSearchNodes: Math.min(1200, nodeBudget - nodesVisited),
+            ...valuationOptions,
+          });
+          nodesVisited += retry.diagnostics.nodesVisited;
+          if (retry.completions.length > 0) result = retry;
+        }
+      }
+      if (result.completions.length === 0) continue;
+      seedsWithCompletions += 1;
+
+      for (const completion of result.completions) {
+        const signature = [
+          ...completion.trade.sides.flatMap((s) =>
+            s.outgoingPlayerIds.map(
+              (id) => `${id}>${completion.trade.playerDestinations?.[id] ?? "?"}`,
             ),
-          ].filter((id) => id !== seed.headlinePlayer.id && id !== options.focusPlayerId),
-          maxSearchNodes: Math.min(1200, nodeBudget - nodesVisited),
-          ...valuationOptions,
+          ),
+          ...(completion.trade.pickMovements ?? []).map(
+            (m) => `pick:${m.pickId}>${m.toTeamId}`,
+          ),
+        ]
+          .sort()
+          .join("|");
+        if (seenSignatures.has(signature)) continue;
+        seenSignatures.add(signature);
+
+        const movements =
+          completion.trade.sides.reduce((n, s) => n + s.outgoingPlayerIds.length, 0) +
+          (completion.trade.pickMovements ?? []).length;
+        const teamCount = completion.trade.sides.length;
+        const components = {
+          fairness: round3(1 / (1 + completion.value.imbalanceDollars / 12_000_000)),
+          pressureFit: round3(seed.pressureFit),
+          movability: seed.movability,
+          fit: fitScore(seed.fit),
+          simplicity: round3(
+            1 / (1 + 0.35 * Math.max(0, movements - 1) + 0.25 * Math.max(0, teamCount - 2)),
+          ),
+        };
+        const score =
+          Math.round(
+            1000 *
+              (GENERATION_WEIGHTS.fairness * components.fairness +
+                GENERATION_WEIGHTS.pressureFit * components.pressureFit +
+                GENERATION_WEIGHTS.movability * components.movability +
+                GENERATION_WEIGHTS.fit * components.fit +
+                GENERATION_WEIGHTS.simplicity * components.simplicity),
+          ) / 10;
+        generated.push({
+          kind: seed.kind,
+          headline: {
+            playerId: seed.headlinePlayer.id,
+            playerName: seed.headlinePlayer.name,
+            fromTeamId: seed.fromTeamId,
+            toTeamId: seed.toTeamId,
+            salary: seed.headlinePlayer.salary,
+            movability: seed.movability,
+            ...(seed.headlinePlayer.contract
+              ? {
+                  contract: {
+                    yearsRemaining: seed.headlinePlayer.contract.yearsRemaining,
+                    freeAgencyYear: seed.headlinePlayer.contract.freeAgencyYear,
+                    expiring: seed.headlinePlayer.contract.yearsRemaining <= 1,
+                    extensionSigned: Boolean(seed.headlinePlayer.contract.extension),
+                    extensionEligible: Boolean(seed.headlinePlayer.contract.extensionEligible),
+                  },
+                }
+              : {}),
+            ...(seed.headlinePlayer.health
+              ? {
+                  health: {
+                    ...(seed.headlinePlayer.health.status
+                      ? { status: seed.headlinePlayer.health.status }
+                      : {}),
+                    ...(seed.headlinePlayer.health.injury
+                      ? { injury: seed.headlinePlayer.health.injury }
+                      : {}),
+                    ...(seed.headlinePlayer.health.expectedReturn
+                      ? { expectedReturn: seed.headlinePlayer.health.expectedReturn }
+                      : {}),
+                    ...(seed.headlinePlayer.health.gamesMissedLast3Seasons !== undefined
+                      ? {
+                          gamesMissedLast3Seasons:
+                            seed.headlinePlayer.health.gamesMissedLast3Seasons,
+                        }
+                      : {}),
+                  },
+                }
+              : {}),
+            ...(seed.headlinePlayer.fit
+              ? {
+                  fit: {
+                    ...(seed.headlinePlayer.fit.position
+                      ? { position: seed.headlinePlayer.fit.position }
+                      : {}),
+                    ...(seed.headlinePlayer.fit.age !== undefined
+                      ? { age: seed.headlinePlayer.fit.age }
+                      : {}),
+                    ...(seed.headlinePlayer.fit.games !== undefined
+                      ? { games: seed.headlinePlayer.fit.games }
+                      : {}),
+                    ...(seed.headlinePlayer.fit.minutesPerGame !== undefined
+                      ? { minutesPerGame: seed.headlinePlayer.fit.minutesPerGame }
+                      : {}),
+                    ...(seed.headlinePlayer.fit.usageRate !== undefined
+                      ? { usageRate: seed.headlinePlayer.fit.usageRate }
+                      : {}),
+                    ...(seed.headlinePlayer.fit.pointsPerGame !== undefined
+                      ? { pointsPerGame: seed.headlinePlayer.fit.pointsPerGame }
+                      : {}),
+                    ...(seed.headlinePlayer.fit.trueShootingPct !== undefined
+                      ? { trueShootingPct: seed.headlinePlayer.fit.trueShootingPct }
+                      : {}),
+                  },
+                }
+              : {}),
+          },
+          partnerTeamId: seed.partnerTeamId,
+          trade: completion.trade,
+          validation: completion.validation,
+          value: completion.value,
+          plausibility: { score, components, fitBreakdown: seed.fit, weights: GENERATION_WEIGHTS },
+          rationale: rationaleFor(seed, completion),
+          addedMovements: completion.addedMovements,
+          addedPickMovements: completion.addedPickMovements,
         });
-        nodesVisited += retry.diagnostics.nodesVisited;
-        if (retry.completions.length > 0) result = retry;
       }
     }
-    if (result.completions.length === 0) continue;
-    seedsWithCompletions += 1;
 
-    for (const completion of result.completions) {
-      const signature = [
-        ...completion.trade.sides.flatMap((s) =>
-          s.outgoingPlayerIds.map(
-            (id) => `${id}>${completion.trade.playerDestinations?.[id] ?? "?"}`,
-          ),
-        ),
-        ...(completion.trade.pickMovements ?? []).map(
-          (m) => `pick:${m.pickId}>${m.toTeamId}`,
-        ),
-      ]
-        .sort()
-        .join("|");
-      if (seenSignatures.has(signature)) continue;
-      seenSignatures.add(signature);
-
-      const movements =
-        completion.trade.sides.reduce((n, s) => n + s.outgoingPlayerIds.length, 0) +
-        (completion.trade.pickMovements ?? []).length;
-      const teamCount = completion.trade.sides.length;
-      const components = {
-        fairness: round3(1 / (1 + completion.value.imbalanceDollars / 12_000_000)),
-        pressureFit: round3(seed.pressureFit),
-        movability: seed.movability,
-        fit: fitScore(seed.fit),
-        simplicity: round3(
-          1 / (1 + 0.35 * Math.max(0, movements - 1) + 0.25 * Math.max(0, teamCount - 2)),
-        ),
+    return { generated, nodesVisited, seedsTried, seedsWithCompletions, budgetExhausted };
+  };
+  let run = runSeeds(false);
+  if (run.generated.length === 0 && protectStars) {
+    // No legal package exists under full common-sense protection
+    // (star-sized constructions need star salary back). Relax
+    // scoring-leader / surplus-cornerstone protection — hard
+    // cornerstones stay protected — and say so in diagnostics.
+    const relaxed = runSeeds(true);
+    if (relaxed.generated.length > 0) {
+      notes.push(
+        "Common-sense protection relaxed: no legal package existed with scoring leaders / surplus cornerstones protected from filler, so they were allowed as matching salary (young-profile and unpriced-youth cornerstones stayed protected).",
+      );
+      run = {
+        ...relaxed,
+        nodesVisited: run.nodesVisited + relaxed.nodesVisited,
+        seedsTried: Math.max(run.seedsTried, relaxed.seedsTried),
       };
-      const score =
-        Math.round(
-          1000 *
-            (GENERATION_WEIGHTS.fairness * components.fairness +
-              GENERATION_WEIGHTS.pressureFit * components.pressureFit +
-              GENERATION_WEIGHTS.movability * components.movability +
-              GENERATION_WEIGHTS.fit * components.fit +
-              GENERATION_WEIGHTS.simplicity * components.simplicity),
-        ) / 10;
-      generated.push({
-        kind: seed.kind,
-        headline: {
-          playerId: seed.headlinePlayer.id,
-          playerName: seed.headlinePlayer.name,
-          fromTeamId: seed.fromTeamId,
-          toTeamId: seed.toTeamId,
-          salary: seed.headlinePlayer.salary,
-          movability: seed.movability,
-          ...(seed.headlinePlayer.contract
-            ? {
-                contract: {
-                  yearsRemaining: seed.headlinePlayer.contract.yearsRemaining,
-                  freeAgencyYear: seed.headlinePlayer.contract.freeAgencyYear,
-                  expiring: seed.headlinePlayer.contract.yearsRemaining <= 1,
-                  extensionSigned: Boolean(seed.headlinePlayer.contract.extension),
-                  extensionEligible: Boolean(seed.headlinePlayer.contract.extensionEligible),
-                },
-              }
-            : {}),
-          ...(seed.headlinePlayer.health
-            ? {
-                health: {
-                  ...(seed.headlinePlayer.health.status
-                    ? { status: seed.headlinePlayer.health.status }
-                    : {}),
-                  ...(seed.headlinePlayer.health.injury
-                    ? { injury: seed.headlinePlayer.health.injury }
-                    : {}),
-                  ...(seed.headlinePlayer.health.expectedReturn
-                    ? { expectedReturn: seed.headlinePlayer.health.expectedReturn }
-                    : {}),
-                  ...(seed.headlinePlayer.health.gamesMissedLast3Seasons !== undefined
-                    ? {
-                        gamesMissedLast3Seasons:
-                          seed.headlinePlayer.health.gamesMissedLast3Seasons,
-                      }
-                    : {}),
-                },
-              }
-            : {}),
-          ...(seed.headlinePlayer.fit
-            ? {
-                fit: {
-                  ...(seed.headlinePlayer.fit.position
-                    ? { position: seed.headlinePlayer.fit.position }
-                    : {}),
-                  ...(seed.headlinePlayer.fit.age !== undefined
-                    ? { age: seed.headlinePlayer.fit.age }
-                    : {}),
-                  ...(seed.headlinePlayer.fit.games !== undefined
-                    ? { games: seed.headlinePlayer.fit.games }
-                    : {}),
-                  ...(seed.headlinePlayer.fit.minutesPerGame !== undefined
-                    ? { minutesPerGame: seed.headlinePlayer.fit.minutesPerGame }
-                    : {}),
-                  ...(seed.headlinePlayer.fit.usageRate !== undefined
-                    ? { usageRate: seed.headlinePlayer.fit.usageRate }
-                    : {}),
-                  ...(seed.headlinePlayer.fit.pointsPerGame !== undefined
-                    ? { pointsPerGame: seed.headlinePlayer.fit.pointsPerGame }
-                    : {}),
-                  ...(seed.headlinePlayer.fit.trueShootingPct !== undefined
-                    ? { trueShootingPct: seed.headlinePlayer.fit.trueShootingPct }
-                    : {}),
-                },
-              }
-            : {}),
-        },
-        partnerTeamId: seed.partnerTeamId,
-        trade: completion.trade,
-        validation: completion.validation,
-        value: completion.value,
-        plausibility: { score, components, fitBreakdown: seed.fit, weights: GENERATION_WEIGHTS },
-        rationale: rationaleFor(seed, completion),
-        addedMovements: completion.addedMovements,
-        addedPickMovements: completion.addedPickMovements,
-      });
     }
   }
+  const { generated, nodesVisited, seedsTried, seedsWithCompletions, budgetExhausted } = run;
 
   generated.sort((a, b) => {
     if (b.plausibility.score !== a.plausibility.score)
@@ -1564,6 +1776,8 @@ export function generateTrades(
       nodesVisited,
       budgetExhausted,
       protectedStarIds: protectedStarIds.sort(),
+      protectedCornerstoneIds: protectedCornerstoneIds.sort(),
+      protectedScoringLeaderIds: protectedScoringLeaderIds.sort(),
       usedDefaultValuation: trades.some((t) => t.value.valuation.usedDefaultValuation),
       signalsUsed: SIGNALS_USED,
       missingSignals: MISSING_SIGNALS,

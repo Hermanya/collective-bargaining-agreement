@@ -429,7 +429,7 @@ test("MCP: explain_rules and league_snapshot expose new considerations", async (
       capabilities: {},
       clientInfo: { name: "smoke-test", version: "0.0.0" },
     });
-    assert.equal(init.result.serverInfo.version, "0.11.1");
+    assert.equal(init.result.serverInfo.version, "0.12.0");
     proc.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
 
     const rules = await send("tools/call", { name: "explain_rules", arguments: {} });

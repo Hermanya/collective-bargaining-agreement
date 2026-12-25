@@ -139,7 +139,7 @@ test("availabilityDiscount fractions by status and history", () => {
   );
 });
 
-test("valuePlayer: caller gross discounted, salary-as-value default is not", () => {
+test("valuePlayer: caller + production defaults discounted, salary-as-value is not", () => {
   const barnes = player("TOR", "scottie-barnes");
   const discounted = valuePlayer(barnes, {
     values: { "scottie-barnes": { valueDollars: 60_000_000 } },
@@ -154,18 +154,32 @@ test("valuePlayer: caller gross discounted, salary-as-value default is not", () 
   assert.ok(discounted.availability!.discountDollars > 0);
   assert.match(discounted.detail, /availability discount/);
 
-  // Default valuation: market salary already embeds availability, so no
-  // discount unless the caller explicitly asks for it. (Age curve off
-  // here to isolate availability: with it on, Barnes' age-25 growth
-  // outweighs the availability discount in future seasons.)
+  // Default production model (0.12.0): gross is a healthy-role price,
+  // so the current-status fraction discounts it (history term excluded
+  // — season-to-date role already reflects past absence).
   const fallback = valuePlayer(barnes, { ageCurve: false });
-  assert.equal(fallback.source, "default-salary");
-  assert.equal(fallback.surplus, 0, fallback.detail);
-  const fallbackDiscounted = valuePlayer(barnes, {
+  assert.equal(fallback.source, "default-production");
+  assert.ok(fallback.availability!.discountDollars > 0, fallback.detail);
+  assert.match(fallback.detail, /status fraction only/);
+  const fallbackUndiscounted = valuePlayer(barnes, {
+    ageCurve: false,
+    availabilityDiscount: false,
+  });
+  assert.ok(fallback.surplus < fallbackUndiscounted.surplus);
+  // Salary-as-value fallback: market salary already embeds
+  // availability, so no discount unless explicitly forced.
+  const salaryFallback = valuePlayer(barnes, {
+    ageCurve: false,
+    defaultSurplusModel: false,
+  });
+  assert.equal(salaryFallback.source, "default-salary");
+  assert.equal(salaryFallback.surplus, 0, salaryFallback.detail);
+  const salaryFallbackDiscounted = valuePlayer(barnes, {
     availabilityDiscount: { applyToDefaultValuation: true },
     ageCurve: false,
+    defaultSurplusModel: false,
   });
-  assert.ok(fallbackDiscounted.surplus < 0, fallbackDiscounted.detail);
+  assert.ok(salaryFallbackDiscounted.surplus < 0, salaryFallbackDiscounted.detail);
 });
 
 test("generation: health suppression, focus floor, rationale, team signals", () => {
@@ -190,7 +204,10 @@ test("generation: health suppression, focus floor, rationale, team signals", () 
   assert.equal(kawhiFeed.trades[0]!.headline.movability, 0.3);
   assert.match(kawhiFeed.trades[0]!.rationale.join("\n"), /floored at 0\.3/);
   const barnesFeed = generateTrades(state, { focusPlayerId: "scottie-barnes", maxResults: 2 });
-  assert.ok(Math.abs(barnesFeed.trades[0]!.headline.movability - 0.476) < 1e-9);
+  // 0.476 health-suppressed (0.10.0), then x0.5 scoring-leader
+  // discount (0.12.0: Barnes is Toronto's leading scorer) = 0.238,
+  // floored at 0.3 for the explicit focus ask.
+  assert.equal(barnesFeed.trades[0]!.headline.movability, 0.3);
 
   const tor = teamSignals(state, "TOR");
   assert.ok(tor.healthSignals.out.some((p) => p.playerId === "kawhi-leonard"));

@@ -127,9 +127,10 @@ Limits, honestly:
   stress case with two facilitators finishes in well under the budget.
 - Completions are legal under the modelled rules, which is not the same as
   plausible. With caller values supplied, balanced/value ranking demotes
-  star-for-filler thefts; without them the labelled salary-as-value
-  default applies and minimalism can still rank a theft first.
-  `protectedPlayerIds` encodes untouchables either way.
+  star-for-filler thefts; without them the labelled heuristic surplus
+  default (0.12.0, below) applies, so a cornerstone-for-filler theft
+  ranks as the theft it is. `protectedPlayerIds` encodes untouchables
+  either way.
 - Value ranking ranks among the minimal-addition completions the search
   collects; a fairer construction needing more added players is not
   explored once minimal legal completions exist.
@@ -142,7 +143,8 @@ transparent and inspectable: every constant is published
 (`VALUE_MODEL_CONSTANTS`, `PICK_VALUE_CURVE`) and every evaluation carries
 per-team line items. There is no composite performance rating in this
 package; it does not pretend to know who is good. Bundled statistics are
-facts for fit accounting and age scaling, not a player-value model.
+facts — fit accounting, age scaling, and (0.12.0) a labelled heuristic
+default surplus model over role facts, not a composite rating.
 
 ```ts
 import { evaluateTrade, torontoWashingtonFixture } from "collective-bargaining-agreement";
@@ -196,36 +198,57 @@ evaluation.fairness.label;    // "even" | "lean" | "lopsided" | "theft"
   its `availability` breakdown. Tune or disable via
   `options.availabilityDiscount` (an object of fractions, or `false` when
   your gross values already price health — otherwise you double-count).
-  The salary-as-value default is **not** discounted unless
-  `applyToDefaultValuation: true`: market salary already embeds
-  availability.
+  The default production model is discounted by the current-status
+  fraction only (its gross is a healthy-role price; season-to-date role
+  already reflects past absence). The salary-as-value fallback is
+  **not** discounted unless `applyToDefaultValuation: true`: market
+  salary already embeds availability.
 - **Age curve (0.11.0).** When `Player.fit.age` is modelled, future
   contract seasons' gross is scaled relative to the current season:
   peak age 27, +2%/yr pre-peak growth, −3.5%/yr post-peak decline,
   relative factor capped ×0.55–1.25 (`AGE_CURVE_CONSTANTS`,
-  `ageCurveRelativeFactor`). It applies to the salary-as-value default
-  by default — otherwise a 37-year-old's fourth season is priced like
+  `ageCurveRelativeFactor`). It applies to the default valuation by
+  default — otherwise a 37-year-old's fourth season is priced like
   his first — while caller values are untouched unless
   `options.ageCurve.applyToCallerValues` is set, because caller gross
   values usually already price age and applying both double-counts.
   `options.ageCurve: false` disables it; an object tunes peak/rates.
   Current-season gross is never adjusted. Each `PlayerValue` carries an
-  `ageCurve` breakdown. This is why Scottie Barnes (25, four years) now
-  has positive default multi-year surplus and Kawhi Leonard (35) has
-  negative default surplus, while both current-season defaults remain 0
-  before contract structure.
+  `ageCurve` breakdown.
 - **Fit summary (0.11.0).** Each evaluated team carries descriptive
   `fit` accounting from `Player.fit`: usage and minutes in/out/net,
   rotation position depth (15+ mpg) before/after, and players whose fit
   is unknown. It is not a grade and is not folded into surplus.
-- **Default fallback is labelled.** A player with no caller value gets
-  gross = salary — "the market thinks salary = value" — so current-season
-  default surplus is ~0 before contract structure (receiver-paid kicker,
-  poison-pill cap hit, options), with future seasons age-scaled as above.
-  Results name the fallback players (`valuation.defaultValuedPlayerIds`,
-  `usedDefaultValuation`); real ranking needs caller values. Bring your
-  own ratings (EPM, DARKO, your model) converted to dollars or wins —
-  that conversion is yours to defend, the accounting is ours.
+- **Default fallback is labelled — heuristic surplus model (0.12.0).**
+  Pure salary-as-value called RJ Barrett for Cameron Boozer + Ty Jerome
+  "even" (Dec 24, 2026): rookie-scale, minimum and stale-extension
+  prices are censored, not values. So a player with no caller value but
+  modelled fit facts (minutes/usage, 5+ games) is priced by a published
+  heuristic (`DEFAULT_SURPLUS_CONSTANTS`, `defaultSurplusProfile`):
+  production gross = $24M × roleLoad^1.6 × efficiencyFactor, where
+  roleLoad = (mpg/36) × (usage/20) and efficiency scales TS% against
+  the 57.5% league mean; gross is shrunk toward salary — ×0.65 of the
+  gap when production exceeds salary (bargain detection), ×0.35 when it
+  falls short (the facts are offence/role only — no defence, spacing
+  gravity or scheme value — so salary keeps more of the say on the
+  downside). Plus a **youth-potential premium** (max $18M × age factor
+  decaying 19→25 × role-evidence factor × control-years factor ×
+  efficiency): Boozer (19, 29.7 mpg, 25% usage, 4 years control) earns
+  ~$15.1M of premium and ~$40.6M total modelled surplus; Gradey Dick
+  (23, 15 mpg, expiring rookie deal) earns ~$0.14M and prices below his
+  salary (gross ~$6.3M vs $7.13M) — potential decays with age, bench
+  role and shrinking control, so he is priced as what he is now.
+  Barrett-for-Boozer+Jerome now grades **theft** (imbalance ~$69M).
+  Without fit facts — or with `options.defaultSurplusModel: false` —
+  the default is the old salary-as-value (gross = salary, surplus ~0
+  before contract structure). Every line item says which default priced
+  it (`source: "default-production" | "default-salary"`); results name
+  the fallback players (`valuation.defaultValuedPlayerIds`,
+  `usedDefaultValuation`). Caller values are never overridden, and real
+  ranking still needs them: bring your own ratings (EPM, DARKO, your
+  model) converted to dollars or wins — that conversion is yours to
+  defend, the accounting is ours. The heuristic is a common-sense floor,
+  not a rating.
 - **Pick value** is an expected-surplus curve by expected slot:
   `38M·exp(−0.16·(slot−1)) + 14M·exp(−0.045·(slot−1))` — #1 ≈ $52M,
   #14 ≈ $12.5M, #30 ≈ $4.2M, #60 ≈ $1M, monotone decreasing. The shape
@@ -366,26 +389,43 @@ validates legal and carries its value-fairness evaluation.
 
 Plausibility (0–100, weights exported as `GENERATION_WEIGHTS`) =
 0.30 fairness (`1/(1+imbalance/$12M)` under caller values, else the
-labelled salary-as-value default) + 0.25 pressure fit + 0.15 headline
+labelled heuristic surplus default) + 0.25 pressure fit + 0.15 headline
 movability + 0.20 basketball fit + 0.10 simplicity. At most two packages per headline player
 and per partner team, so variants cannot crowd out the feed. Each team's
 top two salaries are protected from filler suggestions — a focus team's
 stars are never seeded outgoing — unless the player is the explicit focus
-player or `protectStars: false`. Rationale lines state signal facts only
+player or `protectStars: false`.
+
+- **Common-sense protection (0.12.0).** Top-two-salary protection alone
+  let the Toronto feed suggest Boozer + Jerome as salary filler.
+  Cornerstones — young starter profile (age ≤23, 26+ mpg, 22%+ usage;
+  or age ≤22 starter on lottery rookie scale with control years, the
+  Sarr/Edgecombe branch), unpriced lottery youth (age ≤22, $8M+ rookie
+  salary, 3+ years control, too small a sample to price — Knueppel),
+  or modelled default surplus ≥ $25M — and team scoring leaders
+  (17+ ppg, 10+ games, unless expiring / age 32+ / rebuilding team)
+  are protected from filler suggestions and discounted as headlines
+  (×0.25 / ×0.5, `MOVABILITY_COMMON_SENSE_FACTORS`). Diagnostics list
+  `protectedCornerstoneIds` / `protectedScoringLeaderIds`;
+  `teamSignals().fitSignals` carries `scoringLeader` and
+  `cornerstonePlayerIds`. The explicit focus player is always excepted.
+  If no legal package exists under full protection (a Davis-sized
+  construction needs star salary back), generation relaxes
+  scoring-leader / surplus-cornerstone protection — hard cornerstones
+  (young profile / unpriced youth) never relax — and says so in
+  diagnostics notes. Rationale lines state signal facts only
 ("TOR payroll $208,051,402, hard-capped at the first apron with $963,598
 of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
 
-Toronto feed, before/after 0.11.0 (scores are not directly comparable —
-the weights changed): the 0.10.0 top 10 was Quickley→CHA (90.4/90.3),
-Barrett→MEM (90.2), Barrett→BOS (87.5), Jarrett Allen→TOR (78.6),
-Mitchell Robinson→TOR (77.5), Poeltl→MEM (76.5), Miles Bridges→TOR
-(76.4), Josh Hart→TOR (73.9). With fit, Barrett→MEM leads (88.3, fit
-0.806), Barrett→CHA is second (84.8), De'Andre Hunter→TOR enters at
-#3/#6 (82.9/80.8, fit 0.749), Quickley→BOS/#4 and Quickley→CHA/#5 are
-penalized for destination PG crowding and usage overlap, Kyle Kuzma→TOR
-enters at #7/#8, and Jarrett Allen→TOR (fit 0.875) sits #9/#10. Poeltl
-falls out of the top 10 entirely (#11 to Boston, #14 to Memphis):
-extension + reported-out suppression + fit compounding.
+Toronto feed, before/after 0.12.0: the 0.11.0 feed led with
+Barrett→MEM for Boozer + Jerome (88.3, "even") — the common-sense
+failure above. With the heuristic surplus default and cornerstone /
+scoring-leader protection, Barrett→CHA for Grayson Allen + Ryan
+Kalkbrenner leads (84.8, even), Allen + Sion James second (84.8),
+De'Andre Hunter→TOR #3/#4 (81.4/80.1), Kuzma packages #5/#6
+(78.0/75.7); Boozer, Jerome and Knueppel appear nowhere as filler.
+A 30-team scan of feed #1s (Dec 24 snapshot) shows no theft or
+lopsided package topping any feed — all even/lean, imbalance ≤ $3.2M.
 
 DeRozan check: Denver's top-two usage is Jokic 27.4% + Murray 27.2%
 (54.6 combined) with DeRozan himself at 21.5% usage, 20.7 mpg, age 37.
@@ -406,8 +446,10 @@ how famous its top salary is, so Davis packages surface through
 `focusPlayerId`, not the Toronto feed. Relationships (agent overlap,
 former teammates, coach/GM patterns), ownership tax appetite beyond hard
 caps, private medicals, rumours, composite ratings (deliberately not
-bundled), and lineup-level fit (spacing/scheme/secondary positions)
-remain missing signals, listed in every result.
+bundled; the default surplus model is an offence/role-facts heuristic —
+no defence, spacing gravity or scheme value), and lineup-level fit
+(spacing/scheme/secondary positions) remain missing signals, listed in
+every result.
 
 ## League snapshot (built-in data)
 
@@ -813,8 +855,8 @@ Tools:
 - **`evaluate_trade`** — `{ trade, options }` in; legality plus per-team
   surplus accounting, imbalance, and fairness label out. Supply
   `options.values` (gross `valueDollars` or `wins` per player id) for a
-  real grade; without them the labelled salary-as-value default applies
-  and the result flags it.
+  real grade; without them the labelled heuristic surplus default
+  applies and the result flags it.
 - **`league_snapshot`** — snapshot metadata (as-of dates, sources, coverage,
   accuracy tier, known gaps) plus the 30-team payroll table with hard caps,
   apron room, held first-round pick years, and standings. `includeRosters: true` adds

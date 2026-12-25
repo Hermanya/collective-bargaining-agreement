@@ -45,8 +45,9 @@ import {
  * Scoring v2 combines legality minimalism with value fairness (see
  * value.ts): score = minimalism points + valueWeight x imbalance in $M,
  * where imbalance is the surplus transferred from loser to winner under
- * caller-supplied player values (labelled salary-as-value default when
- * none are supplied). Ranking modes: "legal" (minimalism only, the
+ * caller-supplied player values (labelled heuristic surplus default
+ * over fit facts when none are supplied; salary-as-value without fit
+ * facts). Ranking modes: "legal" (minimalism only, the
  * pre-0.7 behaviour), "balanced" (default, 2 pts per $1M imbalance),
  * "value" (10 pts per $1M — fairness dominates). Minimalism alone ranked
  * Poeltl+Barnes as Toronto's cheapest legal Davis completion; with any
@@ -87,7 +88,7 @@ export interface CompleteTradeOptions {
   maxAdditionalDraftRights?: number;
   /** Caller player values by player id (gross valueDollars or wins).
    *  Primary value input; players without one fall back to the labelled
-   *  salary-as-value default. See value.ts. */
+   *  heuristic surplus default (salary-as-value without fit facts). See value.ts. */
   values?: ValuationOptions["values"];
   /** Dollars per win for wins-denominated values. Default $4,000,000. */
   dollarsPerWin?: number;
@@ -96,6 +97,9 @@ export interface CompleteTradeOptions {
   /** Availability-discount tuning for fairness ranking (see value.ts).
    *  Default on for caller values; false disables. */
   availabilityDiscount?: ValuationOptions["availabilityDiscount"];
+  /** Heuristic default surplus model for fairness ranking (0.12.0).
+   *  Default true; false restores salary-as-value. See value.ts. */
+  defaultSurplusModel?: ValuationOptions["defaultSurplusModel"];
   /** Ranking mode. Default "balanced". "legal" restores pre-0.7
    *  legality-minimalism ranking exactly. */
   ranking?: "legal" | "balanced" | "value";
@@ -199,7 +203,7 @@ export interface CompletionSearchResult {
     /** Teams the search was allowed to move players between. */
     allowedTeamIds: string[];
     /** Ranking mode used and whether any player fell back to the default
-     *  salary-as-value valuation. */
+     *  default valuation. */
     ranking: "legal" | "balanced" | "value";
     usedDefaultValuation: boolean;
     notes: string[];
@@ -304,6 +308,9 @@ export function completeTrade(
     ...(options.availabilityDiscount !== undefined
       ? { availabilityDiscount: options.availabilityDiscount }
       : {}),
+    ...(options.defaultSurplusModel !== undefined
+      ? { defaultSurplusModel: options.defaultSurplusModel }
+      : {}),
   };
   const notes: string[] = [
     allowPicks
@@ -311,7 +318,7 @@ export function completeTrade(
       : "Search adds player movements only: no picks, cash, or trade exceptions are generated, and fixed movements are never rerouted. Pass options.allowPicks to also suggest pick additions.",
     ranking === "legal"
       ? "Ranking: legal (legality minimalism only — fewest added players, least salary moved, cheapest picks). Value evaluations are attached but do not affect rank. Created trade exceptions earn a capped credit (0.2 pts per $1M, max 15)."
-      : `Ranking: ${ranking} (legality minimalism + ${valueWeightPerMillion} pts per $1M of surplus imbalance under ${options.values ? "caller-supplied player values" : "the default salary-as-value valuation — supply options.values for real fairness ranking"}). Created trade exceptions earn a capped credit (0.2 pts per $1M, max 15).`,
+      : `Ranking: ${ranking} (legality minimalism + ${valueWeightPerMillion} pts per $1M of surplus imbalance under ${options.values ? "caller-supplied player values" : "the default heuristic surplus valuation — supply options.values for real fairness ranking"}). Created trade exceptions earn a capped credit (0.2 pts per $1M, max 15).`,
     "Value ranks among the minimal-addition completions the search collects; a fairer construction needing more added players is not explored once minimal legal completions exist.",
     ...(allowDraftRights
       ? ["Draft-right throw-ins are suggested as variants of legal completions (3 pts each); they fix no violation."]
@@ -676,7 +683,7 @@ export function completeTrade(
         `value imbalance ${fmt(breakdown.value.imbalanceDollars)} (${breakdown.value.fairnessLabel}) x ${valueWeightPerMillion}/$1M = ${breakdown.value.points}.`,
       `Value: ${value.fairness.summary}` +
         (value.valuation.usedDefaultValuation
-          ? " (Some players at default salary-as-value; supply values for real fairness.)"
+          ? " (Some players at the default heuristic valuation; supply values for real fairness.)"
           : ""),
       ...(addedPicks.length > 0
         ? [

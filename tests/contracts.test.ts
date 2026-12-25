@@ -86,16 +86,23 @@ test("multi-year surplus: caller value sums over contract years, default age-sca
   assert.ok(valued.surplus > valued.currentSeasonSurplus, valued.detail);
   assert.match(valued.detail, /4 years control \(FA 2030\)/);
 
-  // Default: current season surplus 0 (salary = value); future seasons
-  // are age-scaled (0.11.0) — Barnes at 25 grows toward the peak, so
-  // default multi-year surplus is positive. ageCurve: false restores
-  // the pre-0.11 exactly-zero default.
+  // Default (0.12.0): heuristic surplus model prices Barnes' role
+  // above his salary; future seasons age-scaled (0.11.0). The old
+  // salary-as-value default (current surplus 0, age-scaled future,
+  // exactly zero with ageCurve off) is still available explicitly.
   const fallback = valuePlayer(barnes);
-  assert.equal(fallback.source, "default-salary");
-  assert.equal(fallback.currentSeasonSurplus, 0, fallback.detail);
-  assert.ok(fallback.surplus > 0, fallback.detail);
+  assert.equal(fallback.source, "default-production");
+  assert.ok(fallback.currentSeasonSurplus > 0, fallback.detail);
+  assert.ok(fallback.surplus > fallback.currentSeasonSurplus, fallback.detail);
   assert.equal(fallback.ageCurve?.applied, true);
-  assert.equal(valuePlayer(barnes, { ageCurve: false }).surplus, 0);
+  const salaryFallback = valuePlayer(barnes, { defaultSurplusModel: false });
+  assert.equal(salaryFallback.source, "default-salary");
+  assert.equal(salaryFallback.currentSeasonSurplus, 0, salaryFallback.detail);
+  assert.ok(salaryFallback.surplus > 0, salaryFallback.detail);
+  assert.equal(
+    valuePlayer(barnes, { defaultSurplusModel: false, ageCurve: false }).surplus,
+    0,
+  );
 
   // Expiring player: no future seasons to add.
   const barrett = valuePlayer(player("TOR", "rj-barrett"), {
@@ -211,13 +218,15 @@ test("generation: Poeltl extension discount drops him down Toronto's feed", () =
   // Before contract years (0.8.0) Poeltl -> BOS for Mitchell Robinson was
   // #5 at 85.2. Extension discount (0.9.0) dropped it to #6 at 79.8;
   // reported-out health suppression (0.10.0, movability 0.63 -> 0.441)
-  // pushed it out of the top 10; fit scoring + standings (0.11.0)
-  // leave Poeltl -> BOS at #11 and Poeltl -> MEM at #14.
-  assert.equal(poeltlBos, 10, `Poeltl->BOS at #${poeltlBos + 1}, expected #11`);
+  // pushed it out of the top 10; fit scoring + standings (0.11.0) left
+  // Poeltl -> BOS at #11 and Poeltl -> MEM at #14. The heuristic surplus
+  // default + common-sense protection (0.12.0) reprice the feed's
+  // fairness: Poeltl -> BOS leaves the top 15, Poeltl -> MEM is #15.
+  assert.equal(poeltlBos, -1, `Poeltl->BOS at #${poeltlBos + 1}, expected out of top 15`);
   const poeltlMem = feed.trades.findIndex(
     (t) => t.headline.playerId === "jakob-poeltl" && t.partnerTeamId === "MEM",
   );
-  assert.equal(poeltlMem, 13, `Poeltl->MEM at #${poeltlMem + 1}, expected #14`);
+  assert.equal(poeltlMem, 14, `Poeltl->MEM at #${poeltlMem + 1}, expected #15`);
   const poeltl = feed.trades.find((t) => t.headline.playerId === "jakob-poeltl")!;
   assert.deepEqual(poeltl.headline.contract, {
     yearsRemaining: 4,

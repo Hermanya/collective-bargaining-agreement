@@ -21,12 +21,21 @@ import { fmt, incomingSalaryOf, validateTrade } from "./validate.ts";
  *   player id, either as gross `valueDollars` (what the player is worth to
  *   the acquiring team for the current season, before subtracting salary)
  *   or as `wins` (wins above replacement, converted at `dollarsPerWin`).
- * - The default fallback is labelled as such wherever it is used: gross
- *   value = salary, i.e. "the market thinks salary = value", so current-
- *   season default surplus is ~0 and contract structure moves it (trade
- *   kicker paid by the receiver, poison-pill cap hit, option control/risk
- *   when contract years are modelled). Future seasons are age-scaled when
- *   age is modelled (below). Real ranking still needs caller values.
+ * - The default fallback is labelled as such wherever it is used. Since
+ *   0.12.0 it is a heuristic surplus model over fit facts when they are
+ *   modelled (see DEFAULT_SURPLUS_CONSTANTS): production-implied gross
+ *   from role load (minutes x usage) and efficiency, shrunk toward
+ *   salary — harder on the downside, because the facts are offence/role
+ *   only and salary carries defensive/scarcity information they do not —
+ *   plus a decaying youth-potential premium for young players already
+ *   carrying a starter's role. This exists because pure salary-as-value
+ *   called RJ Barrett for Cameron Boozer + Ty Jerome "even" (Dec 24,
+ *   2026): rookie-scale and bargain contracts are censored prices, not
+ *   values. Without fit facts (or with options.defaultSurplusModel
+ *   false) the default is the old salary-as-value: gross = salary,
+ *   current-season surplus ~0 before contract structure. Either way it
+ *   is a labelled heuristic, not a rating; real ranking still needs
+ *   caller values, which are never overridden.
  * - Age curve (0.11.0): when Player.fit.age is modelled, future contract
  *   seasons' gross value is scaled by a published age factor (growth
  *   before the peak, decline after it) instead of assuming a player is
@@ -149,6 +158,13 @@ export interface ValuationOptions {
    *  Pass false to disable entirely, or an object to tune. No effect
    *  without modelled age and contract years beyond the current one. */
   ageCurve?: boolean | AgeCurveOptions;
+  /** Heuristic default surplus model (0.12.0) for players with no caller
+   *  value: production-implied gross from fit facts shrunk toward
+   *  salary, plus a decaying youth-potential premium (see
+   *  DEFAULT_SURPLUS_CONSTANTS). Default true when fit facts are
+   *  modelled; pass false for the pre-0.12 salary-as-value default
+   *  (gross = salary). Caller values are never affected. */
+  defaultSurplusModel?: boolean;
 }
 
 /** Caller tuning for the age curve. See AGE_CURVE_CONSTANTS. */
@@ -173,10 +189,11 @@ export const VALUE_MODEL_CONSTANTS = {
    *  replacement pool, in line with public $/win conversions (Pelton's
    *  WARP-to-dollars net-value work). Override via options.dollarsPerWin. */
   dollarsPerWin: 4_000_000,
-  /** Default valuation: gross value = salary in the current season.
-   *  Contract-structure adjustments and (0.11.0) future-season age scaling
-   *  are the default surplus sources. */
-  defaultValuation: "salary-as-value",
+  /** Default valuation (0.12.0): heuristic surplus model over fit facts
+   *  when modelled (DEFAULT_SURPLUS_CONSTANTS), salary-as-value
+   *  otherwise. Contract-structure adjustments and future-season age
+   *  scaling apply on top either way. */
+  defaultValuation: "heuristic-surplus (salary-as-value without fit facts)",
   /** Team-option year: control is worth this fraction of the option salary. */
   teamOptionControlPct: 0.05,
   /** Player-option year: the player keeps the upside, the team keeps the
@@ -289,6 +306,238 @@ export function ageCurveRelativeFactor(
     AGE_CURVE_CONSTANTS.maxFactor,
     Math.max(AGE_CURVE_CONSTANTS.minFactor, relative),
   );
+}
+
+/** Default surplus model constants (0.12.0), exported so agents can
+ *  explain or re-tune. Labelled heuristic over published facts, not a
+ *  fitted rating and not a composite player value: it prices the gap
+ *  between a censored price (rookie scale, minimum, stale extension)
+ *  and the role a player actually carries, which pure salary-as-value
+ *  priced at zero.
+ *
+ *  Production gross = starterValueDollars x roleLoad^roleLoadExponent
+ *  x efficiencyFactor, where roleLoad = (mpg/36) x (usage/20) (20% is
+ *  league-average usage by construction; 36 mpg at average usage is a
+ *  1.0 load) and efficiencyFactor scales true shooting against the
+ *  league mean. Anchors: a 30 mpg / 20% usage / league-average-TS
+ *  starter prices ~$18M gross; a 35 mpg / 31% usage / 61% TS young
+ *  cornerstone ~$50M. Gross is then shrunk toward salary:
+ *  bargainWeight when production exceeds salary (censored prices are
+ *  the failure mode being fixed), overpayWeight when it falls short
+ *  (the facts are offence/role only — no defence, spacing gravity or
+ *  scheme value is modelled — so salary keeps more of the say on the
+ *  downside; a low-usage defensive anchor is not priced as a negative
+ *  asset on usage alone).
+ *
+ *  Youth-potential premium (option value beyond current production):
+ *  maxPremiumDollars x ageFactor x evidenceFactor x controlFactor x
+ *  efficiencyFactor. ageFactor decays linearly from 1 at 19 to 0 at
+ *  25; evidenceFactor requires an actual role (minutes and usage
+ *  above bench level) — potential that has not become minutes is not
+ *  priced; controlFactor scales with years of team control remaining.
+ *  A 19-year-old starter on a 4-year rookie deal earns ~$15M of
+ *  premium; a 23-year-old playing 15 mpg on an expiring rookie deal
+ *  earns ~$0.1M — priced as what he is now, not draft-night potential.
+ *  The premium is added to total surplus, not current-season surplus.
+ *
+ *  Requires fit facts with a real sample (minutes, usage, 5+ games);
+ *  otherwise the default is salary-as-value, labelled as such. */
+export const DEFAULT_SURPLUS_CONSTANTS = {
+  /** Gross value of a 1.0 role load (36 mpg, 20% usage, average TS). */
+  starterValueDollars: 24_000_000,
+  /** Convexity: star loads are worth disproportionately more. */
+  roleLoadExponent: 1.6,
+  /** League-average usage rate (%) by construction. */
+  leagueAverageUsage: 20,
+  /** League-mean true shooting (fraction), snapshot Dec 2026 median. */
+  leagueAverageTrueShooting: 0.575,
+  /** Efficiency factor = clamp(1 + (TS - mean) x this, min, max). */
+  efficiencySlope: 2.2,
+  efficiencyFactorMin: 0.75,
+  efficiencyFactorMax: 1.3,
+  /** Shrinkage toward salary when production gross exceeds salary. */
+  bargainWeight: 0.65,
+  /** Shrinkage toward salary when production gross falls short. */
+  overpayWeight: 0.35,
+  /** Minimum games for fit facts to price a player (a two-game spike
+   *  is not a role). Below this: salary-as-value fallback. */
+  minGames: 5,
+  /** Youth-potential premium ceiling before decay factors. */
+  maxPotentialPremiumDollars: 18_000_000,
+  /** Age at/below which the premium age factor is 1; decays to 0 at
+   *  potentialAgeZero. */
+  potentialAgeFull: 19,
+  potentialAgeZero: 25,
+  /** Evidence: minutes component saturates between these mpg bounds. */
+  evidenceMinutesFloor: 14,
+  evidenceMinutesCeiling: 30,
+  /** Evidence: usage component saturates between these usage bounds. */
+  evidenceUsageFloor: 16,
+  evidenceUsageCeiling: 28,
+  evidenceMinutesWeight: 0.6,
+  evidenceUsageWeight: 0.4,
+  /** Cornerstone profile (generation protection): at most this age,
+   *  at least these minutes/usage, real sample. */
+  cornerstoneMaxAge: 23,
+  cornerstoneMinMinutes: 26,
+  cornerstoneMinUsage: 22,
+  /** Second cornerstone branch: very young starter on lottery rookie
+   *  scale with control years, regardless of usage — a defensive big
+   *  or off-ball guard (Sarr 16.4% usage, Edgecombe 17.8%) is still a
+   *  cornerstone the usage threshold alone would miss. */
+  cornerstoneYoungStarterMaxAge: 22,
+  cornerstoneYoungStarterMinSalary: 10_000_000,
+  cornerstoneYoungStarterMinYearsRemaining: 2,
+  /** Modelled total surplus at/above which a player is protected as a
+   *  cornerstone in generation regardless of profile. */
+  cornerstoneSurplusDollars: 25_000_000,
+  /** Unpriced youth (generation protection): at most this age, at
+   *  least this salary (lottery rookie scale encodes draft capital),
+   *  at least this many years of control, and too small a sample to
+   *  price (games below minGames or no fit facts). Unknown is not
+   *  filler: a 21-year-old top pick with one game played (injured)
+   *  must not be suggested as salary ballast at salary-as-value. */
+  unpricedYouthMaxAge: 22,
+  unpricedYouthMinSalary: 8_000_000,
+  unpricedYouthMinYearsRemaining: 3,
+} as const;
+
+/** True for a young, high-rookie-scale-salary player with years of
+ *  control and too small a sample to price. Exported for generation
+ *  protection; valuePlayer still prices him salary-as-value (labelled
+ *  unknown), protection is what keeps him out of filler suggestions. */
+export function isUnpricedYouth(player: Player): boolean {
+  const c = DEFAULT_SURPLUS_CONSTANTS;
+  const fit = player.fit;
+  return (
+    fit?.age !== undefined &&
+    fit.age <= c.unpricedYouthMaxAge &&
+    player.salary >= c.unpricedYouthMinSalary &&
+    (player.contract?.yearsRemaining ?? 0) >= c.unpricedYouthMinYearsRemaining &&
+    (fit.minutesPerGame === undefined || (fit.games ?? 0) < c.minGames)
+  );
+}
+
+const clampRange = (n: number, lo: number, hi: number) =>
+  Math.min(hi, Math.max(lo, n));
+
+export interface DefaultSurplusProfile {
+  /** (mpg/36) x (usage/20); 1.0 = 36 mpg at league-average usage. */
+  roleLoad: number;
+  efficiencyFactor: number;
+  /** Production-implied gross before shrinkage toward salary. */
+  productionGross: number;
+  /** Gross after asymmetric shrinkage toward salary. */
+  grossValue: number;
+  /** Decaying youth-potential premium (0 for most players). Added to
+   *  total surplus, not current-season surplus. */
+  potentialPremium: number;
+  /** Young starter carrying a real role: generation protects him from
+   *  filler/headline suggestions (focus player excepted). */
+  cornerstoneProfile: boolean;
+  detail: string;
+}
+
+/** Default surplus profile from fit facts, or null when the facts are
+ *  insufficient (no minutes/usage, tiny sample, two-way) — the caller
+ *  then falls back to salary-as-value. Exported for inspection/reuse;
+ *  generation uses cornerstoneProfile for protection. */
+export function defaultSurplusProfile(player: Player): DefaultSurplusProfile | null {
+  const fit = player.fit;
+  if (
+    player.contractType === "two-way" ||
+    !fit ||
+    fit.minutesPerGame === undefined ||
+    fit.usageRate === undefined ||
+    (fit.games ?? 0) < DEFAULT_SURPLUS_CONSTANTS.minGames
+  ) {
+    return null;
+  }
+  const c = DEFAULT_SURPLUS_CONSTANTS;
+  const roleLoad =
+    (fit.minutesPerGame / 36) * (fit.usageRate / c.leagueAverageUsage);
+  const efficiencyFactor =
+    fit.trueShootingPct !== undefined
+      ? clampRange(
+          1 + (fit.trueShootingPct - c.leagueAverageTrueShooting) * c.efficiencySlope,
+          c.efficiencyFactorMin,
+          c.efficiencyFactorMax,
+        )
+      : 1;
+  const productionGross = Math.round(
+    c.starterValueDollars * roleLoad ** c.roleLoadExponent * efficiencyFactor,
+  );
+  const weight =
+    productionGross >= player.salary ? c.bargainWeight : c.overpayWeight;
+  const grossValue = Math.round(
+    player.salary + weight * (productionGross - player.salary),
+  );
+  let potentialPremium = 0;
+  let premiumDetail = "";
+  if (fit.age !== undefined && fit.age < c.potentialAgeZero) {
+    const ageFactor = clampRange(
+      (c.potentialAgeZero - fit.age) / (c.potentialAgeZero - c.potentialAgeFull),
+      0,
+      1,
+    );
+    const evidenceFactor =
+      c.evidenceMinutesWeight *
+        clampRange(
+          (fit.minutesPerGame - c.evidenceMinutesFloor) /
+            (c.evidenceMinutesCeiling - c.evidenceMinutesFloor),
+          0,
+          1,
+        ) +
+      c.evidenceUsageWeight *
+        clampRange(
+          (fit.usageRate - c.evidenceUsageFloor) /
+            (c.evidenceUsageCeiling - c.evidenceUsageFloor),
+          0,
+          1,
+        );
+    const controlFactor = clampRange(
+      (player.contract?.yearsRemaining ?? 1) / 4,
+      0,
+      1,
+    );
+    potentialPremium = Math.round(
+      c.maxPotentialPremiumDollars *
+        ageFactor *
+        evidenceFactor *
+        controlFactor *
+        clampRange(efficiencyFactor, 0.7, 1.1),
+    );
+    if (potentialPremium > 0) {
+      premiumDetail =
+        `; youth-potential premium +${fmt(potentialPremium)} (age ${fit.age} factor ${Math.round(ageFactor * 100) / 100}` +
+        ` x role evidence ${Math.round(evidenceFactor * 100) / 100}` +
+        ` x control ${Math.round(controlFactor * 100) / 100}, decaying to zero by age ${c.potentialAgeZero} or without a starter's role)`;
+    }
+  }
+  const cornerstoneProfile =
+    fit.age !== undefined &&
+    fit.minutesPerGame >= c.cornerstoneMinMinutes &&
+    ((fit.age <= c.cornerstoneMaxAge && fit.usageRate >= c.cornerstoneMinUsage) ||
+      (fit.age <= c.cornerstoneYoungStarterMaxAge &&
+        player.salary >= c.cornerstoneYoungStarterMinSalary &&
+        (player.contract?.yearsRemaining ?? 0) >=
+          c.cornerstoneYoungStarterMinYearsRemaining));
+  return {
+    roleLoad: Math.round(roleLoad * 1000) / 1000,
+    efficiencyFactor: Math.round(efficiencyFactor * 1000) / 1000,
+    productionGross,
+    grossValue,
+    potentialPremium,
+    cornerstoneProfile,
+    detail:
+      `default heuristic surplus model (labelled, not a rating): ${fit.minutesPerGame} mpg x ${fit.usageRate}% usage` +
+      (fit.trueShootingPct !== undefined ? ` x ${fit.trueShootingPct} TS%` : "") +
+      ` -> production gross ${fmt(productionGross)}, shrunk ${weight} toward salary ${fmt(player.salary)} = gross ${fmt(grossValue)}` +
+      premiumDetail +
+      (cornerstoneProfile
+        ? `; cornerstone profile (age ${fit.age}, starter minutes/usage)`
+        : ""),
+  };
 }
 
 export interface AvailabilityDiscount {
@@ -422,7 +671,11 @@ export function pickCurveValueDollars(slot: number): number {
   );
 }
 
-export type ValuationSource = "caller" | "caller-wins" | "default-salary";
+export type ValuationSource =
+  | "caller"
+  | "caller-wins"
+  | "default-production"
+  | "default-salary";
 
 export interface PlayerValue {
   playerId: string;
@@ -460,6 +713,10 @@ export interface PlayerValue {
     futureGrossFactors: number[];
     detail: string;
   };
+  /** Default heuristic surplus profile (0.12.0), when the default
+   *  production model priced this player. Absent for caller values and
+   *  the salary-as-value fallback. */
+  defaultSurplus?: DefaultSurplusProfile;
   /** Human-readable derivation, e.g. "caller value $60,000,000 - salary ...". */
   detail: string;
 }
@@ -478,6 +735,8 @@ export function valuePlayer(
   let grossValue: number;
   let source: ValuationSource;
   let detail: string;
+  let surplusProfile: DefaultSurplusProfile | null = null;
+  const isDefault = () => source === "default-salary" || source === "default-production";
   if (input?.valueDollars !== undefined) {
     grossValue = input.valueDollars;
     source = "caller";
@@ -490,6 +749,13 @@ export function valuePlayer(
     grossValue = 0;
     source = "default-salary";
     detail = "default: two-way contract valued at $0";
+  } else if (
+    options.defaultSurplusModel !== false &&
+    (surplusProfile = defaultSurplusProfile(player)) !== null
+  ) {
+    grossValue = surplusProfile.grossValue;
+    source = "default-production";
+    detail = surplusProfile.detail;
   } else {
     grossValue = player.salary;
     source = "default-salary";
@@ -498,20 +764,35 @@ export function valuePlayer(
   if (input?.note) detail += ` (${input.note})`;
 
   const availability = availabilityDiscount(player, options);
+  // Caller values and the default production model are discounted
+  // (production gross is a healthy-role price; season-to-date mpg does
+  // not price future absence). The salary-as-value fallback is not,
+  // unless forced: market salary already embeds availability.
   const applyAvailability =
     availability.fraction > 0 &&
     (source !== "default-salary" ||
       (typeof options.availabilityDiscount === "object" &&
         options.availabilityDiscount.applyToDefaultValuation === true));
+  // Default production gross already reflects season-to-date role;
+  // charging the history term too would double-count past absence, so
+  // only the current-status fraction applies there. Caller values take
+  // the full combined fraction (their gross is a healthy-season price
+  // with no role evidence baked in).
+  const availabilityFractionApplied =
+    source === "default-production"
+      ? availability.statusFraction
+      : availability.fraction;
   const availabilityDollars = applyAvailability
-    ? Math.round(grossValue * availability.fraction)
+    ? Math.round(grossValue * availabilityFractionApplied)
     : 0;
 
   let surplus = grossValue - availabilityDollars - salary;
   const adjustments: string[] = [];
   if (applyAvailability) {
-    adjustments.push(`${availability.detail} = -${fmt(availabilityDollars)}`);
-  } else if (availability.fraction > 0 && source === "default-salary") {
+    adjustments.push(
+      `${availability.detail}${source === "default-production" ? "; status fraction only for the production model (history already in season-to-date role)" : ""} = -${fmt(availabilityDollars)}`,
+    );
+  } else if (availability.fraction > 0 && isDefault()) {
     adjustments.push(
       `${availability.detail}; not applied to the salary-as-value default (market salary already embeds availability; set availabilityDiscount.applyToDefaultValuation to force)`,
     );
@@ -589,7 +870,7 @@ export function valuePlayer(
     options.ageCurve !== false &&
     contract !== undefined &&
     contract.yearsRemaining > 1 &&
-    (source === "default-salary"
+    (isDefault()
       ? ageCurveTune.disableForDefaultValuation !== true
       : ageCurveTune.applyToCallerValues === true);
   const ageFactors: number[] =
@@ -606,16 +887,21 @@ export function valuePlayer(
       let seasonGross =
         source === "default-salary"
           ? seasonSalary
-          : grossValue * decay ** i * (1 - (applyAvailability ? availability.historyFraction : 0));
+          : source === "default-production"
+            ? grossValue
+            : grossValue * decay ** i * (1 - (applyAvailability ? availability.historyFraction : 0));
       if (ageCurveApplied && age !== undefined) {
-        // Default: gross tracks salary, age-scaled. Caller opt-in: the
-        // age factor replaces the flat decay (not stacked on it).
+        // Salary default: gross tracks salary, age-scaled. Production
+        // default: current gross age-scaled (a 19-year-old's future
+        // seasons are worth more than his rookie salary, a 34-year-
+        // old's less than his). Caller opt-in: the age factor replaces
+        // the flat decay (not stacked on it).
         seasonGross =
           source === "default-salary"
             ? seasonSalary * ageCurveRelativeFactor(age, i, ageCurveTune)
             : grossValue *
               ageCurveRelativeFactor(age, i, ageCurveTune) *
-              (1 - (applyAvailability ? availability.historyFraction : 0));
+              (1 - (applyAvailability && source !== "default-production" ? availability.historyFraction : 0));
       }
       future += (seasonGross - seasonSalary) * discount ** i;
     }
@@ -628,13 +914,15 @@ export function valuePlayer(
             ? `age-scaled from age ${age} (factors ${ageFactors.join("/")}; AGE_CURVE_CONSTANTS, peak ${ageCurveTune.peakAge ?? AGE_CURVE_CONSTANTS.peakAge})`
             : source === "default-salary"
               ? "tracks salary (default)"
-              : `decays ${decay}/yr`
+              : source === "default-production"
+                ? "holds current production gross (default; age curve off/unmodelled)"
+                : `decays ${decay}/yr`
         }, discounted ${discount}/yr` +
         `${contract.salariesByYear ? "" : "; future salaries held flat at current — salariesByYear not modelled"})`,
     );
     if (age !== undefined && !ageCurveApplied && options.ageCurve !== false) {
       adjustments.push(
-        source === "default-salary"
+        isDefault()
           ? `age ${age} modelled; age curve disabled for the default by caller`
           : `age ${age} modelled; age curve not applied to caller value (already prices age; set ageCurve.applyToCallerValues to force)`,
       );
@@ -654,12 +942,21 @@ export function valuePlayer(
     adjustments.push("extension-eligible, decision outstanding (sourced)");
   }
 
+  // Youth-potential premium (0.12.0): option value beyond current
+  // production, total surplus only (not currentSeasonSurplus).
+  if (surplusProfile && surplusProfile.potentialPremium > 0) {
+    surplus += surplusProfile.potentialPremium;
+    adjustments.push(
+      `youth-potential premium +${fmt(surplusProfile.potentialPremium)} (decaying; see DEFAULT_SURPLUS_CONSTANTS)`,
+    );
+  }
+
   // Caller-asserted expected next contract: seasons past expiry priced at
   // the asserted annual value against decayed gross. Only meaningful with
   // modelled contract years (the expiry point) and a caller gross value;
   // under the default the gross would just track the asserted salary.
   const next = input?.expectedNextContract;
-  if (next && contract && source !== "default-salary" && next.years > 0) {
+  if (next && contract && !isDefault() && next.years > 0) {
     const decay = VALUE_MODEL_CONSTANTS.grossValueDecayPerYear;
     let amount = 0;
     for (let j = 0; j < next.years; j += 1) {
@@ -708,6 +1005,7 @@ export function valuePlayer(
       ? { yearsRemaining: contract.yearsRemaining, freeAgencyYear: contract.freeAgencyYear }
       : {}),
     source,
+    ...(surplusProfile ? { defaultSurplus: surplusProfile } : {}),
     ...(player.health && options.availabilityDiscount !== false
       ? { availability: { ...availability, discountDollars: availabilityDollars } }
       : {}),
@@ -722,7 +1020,7 @@ export function valuePlayer(
                 ? `age ${age}; no future contract seasons modelled, age curve has nothing to scale`
                 : ageCurveApplied
                   ? `age ${age}; future gross age-scaled by ${ageFactors.join("/")} (peak ${ageCurveTune.peakAge ?? AGE_CURVE_CONSTANTS.peakAge}, +${(ageCurveTune.growthPerYearBeforePeak ?? AGE_CURVE_CONSTANTS.growthPerYearBeforePeak) * 100}%/yr pre-peak, -${(ageCurveTune.declinePerYearAfterPeak ?? AGE_CURVE_CONSTANTS.declinePerYearAfterPeak) * 100}%/yr post-peak)`
-                  : `age ${age}; age curve not applied (${options.ageCurve === false ? "disabled by caller" : source === "default-salary" ? "disabled for default by caller" : "caller value assumed to price age; opt in via ageCurve.applyToCallerValues"})`,
+                  : `age ${age}; age curve not applied (${options.ageCurve === false ? "disabled by caller" : isDefault() ? "disabled for default by caller" : "caller value assumed to price age; opt in via ageCurve.applyToCallerValues"})`,
           },
         }
       : {}),
@@ -977,6 +1275,7 @@ export function evaluateTrade(
   const notes: string[] = [];
   const callerValued = new Set<string>();
   const defaultValued = new Set<string>();
+  const productionValued = new Set<string>();
 
   for (const side of trade.sides) {
     for (const playerId of side.outgoingPlayerIds) {
@@ -991,7 +1290,11 @@ export function evaluateTrade(
         { ...options, valuationDate: options.valuationDate ?? state.date },
         toTeamId,
       );
-      (v.source === "default-salary" ? defaultValued : callerValued).add(playerId);
+      (v.source === "default-salary" || v.source === "default-production"
+        ? defaultValued
+        : callerValued
+      ).add(playerId);
+      if (v.source === "default-production") productionValued.add(playerId);
       items.push({
         kind: "player",
         id: playerId,
@@ -1238,15 +1541,15 @@ export function evaluateTrade(
     notes.push(
       "Default valuation used for: " +
         [...defaultValued].sort().join(", ") +
-        ". Default is salary-as-value (current-season surplus ~0 before contract structure; " +
-        "future seasons age-scaled when age is modelled); supply options.values for real ranking — " +
-        "this package bundles statistics, not a composite rating.",
+        (productionValued.size > 0
+          ? ". Default is the heuristic surplus model (0.12.0: production-implied gross from minutes/usage/efficiency shrunk toward salary, plus a decaying youth-potential premium; salary-as-value where fit facts are unmodelled) — a labelled heuristic over facts, not a composite rating; supply options.values for real ranking."
+          : ". Default is salary-as-value (current-season surplus ~0 before contract structure; future seasons age-scaled when age is modelled); supply options.values for real ranking — this package bundles statistics, not a composite rating."),
     );
   }
   if (items.some((i) => i.kind === "player" && /availability discount/.test(i.detail))) {
     notes.push(
       "Availability discount applied to caller gross values from reported health (status + excess games missed; see AVAILABILITY_DISCOUNT_CONSTANTS). " +
-        "If your values already price health, pass availabilityDiscount: false. The salary-as-value default is not discounted unless applyToDefaultValuation is set.",
+        "If your values already price health, pass availabilityDiscount: false. The salary-as-value fallback is not discounted unless applyToDefaultValuation is set; the default production model is (its gross is a healthy-role price).",
     );
   }
   notes.push(
@@ -1271,7 +1574,7 @@ export function evaluateTrade(
     ...teams.flatMap((t) => t.fit.notes.map((n) => `Fit: ${n}`)),
     `Fairness: ${summary}`,
     ...(usedDefaultValuation
-      ? ["Caution: some players used the default salary-as-value fallback; fairness is only as good as the caller values supplied."]
+      ? ["Caution: some players used the default valuation (heuristic surplus model / salary-as-value fallback); fairness is only as good as the caller values supplied."]
       : []),
   ];
 
