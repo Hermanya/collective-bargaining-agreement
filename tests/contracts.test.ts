@@ -228,12 +228,15 @@ test("generation: Poeltl extension discount drops him down Toronto's feed", () =
   // default + common-sense protection (0.12.0) reprice the feed's
   // fairness: Poeltl -> BOS leaves the top 15, Poeltl -> MEM is #15.
   // 0.12.1 inefficiency/availability tuning reprices Barrett packages
-  // above him: Poeltl -> MEM moves to #14.
+  // above him: Poeltl -> MEM moves to #14. 0.12.2 duplicate-variant
+  // collapse + young-rebuild filler protection remove packages above
+  // him (Hunter/Kuzma pick variants, Charlotte/Milwaukee youth ballast):
+  // Poeltl -> MEM moves to #10.
   assert.equal(poeltlBos, -1, `Poeltl->BOS at #${poeltlBos + 1}, expected out of top 15`);
   const poeltlMem = feed.trades.findIndex(
     (t) => t.headline.playerId === "jakob-poeltl" && t.partnerTeamId === "MEM",
   );
-  assert.equal(poeltlMem, 13, `Poeltl->MEM at #${poeltlMem + 1}, expected #14`);
+  assert.equal(poeltlMem, 9, `Poeltl->MEM at #${poeltlMem + 1}, expected #10`);
   const poeltl = feed.trades.find((t) => t.headline.playerId === "jakob-poeltl")!;
   assert.deepEqual(poeltl.headline.contract, {
     yearsRemaining: 4,

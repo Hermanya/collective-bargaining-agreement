@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { leagueSnapshot2026_27 } from "../src/data/2026-27.ts";
-import { generateTrades, teamSignals } from "../src/generate.ts";
+import {
+  canonicalTradeKey,
+  generateTrades,
+  playerMovementKey,
+  teamSignals,
+} from "../src/generate.ts";
 import { validateTrade } from "../src/validate.ts";
 
 const state = leagueSnapshot2026_27();
@@ -107,4 +112,67 @@ test("teamSignals: Washington concentration, Charlotte buyer inventory", () => {
   assert.equal(cha.direction, "rebuild");
   assert.ok(cha.largestTradeException > 40_000_000);
   assert.throws(() => teamSignals(state, "XXX"), /Unknown team/);
+});
+
+test("canonicalTradeKey is seed-direction and order independent (0.12.2)", () => {
+  const a = {
+    sides: [
+      { teamId: "SAC", outgoingPlayerIds: ["deandre-hunter"] },
+      { teamId: "TOR", outgoingPlayerIds: ["rj-barrett"] },
+    ],
+    playerDestinations: { "deandre-hunter": "TOR", "rj-barrett": "SAC" },
+  };
+  const b = {
+    sides: [
+      { teamId: "TOR", outgoingPlayerIds: ["rj-barrett"] },
+      { teamId: "SAC", outgoingPlayerIds: ["deandre-hunter"] },
+    ],
+    playerDestinations: { "rj-barrett": "SAC", "deandre-hunter": "TOR" },
+  };
+  assert.equal(canonicalTradeKey(a), canonicalTradeKey(b));
+  // A throw-in pick makes a distinct canonical deal but the same
+  // player-movement deal — the Hunter/Barrett duplicate Herman spotted.
+  const withPick = {
+    ...a,
+    pickMovements: [{ pickId: "sac-2030-r2-1", fromTeamId: "SAC", toTeamId: "TOR" }],
+  };
+  assert.notEqual(canonicalTradeKey(a), canonicalTradeKey(withPick));
+  assert.equal(playerMovementKey(a), playerMovementKey(withPick));
+  const withCash = {
+    sides: [
+      { teamId: "SAC", outgoingPlayerIds: ["deandre-hunter"], cashOut: 1_000_000 },
+      { teamId: "TOR", outgoingPlayerIds: ["rj-barrett"], waivedCount: 1 },
+    ],
+    playerDestinations: a.playerDestinations,
+  };
+  assert.notEqual(canonicalTradeKey(a), canonicalTradeKey(withCash));
+  assert.equal(playerMovementKey(a), playerMovementKey(withCash));
+});
+
+test("Toronto feed has no duplicate deals; Hunter/Barrett appears once (0.12.2)", () => {
+  const result = generateTrades(state, { focusTeamId: "TOR", maxResults: 10 });
+  const canonical = result.trades.map((t) => canonicalTradeKey(t.trade));
+  const movements = result.trades.map((t) => playerMovementKey(t.trade));
+  assert.equal(new Set(canonical).size, canonical.length, "canonical duplicates");
+  assert.equal(new Set(movements).size, movements.length, "player-movement duplicates");
+  const hunter = result.trades.filter((t) =>
+    t.trade.sides.some((s) => s.outgoingPlayerIds.includes("deandre-hunter")),
+  );
+  assert.ok(hunter.length <= 1, `Hunter deal appears ${hunter.length} times`);
+});
+
+test("all 30 team feeds are duplicate-free (0.12.2)", () => {
+  for (const team of state.teams) {
+    const result = generateTrades(state, {
+      focusTeamId: team.id,
+      maxResults: 6,
+      maxSearchNodes: 8000,
+    });
+    const movements = result.trades.map((t) => playerMovementKey(t.trade));
+    assert.equal(
+      new Set(movements).size,
+      movements.length,
+      `${team.id} feed has duplicate player-movement deals`,
+    );
+  }
 });

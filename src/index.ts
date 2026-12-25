@@ -57,8 +57,11 @@ export {
   scoringLeader,
   fitBreakdownFor,
   fitScore,
+  canonicalTradeKey,
   generateTrades,
+  playerMovementKey,
   teamSignals,
+  youngRebuildProtectedIds,
 } from "./generate.ts";
 export type {
   FitBreakdown,

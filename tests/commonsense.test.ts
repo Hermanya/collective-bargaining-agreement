@@ -6,6 +6,7 @@ import {
   generateTrades,
   scoringLeader,
   teamSignals,
+  youngRebuildProtectedIds,
 } from "../src/generate.ts";
 import {
   DEFAULT_SURPLUS_CONSTANTS,
@@ -270,5 +271,37 @@ test("0.12.1: all 30 team feeds top out even/lean, never lopsided/theft", () => 
       label === "even" || label === "lean",
       `${team.id} #1 trade is ${label}: ${JSON.stringify(feed.trades[0]!.trade.sides)}`,
     );
+  }
+});
+
+test("0.12.2: young cheap Bucks are not Kuzma filler; rebuild protection holds", () => {
+  const mil = state.teams.find((t) => t.id === "MIL")!;
+  const protectedIds = youngRebuildProtectedIds(mil);
+  // Milwaukee 5-27 (rebuild): Ament/Markovic-class youth is protected.
+  assert.ok(protectedIds.includes("nate-ament"), protectedIds.join(","));
+  assert.ok(protectedIds.includes("bogoljub-markovic"), protectedIds.join(","));
+  assert.deepEqual(
+    teamSignals(state, "MIL").fitSignals.youngRebuildProtectedIds,
+    protectedIds,
+  );
+  // A non-rebuilding team protects nobody under this class.
+  const tor = state.teams.find((t) => t.id === "TOR")!;
+  assert.deepEqual(youngRebuildProtectedIds(tor), []);
+
+  const feed = generateTrades(state, { focusTeamId: "TOR", maxResults: 10 });
+  assert.ok(feed.diagnostics.protectedYoungRebuildIds.includes("nate-ament"));
+  for (const trade of feed.trades) {
+    const outgoing = trade.trade.sides.flatMap((side) => side.outgoingPlayerIds);
+    for (const id of outgoing) {
+      if (id === trade.headline.playerId) continue;
+      assert.ok(
+        !feed.diagnostics.protectedYoungRebuildIds.includes(id),
+        `protected young-rebuild player ${id} used as filler`,
+      );
+    }
+    // Specifically: no Kuzma package carries young Bucks ballast.
+    if (outgoing.includes("kyle-kuzma")) {
+      for (const id of protectedIds) assert.ok(!outgoing.includes(id));
+    }
   }
 });

@@ -78,6 +78,68 @@ import {
  * is always excepted: asking about Boozer directly still works.
  */
 
+/**
+ * Canonical identity of a trade (0.12.2), independent of seed direction,
+ * headline, side order, and array order: sorted per-team outgoing player
+ * ids with destinations, pick ids (both movement forms) with
+ * destinations, draft-right movements, cash, waivers, and sign-and-trade
+ * terms. Two constructions of the same deal — seeded from either side —
+ * produce the same key.
+ */
+export function canonicalTradeKey(trade: Trade): string {
+  const teamIds = trade.sides.map((s) => s.teamId);
+  const inferredDestination = (fromTeamId: string): string =>
+    teamIds.length === 2 ? (teamIds.find((id) => id !== fromTeamId) ?? "?") : "?";
+  const parts: string[] = [];
+  for (const side of [...trade.sides].sort((a, b) => (a.teamId < b.teamId ? -1 : 1))) {
+    for (const id of [...side.outgoingPlayerIds].sort()) {
+      parts.push(
+        `player:${side.teamId}>${trade.playerDestinations?.[id] ?? inferredDestination(side.teamId)}:${id}`,
+      );
+    }
+    for (const id of [...(side.outgoingPickIds ?? [])].sort()) {
+      parts.push(
+        `pick:${side.teamId}>${trade.pickDestinations?.[id] ?? inferredDestination(side.teamId)}:${id}`,
+      );
+    }
+    if (side.cashOut) parts.push(`cash:${side.teamId}:${side.cashOut}`);
+    if (side.waivedCount) parts.push(`waived:${side.teamId}:${side.waivedCount}`);
+  }
+  for (const m of trade.pickMovements ?? []) {
+    parts.push(`pick:${m.fromTeamId}>${m.toTeamId}:${m.pickId}`);
+  }
+  for (const m of trade.draftRightMovements ?? []) {
+    parts.push(`rights:${m.fromTeamId}>${m.toTeamId}:${m.draftRightId}`);
+  }
+  for (const [playerId, terms] of Object.entries(trade.signAndTrades ?? {})) {
+    parts.push(`sign-and-trade:${playerId}:${JSON.stringify(terms)}`);
+  }
+  return parts.sort().join("|");
+}
+
+/**
+ * Player-movement identity only (0.12.2): who goes where, ignoring
+ * pick/cash/waiver sweeteners. Generation collapses variants that differ
+ * only by a throw-in pick — the Toronto feed showed De'Andre Hunter for
+ * RJ Barrett twice, once with a 2030 second-rounder attached, reading as
+ * an exact duplicate. The highest-plausibility variant is kept;
+ * completeTrade still returns pick variants to callers who ask.
+ */
+export function playerMovementKey(trade: Trade): string {
+  const teamIds = trade.sides.map((s) => s.teamId);
+  const inferredDestination = (fromTeamId: string): string =>
+    teamIds.length === 2 ? (teamIds.find((id) => id !== fromTeamId) ?? "?") : "?";
+  return trade.sides
+    .flatMap((side) =>
+      side.outgoingPlayerIds.map(
+        (id) =>
+          `${side.teamId}>${trade.playerDestinations?.[id] ?? inferredDestination(side.teamId)}:${id}`,
+      ),
+    )
+    .sort()
+    .join("|");
+}
+
 export interface GenerateTradesOptions {
   /** Focus team id, e.g. "TOR". With focusPlayerId on another team, seeds
    *  acquiring that player to this team. */
@@ -219,6 +281,12 @@ export interface TeamSignals {
     /** Cornerstone-profile / high-modelled-surplus players (0.12.0),
      *  protected from filler/headline suggestions. */
     cornerstonePlayerIds: string[];
+    /** Young cheap players on a rebuilding team (0.12.2): age <25,
+     *  salary <= $10M, 2+ years of control, team win% below the
+     *  rebuilding threshold. Protected from filler suggestions — a
+     *  losing team does not waste its cheap youth as salary ballast
+     *  attached to a veteran it is moving. */
+    youngRebuildProtectedIds: string[];
   };
   notes: string[];
 }
@@ -338,6 +406,9 @@ export interface GenerateTradesResult {
     /** Scoring leaders protected from filler suggestions (0.12.0,
      *  exemptions applied; empty when protectStars is false). */
     protectedScoringLeaderIds: string[];
+    /** Young cheap players on rebuilding teams protected from filler
+     *  suggestions (0.12.2; empty when protectStars is false). */
+    protectedYoungRebuildIds: string[];
     usedDefaultValuation: boolean;
     signalsUsed: string[];
     missingSignals: string[];
@@ -403,6 +474,7 @@ const SIGNALS_USED = [
   "unmodelled payroll gap (dead money + unlikely bonuses)",
   "value fairness of the finished package (caller values, else the labelled heuristic surplus model over fit facts — production-implied gross shrunk toward salary plus decaying youth-potential premium — with salary-as-value where fit facts are unmodelled; multi-year surplus when contract years are modelled)",
   "common-sense protection (0.12.0): cornerstones (age <=23 starter-minutes/usage profile, or modelled default surplus >= $25M) and team scoring leaders (17+ ppg, unless expiring / age 32+ / rebuilding) are protected from filler suggestions and discounted as headlines; focus player excepted",
+  "young-rebuild protection (0.12.2): age <25, salary <= $10M, 2+ years control on a rebuilding team (win% < 0.38) are protected from filler and discounted as headlines — a losing team does not waste cheap youth as salary ballast",
   "caller-asserted market preference / expected next contract, when supplied in options.values (never asserted by the library)",
   "reported health status (questionable/out/season-ending suppress headline movability; long-term-out players protected from filler; absence of health data is unknown, never healthy)",
   "games-missed history where modelled (rationale + value availability discount; games not played for any reason, not injury alone)",
@@ -650,6 +722,7 @@ export function teamSignals(state: LeagueState, teamId: string): TeamSignals {
         }
       : {}),
     cornerstonePlayerIds: cornerstonePlayerIds(team),
+    youngRebuildProtectedIds: youngRebuildProtectedIds(team),
     usageTopTwo:
       Math.round(topUsage.slice(0, 2).reduce((sum, p) => sum + p.usageRate, 0) * 10) / 10,
     ...(rotationMinutes > 0
@@ -810,6 +883,14 @@ export const MOVABILITY_COMMON_SENSE_FACTORS = {
   /** Win percentage below which the team counts as rebuilding and its
    *  scoring leader is exempt. */
   rebuildingWinPct: 0.38,
+  /** Young-rebuild headline discount (0.12.2). */
+  youngRebuild: 0.5,
+  /** Age strictly below this counts as young for rebuild protection. */
+  youngRebuildMaxAgeExclusive: 25,
+  /** Salary at/below this counts as cheap for rebuild protection. */
+  youngRebuildMaxSalary: 10_000_000,
+  /** Minimum years of team control; expiring youth can still move. */
+  youngRebuildMinYearsRemaining: 2,
 } as const;
 
 /** Team scoring leader by points per game among players with a real
@@ -830,19 +911,41 @@ export function scoringLeader(team: TeamState): Player | undefined {
 
 /** True when a scoring leader is exempt from protection/penalty:
  *  expiring contract, age 32+, or a rebuilding team. */
+function isRebuildingTeam(team: TeamState): boolean {
+  const st = team.standings;
+  return Boolean(
+    st &&
+      st.wins + st.losses > 0 &&
+      st.wins / (st.wins + st.losses) <
+        MOVABILITY_COMMON_SENSE_FACTORS.rebuildingWinPct,
+  );
+}
+
 function scoringLeaderExempt(team: TeamState, player: Player): boolean {
   if (player.contract && player.contract.yearsRemaining <= 1) return true;
   if ((player.fit?.age ?? 0) >= MOVABILITY_COMMON_SENSE_FACTORS.scoringLeaderExemptAge)
     return true;
-  const st = team.standings;
-  if (
-    st &&
-    st.wins + st.losses > 0 &&
-    st.wins / (st.wins + st.losses) <
-      MOVABILITY_COMMON_SENSE_FACTORS.rebuildingWinPct
-  )
-    return true;
-  return false;
+  return isRebuildingTeam(team);
+}
+
+/** Young cheap players on a rebuilding team (0.12.2), protected from
+ *  filler suggestions: age <25, salary <= $10M, 2+ years of control,
+ *  team win% below the rebuilding threshold. Herman's example: a
+ *  losing Milwaukee would not waste a young player attached to Kuzma
+ *  as salary-matching ballast. Exported for inspection. */
+export function youngRebuildProtectedIds(team: TeamState): string[] {
+  if (!isRebuildingTeam(team)) return [];
+  const f = MOVABILITY_COMMON_SENSE_FACTORS;
+  return team.players
+    .filter(
+      (p) =>
+        p.fit?.age !== undefined &&
+        p.fit.age < f.youngRebuildMaxAgeExclusive &&
+        p.salary <= f.youngRebuildMaxSalary &&
+        (p.contract?.yearsRemaining ?? 0) >= f.youngRebuildMinYearsRemaining,
+    )
+    .map((p) => p.id)
+    .sort();
 }
 
 /** Protected scoring leader for a team, or undefined when the leader
@@ -932,6 +1035,8 @@ function movability(
     band *= MOVABILITY_COMMON_SENSE_FACTORS.cornerstone;
   } else if (protectedScoringLeader(team)?.id === player.id) {
     band *= MOVABILITY_COMMON_SENSE_FACTORS.scoringLeader;
+  } else if (youngRebuildProtectedIds(team).includes(player.id)) {
+    band *= MOVABILITY_COMMON_SENSE_FACTORS.youngRebuild;
   }
   const preference = values?.[player.id]?.marketPreference;
   if (preference && destinationTeamId) {
@@ -1141,6 +1246,7 @@ export function generateTrades(
   // Davis-sized construction legitimately needs star salary back).
   const hardCornerstoneIdsByTeam = new Map<string, string[]>();
   const scoringLeaderIdsByTeam = new Map<string, string[]>();
+  const youngRebuildIdsByTeam = new Map<string, string[]>();
   for (const team of state.teams) {
     cornerstoneIdsByTeam.set(team.id, cornerstonePlayerIds(team));
     hardCornerstoneIdsByTeam.set(
@@ -1154,6 +1260,7 @@ export function generateTrades(
     );
     const leader = protectedScoringLeader(team);
     scoringLeaderIdsByTeam.set(team.id, leader ? [leader.id] : []);
+    youngRebuildIdsByTeam.set(team.id, youngRebuildProtectedIds(team));
   }
   const protectedCornerstoneIds = protectStars
     ? [...new Set([...cornerstoneIdsByTeam.values()].flat())].filter(
@@ -1165,6 +1272,11 @@ export function generateTrades(
         (id) => id !== options.focusPlayerId,
       )
     : [];
+  const protectedYoungRebuildIds = protectStars
+    ? [...new Set([...youngRebuildIdsByTeam.values()].flat())].filter(
+        (id) => id !== options.focusPlayerId,
+      )
+    : [];
   const commonSenseProtected = (teamId: string, relax = false): string[] =>
     protectStars
       ? relax
@@ -1172,6 +1284,7 @@ export function generateTrades(
         : [
             ...(cornerstoneIdsByTeam.get(teamId) ?? []),
             ...(scoringLeaderIdsByTeam.get(teamId) ?? []),
+            ...(youngRebuildIdsByTeam.get(teamId) ?? []),
           ]
       : [];
 
@@ -1588,18 +1701,7 @@ export function generateTrades(
       seedsWithCompletions += 1;
 
       for (const completion of result.completions) {
-        const signature = [
-          ...completion.trade.sides.flatMap((s) =>
-            s.outgoingPlayerIds.map(
-              (id) => `${id}>${completion.trade.playerDestinations?.[id] ?? "?"}`,
-            ),
-          ),
-          ...(completion.trade.pickMovements ?? []).map(
-            (m) => `pick:${m.pickId}>${m.toTeamId}`,
-          ),
-        ]
-          .sort()
-          .join("|");
+        const signature = canonicalTradeKey(completion.trade);
         if (seenSignatures.has(signature)) continue;
         seenSignatures.add(signature);
 
@@ -1736,13 +1838,35 @@ export function generateTrades(
     return a.partnerTeamId < b.partnerTeamId ? -1 : 1;
   });
 
+  // Variant collapse (0.12.2): constructions with identical player
+  // movements that differ only by pick/cash/waiver sweeteners are one
+  // deal for feed purposes — keep the highest-plausibility instance
+  // (list is score-sorted above). Without this, throw-in-second-rounder
+  // variants read as exact duplicates and crowd out distinct deals.
+  const seenPlayerMovements = new Set<string>();
+  let collapsedVariants = 0;
+  const deduped = generated.filter((trade) => {
+    const key = playerMovementKey(trade.trade);
+    if (seenPlayerMovements.has(key)) {
+      collapsedVariants += 1;
+      return false;
+    }
+    seenPlayerMovements.add(key);
+    return true;
+  });
+  if (collapsedVariants > 0) {
+    notes.push(
+      `Collapsed ${collapsedVariants} pick/cash-sweetener variant(s) of deals already in the feed (identical player movements; highest plausibility kept).`,
+    );
+  }
+
   // Diversity: at most two packages per headline player and per partner
   // team in the returned list, so one star's or one partner's variants
   // cannot crowd out the feed.
   const perHeadline = new Map<string, number>();
   const perPartner = new Map<string, number>();
   const trades: GeneratedTrade[] = [];
-  for (const trade of generated) {
+  for (const trade of deduped) {
     const headlineCount = perHeadline.get(trade.headline.playerId) ?? 0;
     const partnerCount = perPartner.get(trade.partnerTeamId) ?? 0;
     if (headlineCount >= 2 || partnerCount >= 2) continue;
@@ -1778,6 +1902,7 @@ export function generateTrades(
       protectedStarIds: protectedStarIds.sort(),
       protectedCornerstoneIds: protectedCornerstoneIds.sort(),
       protectedScoringLeaderIds: protectedScoringLeaderIds.sort(),
+      protectedYoungRebuildIds: protectedYoungRebuildIds.sort(),
       usedDefaultValuation: trades.some((t) => t.value.valuation.usedDefaultValuation),
       signalsUsed: SIGNALS_USED,
       missingSignals: MISSING_SIGNALS,

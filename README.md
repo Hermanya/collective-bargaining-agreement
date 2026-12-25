@@ -399,7 +399,12 @@ Plausibility (0–100, weights exported as `GENERATION_WEIGHTS`) =
 0.30 fairness (`1/(1+imbalance/$12M)` under caller values, else the
 labelled heuristic surplus default) + 0.25 pressure fit + 0.15 headline
 movability + 0.20 basketball fit + 0.10 simplicity. At most two packages per headline player
-and per partner team, so variants cannot crowd out the feed. Each team's
+and per partner team, so variants cannot crowd out the feed. Deals are
+deduplicated canonically (`canonicalTradeKey`: sorted per-team players,
+picks, cash, waivers — seed direction and headline are not identity), and
+variants with identical player movements differing only by pick/cash
+sweeteners collapse to the highest-plausibility instance (0.12.2;
+`playerMovementKey`), with the collapse count in diagnostics notes. Each team's
 top two salaries are protected from filler suggestions — a focus team's
 stars are never seeded outgoing — unless the player is the explicit focus
 player or `protectStars: false`.
@@ -416,7 +421,13 @@ player or `protectStars: false`.
   (×0.25 / ×0.5, `MOVABILITY_COMMON_SENSE_FACTORS`). Diagnostics list
   `protectedCornerstoneIds` / `protectedScoringLeaderIds`;
   `teamSignals().fitSignals` carries `scoringLeader` and
-  `cornerstonePlayerIds`. The explicit focus player is always excepted.
+  `cornerstonePlayerIds`. Young-rebuild protection (0.12.2) adds a
+  third class: age <25, salary ≤ $10M, 2+ years of control on a
+  rebuilding team (win% < 0.38) — a losing team does not waste cheap
+  youth as salary ballast attached to a veteran it is moving (the
+  Kuzma-plus-young-Buck packages). Protected from filler, ×0.5 as
+  headlines, listed in `protectedYoungRebuildIds` /
+  `fitSignals.youngRebuildProtectedIds`. The explicit focus player is always excepted.
   If no legal package exists under full protection (a Davis-sized
   construction needs star salary back), generation relaxes
   scoring-leader / surplus-cornerstone protection — hard cornerstones
