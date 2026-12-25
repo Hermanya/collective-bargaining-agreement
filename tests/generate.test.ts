@@ -229,3 +229,29 @@ test("consolidation can be disabled and Toronto feed gains routes (0.13.0)", () 
   const movements = toronto.trades.map((t) => playerMovementKey(t.trade));
   assert.equal(new Set(movements).size, movements.length, "dedup holds with consolidation");
 });
+
+test("salary dump: Poeltl escape into exception absorption (0.14.0)", () => {
+  const result = generateTrades(state, { focusPlayerId: "jakob-poeltl", maxResults: 6 });
+  assert.ok(result.diagnostics.salaryDumpSeeds > 0);
+  assert.ok(result.diagnostics.salaryDumpSeedsWithCompletions > 0);
+  const dumps = result.trades.filter((t) => t.kind === "salary-dump");
+  assert.ok(dumps.length > 0, "Poeltl feed includes salary-dump routes");
+  for (const trade of dumps) {
+    assert.ok(trade.salaryDump);
+    assert.equal(trade.salaryDump!.dumpPlayerId, "jakob-poeltl");
+    assert.ok(trade.salaryDump!.pickIds.length >= 1, "pick compensation attached");
+    assert.ok(
+      trade.salaryDump!.pickIds.some((id) => id.includes("-r1-")),
+      "four-year escape costs a first, not only seconds",
+    );
+    assert.equal(validateTrade(state, trade.trade).legal, true);
+    assert.ok(trade.rationale.some((line) => line.startsWith("Salary dump:")));
+  }
+  const off = generateTrades(state, {
+    focusPlayerId: "jakob-poeltl",
+    maxResults: 6,
+    salaryDump: false,
+  });
+  assert.equal(off.diagnostics.salaryDumpSeeds, 0);
+  assert.ok(off.trades.every((t) => t.kind !== "salary-dump"));
+});

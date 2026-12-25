@@ -182,6 +182,11 @@ export interface GenerateTradesOptions {
    *  the focus-team feed and when the focus player is on the focus
    *  team (he is the ballast). Default true. */
   consolidation?: boolean;
+  /** Salary-dump seeds (0.14.0): attach pick(s) to escape a
+   *  negative-surplus contract into a cap-space / trade-exception
+   *  team's absorption. Focus-team feed and focus player on the focus
+   *  team. Default true. */
+  salaryDump?: boolean;
 }
 
 export interface TeamSignals {
@@ -340,7 +345,7 @@ export interface FitBreakdown {
 }
 
 export interface GeneratedTrade {
-  kind: "acquire" | "sell" | "focus-player" | "consolidation";
+  kind: "acquire" | "sell" | "focus-player" | "consolidation" | "salary-dump";
   headline: {
     playerId: string;
     playerName: string;
@@ -392,6 +397,16 @@ export interface GeneratedTrade {
     pickIds: string[];
     targetPlayerId: string;
   };
+  /** Salary-dump anatomy (0.14.0, kind="salary-dump" only): the
+   *  contract being escaped, pick(s) attached as compensation, and
+   *  the absorption route at the partner (cap room or a named trade
+   *  exception). */
+  salaryDump?: {
+    dumpPlayerId: string;
+    pickIds: string[];
+    absorption: "cap-room" | "trade-exception";
+    tradeExceptionId?: string;
+  };
   /** Full legal trade; feed back into validateTrade/evaluateTrade. */
   trade: Trade;
   validation: ValidationResult;
@@ -432,6 +447,10 @@ export interface GenerateTradesResult {
      *  (0.13.0; zero when options.consolidation is false). */
     consolidationSeeds: number;
     consolidationSeedsWithCompletions: number;
+    /** Salary-dump seeds constructed / with legal completions
+     *  (0.14.0; zero when options.salaryDump is false). */
+    salaryDumpSeeds: number;
+    salaryDumpSeedsWithCompletions: number;
     signalsUsed: string[];
     missingSignals: string[];
     disclaimer: string;
@@ -516,6 +535,33 @@ export const CONSOLIDATION_CONSTANTS = {
   maxBallast: 2,
 } as const;
 
+/** Salary-dump seeding constants (0.14.0), exported for inspection.
+ *  A dump seed attaches pick(s) to a negative-surplus contract and
+ *  sends it into a partner's cap room or trade exception. Candidates
+ *  are mid-size-or-larger, multi-year, modelled current-season and
+ *  total surplus both clearly negative, and not protected classes
+ *  (cornerstone/scoring-leader/young-rebuild/top-two salary): young
+ *  max-extension players price deeply negative on multi-year surplus
+ *  and are not dumps. Pick compensation is sized to the
+ *  max(current-season shortfall, 35% of total surplus shortfall) —
+ *  escaping four years costs more than escaping one — cheapest held
+ *  picks first; fairness evaluation still uses total
+ *  multi-year surplus, so dump packages often read lean/lopsided —
+ *  escaping the future years is the point, and rationale says so. */
+export const SALARY_DUMP_CONSTANTS = {
+  dumpMinSalary: 10_000_000,
+  dumpMaxSalary: 40_000_000,
+  /** Current-season surplus at/below this (negative dollars). */
+  maxCurrentSeasonSurplus: -5_000_000,
+  /** Total multi-year surplus at/below this. */
+  maxTotalSurplus: -10_000_000,
+  /** Age floor unless expiring: young negative-surplus is upside. */
+  minAge: 26,
+  maxPicks: 3,
+  maxPartners: 8,
+  maxDumpCandidates: 2,
+} as const;
+
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -536,6 +582,7 @@ const SIGNALS_USED = [
   "games-missed history where modelled (rationale + value availability discount; games not played for any reason, not injury alone)",
   "basketball fit (0.11.0): headline usage vs destination top-two usage concentration, minutes/position role realism (entrenched same-position rotation minutes), age vs team direction; published statistics, not a rating",
   "consolidation seeding (0.13.0): expiring/mid-size ballast + held first(s) spaced for Stepien + optional young player aimed at seller/rebuild teams' best movable players; pick count sized to the modelled gross-value gap; labelled kind=consolidation",
+  "salary-dump seeding (0.14.0): negative-surplus multi-year contract + pick(s) sized to surplus shortfall into cap-room/trade-exception absorption; labelled kind=salary-dump",
   "standings (0.11.0): record/conference rank refine buyer/seller archetypes and set team direction (contender/playoff/play-in/rebuild) for age-window fit",
 ];
 
@@ -1230,6 +1277,7 @@ export function fitScore(breakdown: FitBreakdown): number {
 interface Seed {
   kind: GeneratedTrade["kind"];
   consolidation?: NonNullable<GeneratedTrade["consolidation"]>;
+  salaryDump?: NonNullable<GeneratedTrade["salaryDump"]>;
   headlinePlayer: Player;
   fromTeamId: string;
   toTeamId: string;
@@ -1367,6 +1415,9 @@ export function generateTrades(
     const pressureDiff = Math.abs(focusSignals.pressure - partner.pressure);
     if (kind === "acquire" || kind === "consolidation") {
       return clamp01(0.55 * sellerPct(partnerId) + 0.45 * pressureDiff);
+    }
+    if (kind === "salary-dump") {
+      return clamp01(0.6 * facilitatorPct(partnerId) + 0.4 * pressureDiff);
     }
     // Selling (or moving the focus player): buyers with absorption fit.
     return clamp01(
@@ -1687,6 +1738,158 @@ export function generateTrades(
       }
     }
   }
+
+  // --- Salary-dump seeds (0.14.0) -----------------------------------------
+  // Attach pick(s) to escape a negative-surplus contract into cap-room /
+  // trade-exception absorption. Focus-team feed + focus player on focus
+  // team; not when acquiring a focus player from elsewhere.
+  const salaryDumpEnabled = options.salaryDump ?? true;
+  let salaryDumpSeedCount = 0;
+  if (salaryDumpEnabled && !acquiringFocusPlayer) {
+    const D = SALARY_DUMP_CONSTANTS;
+    const dumpCandidates = (focusPlayer ? [focusPlayer.player] : focusTeam.players)
+      .filter((pl) => {
+        if (callerProtected.has(pl.id)) return false;
+        if (pl.salary < D.dumpMinSalary || pl.salary > D.dumpMaxSalary) return false;
+        if (protectStars && starIdsByTeam.get(focusTeamId)!.includes(pl.id) && pl.id !== options.focusPlayerId) return false;
+        if (commonSenseProtected(focusTeamId).includes(pl.id) && pl.id !== options.focusPlayerId) return false;
+        if (isLongTermOut(state, pl)) return false;
+        const years = pl.contract?.yearsRemaining;
+        if (!focusPlayer && years !== undefined && years <= 1) return false; // expiring is ballast, not a dump
+        if ((pl.fit?.age ?? 99) < D.minAge && !(years !== undefined && years <= 1)) return false;
+        const v = valuePlayer(pl, valuationOptionsForSeeds);
+        return (
+          v.currentSeasonSurplus <= D.maxCurrentSeasonSurplus &&
+          v.surplus <= D.maxTotalSurplus
+        );
+      })
+      .sort((a, b) => {
+        const d =
+          valuePlayer(a, valuationOptionsForSeeds).surplus -
+          valuePlayer(b, valuationOptionsForSeeds).surplus;
+        return d !== 0 ? d : a.id < b.id ? -1 : 1;
+      })
+      .slice(0, focusPlayer ? 1 : D.maxDumpCandidates);
+    const heldPicks = (focusTeam.picks ?? [])
+      .filter((pk) => !pk.conditional && !pk.frozen)
+      .map((pk) => ({ pk, value: valuePick(state, pk, valuationOptionsForSeeds, focusTeamId).value }))
+      .sort((a, b) => a.value - b.value || (a.pk.id < b.pk.id ? -1 : 1));
+    for (const dump of dumpCandidates) {
+      const dumpValue = valuePlayer(dump, valuationOptionsForSeeds);
+      const shortfall = Math.max(
+        Math.abs(dumpValue.currentSeasonSurplus),
+        0.35 * Math.abs(dumpValue.surplus),
+      );
+      // Compensation subset (<= maxPicks held picks, firsts spaced
+      // >=2 years for Stepien shape) with the least value that covers
+      // the shortfall; if none covers it, the most valuable subset.
+      // Cheapest-first greedy attached three seconds to a four-year
+      // escape and called it compensation.
+      let pickIds: string[] = [];
+      let bestCover = Number.POSITIVE_INFINITY;
+      let bestUnder = -1;
+      const subsets: { ids: string[]; value: number }[] = [];
+      const choose = (start: number, ids: string[], value: number, firstYears: number[]) => {
+        if (ids.length > 0) subsets.push({ ids: [...ids], value });
+        if (ids.length >= D.maxPicks) return;
+        for (let i = start; i < heldPicks.length; i++) {
+          const { pk, value: v } = heldPicks[i]!;
+          if (pk.round === 1 && firstYears.some((y) => Math.abs(y - pk.year) < 2)) continue;
+          ids.push(pk.id);
+          if (pk.round === 1) firstYears.push(pk.year);
+          choose(i + 1, ids, value + v, firstYears);
+          ids.pop();
+          if (pk.round === 1) firstYears.pop();
+        }
+      };
+      choose(0, [], 0, []);
+      // Stepien-safe subsets only: after sending, no two consecutive
+      // future draft years may both lack a held first (Toronto already
+      // owes 2031/2033, so 2028+2030+2032 strands 2030-31).
+      const heldFirstYears = new Set(
+        (focusTeam.picks ?? [])
+          .filter((pk) => pk.round === 1 && !pk.conditional)
+          .map((pk) => pk.year),
+      );
+      const seasonStartYear =
+        Number.parseInt(state.constants.season.slice(0, 4), 10) || 2026;
+      const stepienSafe = (ids: string[]) => {
+        const sentYears = new Set(
+          ids
+            .map((id) => (focusTeam.picks ?? []).find((pk) => pk.id === id))
+            .filter((pk) => pk?.round === 1)
+            .map((pk) => pk!.year),
+        );
+        for (let y = seasonStartYear + 1; y <= seasonStartYear + 6; y++) {
+          const held = (yy: number) => heldFirstYears.has(yy) && !sentYears.has(yy);
+          if (!held(y) && !held(y + 1)) return false;
+        }
+        return true;
+      };
+      const safeSubsets = subsets.filter((sub) => stepienSafe(sub.ids));
+      for (const sub of safeSubsets) {
+        if (sub.value >= shortfall && sub.value < bestCover) {
+          bestCover = sub.value;
+          pickIds = sub.ids;
+        }
+      }
+      if (pickIds.length === 0) {
+        for (const sub of safeSubsets) {
+          if (sub.value > bestUnder) {
+            bestUnder = sub.value;
+            pickIds = sub.ids;
+          }
+        }
+      }
+      if (pickIds.length === 0) continue;
+      const partners = state.teams
+        .map((t) => t.id)
+        .filter((id) => id !== focusTeamId)
+        .map((id) => {
+          const sig = signals.get(id)!;
+          const team = teamById.get(id)!;
+          const tpe = (team.tradeExceptions ?? [])
+            .filter((e) => e.amount >= dump.salary)
+            .sort((a, b) => a.amount - b.amount)[0];
+          const absorption: NonNullable<GeneratedTrade["salaryDump"]>["absorption"] | null =
+            sig.capRoom >= dump.salary
+              ? "cap-room"
+              : tpe
+                ? "trade-exception"
+                : null;
+          return { id, sig, tpe, absorption };
+        })
+        .filter((x) => x.absorption !== null)
+        .sort((a, b) => {
+          const d = pairFit(b.id, "salary-dump") - pairFit(a.id, "salary-dump");
+          return d !== 0 ? d : a.id < b.id ? -1 : 1;
+        })
+        .slice(0, D.maxPartners);
+      for (const partner of partners) {
+        if ((dump.restrictedDestinations ?? []).includes(partner.id)) continue;
+        const move = movability(state, focusTeam, dump, partner.id, options.values);
+        if (move <= 0 && dump.id !== options.focusPlayerId) continue;
+        salaryDumpSeedCount += 1;
+        addSeed({
+          kind: "salary-dump",
+          headlinePlayer: dump,
+          fromTeamId: focusTeamId,
+          toTeamId: partner.id,
+          partnerTeamId: partner.id,
+          pressureFit: pairFit(partner.id, "salary-dump"),
+          movability: dump.id === options.focusPlayerId ? Math.max(0.3, move) : move,
+          salaryDump: {
+            dumpPlayerId: dump.id,
+            pickIds: [...pickIds],
+            absorption: partner.absorption!,
+            ...(partner.absorption === "trade-exception" && partner.tpe
+              ? { tradeExceptionId: partner.tpe.id }
+              : {}),
+          },
+        });
+      }
+    }
+  }
   seeds.sort((a, b) => {
     if (b.priority !== a.priority) return b.priority - a.priority;
     if (a.headlinePlayer.id !== b.headlinePlayer.id)
@@ -1851,6 +2054,22 @@ export function generateTrades(
         );
       }
     }
+    if (seed.kind === "salary-dump" && seed.salaryDump) {
+      const v = valuePlayer(hp, valuationOptions);
+      const partnerSignals = signals.get(seed.partnerTeamId)!;
+      lines.push(
+        `Salary dump: ${focusTeamId} attaches ${seed.salaryDump.pickIds.length} pick(s) (${seed.salaryDump.pickIds.join(", ")}) to escape ${hp.name} (${fmt(hp.salary)}` +
+          (hp.contract ? `, ${hp.contract.yearsRemaining} years remaining` : "") +
+          `; modelled current-season surplus ${fmt(v.currentSeasonSurplus)}, total ${fmt(v.surplus)} under the default heuristic). ` +
+          `${seed.partnerTeamId} absorbs via ${seed.salaryDump.absorption}` +
+          (seed.salaryDump.tradeExceptionId
+            ? ` (${seed.salaryDump.tradeExceptionId}, largest exception ${fmt(partnerSignals.largestTradeException)})`
+            : partnerSignals.capRoom > 0
+              ? ` (cap room ${fmt(partnerSignals.capRoom)})`
+              : "") +
+          `; pick compensation is sized to the surplus shortfall — fairness under total multi-year surplus will read worse, because escaping the future years is the point.`,
+      );
+    }
     const focusResult = completion.validation.teams.find((t) => t.teamId === focusTeamId);
     lines.push(
       `Legal construction with ${completion.addedMovements.length} added player(s)` +
@@ -1873,6 +2092,7 @@ export function generateTrades(
     let seedsTried = 0;
     let seedsWithCompletions = 0;
     let consolidationSeedsWithCompletions = 0;
+    let salaryDumpSeedsWithCompletions = 0;
     let budgetExhausted = false;
     const generated: GeneratedTrade[] = [];
     const seenSignatures = new Set<string>();
@@ -1889,7 +2109,34 @@ export function generateTrades(
             ...seed.consolidation.youngPlayerIds,
           ]
         : [seed.headlinePlayer.id];
-      const partial: Trade = seed.consolidation
+      const partial: Trade = seed.salaryDump
+        ? {
+            sides: [
+              {
+                teamId: seed.fromTeamId,
+                outgoingPlayerIds: [seed.headlinePlayer.id],
+                ...(seed.salaryDump.pickIds.length
+                  ? { outgoingPickIds: [...seed.salaryDump.pickIds] }
+                  : {}),
+              },
+              {
+                teamId: seed.toTeamId,
+                outgoingPlayerIds: [],
+                ...(seed.salaryDump.tradeExceptionId
+                  ? { useTradeExceptionIds: [seed.salaryDump.tradeExceptionId] }
+                  : {}),
+              },
+            ],
+            playerDestinations: { [seed.headlinePlayer.id]: seed.toTeamId },
+            ...(seed.salaryDump.pickIds.length
+              ? {
+                  pickDestinations: Object.fromEntries(
+                    seed.salaryDump.pickIds.map((id) => [id, seed.toTeamId]),
+                  ),
+                }
+              : {}),
+          }
+        : seed.consolidation
         ? {
             sides: [
               {
@@ -2004,6 +2251,7 @@ export function generateTrades(
       if (result.completions.length === 0) continue;
       seedsWithCompletions += 1;
       if (seed.kind === "consolidation") consolidationSeedsWithCompletions += 1;
+      if (seed.kind === "salary-dump") salaryDumpSeedsWithCompletions += 1;
 
       for (const completion of result.completions) {
         const signature = canonicalTradeKey(completion.trade);
@@ -2103,6 +2351,7 @@ export function generateTrades(
           },
           partnerTeamId: seed.partnerTeamId,
           ...(seed.consolidation ? { consolidation: seed.consolidation } : {}),
+          ...(seed.salaryDump ? { salaryDump: seed.salaryDump } : {}),
           trade: completion.trade,
           validation: completion.validation,
           value: completion.value,
@@ -2120,6 +2369,7 @@ export function generateTrades(
       seedsTried,
       seedsWithCompletions,
       consolidationSeedsWithCompletions,
+      salaryDumpSeedsWithCompletions,
       budgetExhausted,
     };
   };
@@ -2147,6 +2397,7 @@ export function generateTrades(
     seedsTried,
     seedsWithCompletions,
     consolidationSeedsWithCompletions,
+    salaryDumpSeedsWithCompletions,
     budgetExhausted,
   } = run;
 
@@ -2226,6 +2477,8 @@ export function generateTrades(
       usedDefaultValuation: trades.some((t) => t.value.valuation.usedDefaultValuation),
       consolidationSeeds: consolidationSeedCount,
       consolidationSeedsWithCompletions,
+      salaryDumpSeeds: salaryDumpSeedCount,
+      salaryDumpSeedsWithCompletions,
       signalsUsed: SIGNALS_USED,
       missingSignals: MISSING_SIGNALS,
       disclaimer: DISCLAIMER,

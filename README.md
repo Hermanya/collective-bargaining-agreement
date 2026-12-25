@@ -470,6 +470,34 @@ of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
   + two firsts). No theft tops any feed; labelled lopsided/theft
   variants still appear lower where the model prices them so.
 
+- **Salary dumps (0.14.0).** The inverse seed: attach pick(s) to escape
+  a negative-surplus contract. Candidates are multi-year, $10–40M,
+  age 26+ (young negative-surplus is upside — max-extension youth price
+  deeply negative on multi-year surplus and are not dumps), modelled
+  current-season surplus ≤ −$5M and total ≤ −$10M, with cornerstone /
+  scoring-leader / young-rebuild / top-two-salary protection holding.
+  Partners must actually absorb: cap room or a trade exception covering
+  the salary (no matching-salary swaps labelled as dumps). Pick
+  compensation is the least-value Stepien-safe subset (≤3 picks, firsts
+  spaced, no two consecutive future years stranded) covering
+  max(current-season shortfall, 35% of total shortfall) — escaping four
+  years costs more than escaping one; cheapest-first greedy attached
+  three seconds to Poeltl and called it compensation. Packages are
+  labelled `kind: "salary-dump"` with an anatomy block (dump player,
+  picks, absorption route/exception id); rationale states the surplus
+  facts and that fairness under total multi-year surplus reads worse
+  because escaping the future years is the point. Diagnostics count
+  `salaryDumpSeeds` / `salaryDumpSeedsWithCompletions`;
+  `options.salaryDump` defaults true, constants exported as
+  `SALARY_DUMP_CONSTANTS`. Toronto demo: Poeltl focus generation leads
+  with a dump into Memphis's trade exception (60.8 — Poeltl + 2027
+  first + 2029 first + 2027 second, Quinten Post back; fairness reads
+  theft under total surplus, which is the honest label for escaping
+  $51M of modelled negative surplus). Quickley's only dump route is
+  Charlotte's $41M exception. League-wide, Bridges-to-Charlotte is the
+  Knicks' dump seed; Milwaukee seeds none (its negative contracts are
+  expiring or young).
+
 Toronto feed, before/after 0.12.0: the 0.11.0 feed led with
 Barrett→MEM for Boozer + Jerome (88.3, "even") — the common-sense
 failure above. With the heuristic surplus default and cornerstone /
