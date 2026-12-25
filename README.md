@@ -1,7 +1,8 @@
 # collective-bargaining-agreement
 
 Headless NBA CBA trade-validation, trade-completion, value-model and
-most-likely-trades generation library with an MCP server for AI agents.
+most-likely-trades generation library with basketball-fit scoring and an
+MCP server for AI agents.
 Pure TypeScript, deterministic, no network. The core library is
 zero-dependency; only the MCP entry imports the SDK.
 
@@ -139,8 +140,9 @@ Limits, honestly:
 by surplus exchange, and the same accounting ranks completions. It is
 transparent and inspectable: every constant is published
 (`VALUE_MODEL_CONSTANTS`, `PICK_VALUE_CURVE`) and every evaluation carries
-per-team line items. There is no performance model in this package; it
-does not pretend to know who is good.
+per-team line items. There is no composite performance rating in this
+package; it does not pretend to know who is good. Bundled statistics are
+facts for fit accounting and age scaling, not a player-value model.
 
 ```ts
 import { evaluateTrade, torontoWashingtonFixture } from "collective-bargaining-agreement";
@@ -168,8 +170,9 @@ evaluation.fairness.label;    // "even" | "lean" | "lopsided" | "theft"
 - **Multi-year surplus (0.9.0).** When `Player.contract` is modelled —
   the snapshot carries it for 433 of 436 players — surplus sums over the
   remaining contract years: each future season's gross (caller value
-  decayed 0.95/yr; the default gross tracks that season's salary, so
-  default surplus stays ~0) minus that season's salary, discounted
+  decayed 0.95/yr unless age-curve opt-in; the default gross starts from
+  that season's salary and is age-scaled when age is modelled) minus
+  that season's salary, discounted
   0.92/yr, plus option control/risk. `evaluateTrade` reports years
   control in/out/net per team (`controlYearsIn/Out`,
   `netControlYears`). Two caller assertions extend it, and the library
@@ -195,13 +198,31 @@ evaluation.fairness.label;    // "even" | "lean" | "lopsided" | "theft"
   your gross values already price health — otherwise you double-count).
   The salary-as-value default is **not** discounted unless
   `applyToDefaultValuation: true`: market salary already embeds
-  availability, so default surplus stays ~0.
+  availability.
+- **Age curve (0.11.0).** When `Player.fit.age` is modelled, future
+  contract seasons' gross is scaled relative to the current season:
+  peak age 27, +2%/yr pre-peak growth, −3.5%/yr post-peak decline,
+  relative factor capped ×0.55–1.25 (`AGE_CURVE_CONSTANTS`,
+  `ageCurveRelativeFactor`). It applies to the salary-as-value default
+  by default — otherwise a 37-year-old's fourth season is priced like
+  his first — while caller values are untouched unless
+  `options.ageCurve.applyToCallerValues` is set, because caller gross
+  values usually already price age and applying both double-counts.
+  `options.ageCurve: false` disables it; an object tunes peak/rates.
+  Current-season gross is never adjusted. Each `PlayerValue` carries an
+  `ageCurve` breakdown. This is why Scottie Barnes (25, four years) now
+  has positive default multi-year surplus and Kawhi Leonard (35) has
+  negative default surplus, while both current-season defaults remain 0
+  before contract structure.
+- **Fit summary (0.11.0).** Each evaluated team carries descriptive
+  `fit` accounting from `Player.fit`: usage and minutes in/out/net,
+  rotation position depth (15+ mpg) before/after, and players whose fit
+  is unknown. It is not a grade and is not folded into surplus.
 - **Default fallback is labelled.** A player with no caller value gets
-  gross = salary — "the market thinks salary = value" — so default
-  surplus is ~0 and only contract structure moves it (receiver-paid
-  kicker, poison-pill cap hit, options). The snapshot carries no age or
-  performance data, so the default cannot do better. Results name the
-  fallback players (`valuation.defaultValuedPlayerIds`,
+  gross = salary — "the market thinks salary = value" — so current-season
+  default surplus is ~0 before contract structure (receiver-paid kicker,
+  poison-pill cap hit, options), with future seasons age-scaled as above.
+  Results name the fallback players (`valuation.defaultValuedPlayerIds`,
   `usedDefaultValuation`); real ranking needs caller values. Bring your
   own ratings (EPM, DARKO, your model) converted to dollars or wins —
   that conversion is yours to defend, the accounting is ours.
@@ -236,10 +257,11 @@ grades lean the other way ($7.9M, Washington gains, the facilitator
 absorbs negative surplus uncompensated, which the imbalance surfaces
 rather than hides).
 
-Limits, honestly: no team-direction or window weighting — a
-contender and a rebuilder value the same win differently, encode that in
-your values; facilitator compensation shows up as imbalance but the
-search does not generate it.
+Limits, honestly: surplus itself has no team-direction or window
+weighting — a contender and a rebuilder value the same win differently,
+encode that in your values (generation's age-window fit is the
+direction-aware layer); facilitator compensation shows up as imbalance
+but the search does not generate it.
 
 ## Most-likely-trades generation
 
@@ -258,11 +280,10 @@ const feed = generateTrades(leagueSnapshot2026_27(), { focusTeamId: "TOR", maxRe
 ```
 
 Transparent heuristics, labelled as such — no ML, no fake probabilities.
-There is no transaction-history training set in this package, and the
-snapshot carries no age, position, performance, or standings data, so
-generation uses cap-sheet, contract-length, and reported-health signals,
-each documented
-in the output (`diagnostics.signalsUsed` / `missingSignals`):
+There is no transaction-history training set in this package. Generation
+uses cap-sheet, contract-length, reported-health, basketball-fit and
+standings signals, each documented in the output
+(`diagnostics.signalsUsed` / `missingSignals`):
 
 - **Apron/tax pressure** — payroll vs cap/tax/aprons, hard-cap room.
 - **Salary-band matchability** — mid-size contracts ($15–40M) move most;
@@ -303,8 +324,31 @@ in the output (`diagnostics.signalsUsed` / `missingSignals`):
   under caller values.
 - **Restriction expiry** — trade-eligibility dates, including the Jan 15
   wave.
-- **Roster salary-tier shape** and top-two salary concentration (position
-  data is absent; this is salary shape, not positional need).
+- **Basketball fit (0.11.0)** — the headline player's destination fit,
+  weighted 0.4 usage overlap + 0.3 minutes/role + 0.3 age window
+  (`FIT_COMPONENT_WEIGHTS`, constants in `FIT_CONSTANTS`, breakdown and
+  fact lines on every package; neutral 0.5 sub-scores where facts are
+  unmodelled). Usage overlap adds the headline's usage rate to the
+  destination's top-two usage (players with 5+ games, so a two-game
+  spike is not a possession structure): free up to 72 combined points,
+  then −1/40 per point; role-player usage under 18% barely binds.
+  Minutes/role compares a starter-minutes headline (28+ mpg) with the
+  destination's same-position rotation minutes — entrenched starter plus
+  backups crowd him, a thin position is an opening, and a bench-minutes
+  player scores best into a thin position. Age window compares headline
+  age with the destination direction's ideal centre (contender 29,
+  playoff 28, play-in 27, rebuild 24). Position counts and rotation
+  position counts ride on `teamSignals().fitSignals`.
+- **Standings and direction (0.11.0)** — record + conference rank refine
+  the buyer/seller archetypes (buyer: 0.4 pick inventory + 0.4 absorption
+  + 0.2 winning-record factor; seller: 0.35 pressure + 0.25 top-two
+  concentration + 0.1 unmodelled gap + 0.1 pick poverty + 0.2
+  losing-record factor; neutral 0.5 factors without standings) and set
+  direction by win percentage: contender ≥.58, playoff ≥.50, play-in
+  ≥.38, otherwise rebuild. `directionScore` blends win percentage (0.7)
+  with payroll pressure (0.3).
+- **Roster salary-tier shape** and top-two salary concentration, alongside
+  the position shape above.
 - **Pick inventory** (held firsts; pick-rich teams score as buyers) and
   **trade-exception inventory** (absorption capacity; facilitator score).
 - **Unmodelled payroll gap** — dead money and unlikely bonuses.
@@ -321,9 +365,9 @@ generation should discover that itself). Every generated package therefore
 validates legal and carries its value-fairness evaluation.
 
 Plausibility (0–100, weights exported as `GENERATION_WEIGHTS`) =
-0.35 fairness (`1/(1+imbalance/$12M)` under caller values, else the
-labelled salary-as-value default) + 0.30 pressure fit + 0.20 headline
-movability + 0.15 simplicity. At most two packages per headline player
+0.30 fairness (`1/(1+imbalance/$12M)` under caller values, else the
+labelled salary-as-value default) + 0.25 pressure fit + 0.15 headline
+movability + 0.20 basketball fit + 0.10 simplicity. At most two packages per headline player
 and per partner team, so variants cannot crowd out the feed. Each team's
 top two salaries are protected from filler suggestions — a focus team's
 stars are never seeded outgoing — unless the player is the explicit focus
@@ -331,11 +375,39 @@ player or `protectStars: false`. Rationale lines state signal facts only
 ("TOR payroll $208,051,402, hard-capped at the first apron with $963,598
 of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
 
-Honest limits: plausibility ranks fit to cap-sheet signals, not likelihood
-in any calibrated sense — a team below the tax with eight firsts (Washington
-in the snapshot) does not score as a seller no matter how famous its top
-salary is, so Davis packages surface through `focusPlayerId`, not the
-Toronto feed.
+Toronto feed, before/after 0.11.0 (scores are not directly comparable —
+the weights changed): the 0.10.0 top 10 was Quickley→CHA (90.4/90.3),
+Barrett→MEM (90.2), Barrett→BOS (87.5), Jarrett Allen→TOR (78.6),
+Mitchell Robinson→TOR (77.5), Poeltl→MEM (76.5), Miles Bridges→TOR
+(76.4), Josh Hart→TOR (73.9). With fit, Barrett→MEM leads (88.3, fit
+0.806), Barrett→CHA is second (84.8), De'Andre Hunter→TOR enters at
+#3/#6 (82.9/80.8, fit 0.749), Quickley→BOS/#4 and Quickley→CHA/#5 are
+penalized for destination PG crowding and usage overlap, Kyle Kuzma→TOR
+enters at #7/#8, and Jarrett Allen→TOR (fit 0.875) sits #9/#10. Poeltl
+falls out of the top 10 entirely (#11 to Boston, #14 to Memphis):
+extension + reported-out suppression + fit compounding.
+
+DeRozan check: Denver's top-two usage is Jokic 27.4% + Murray 27.2%
+(54.6 combined) with DeRozan himself at 21.5% usage, 20.7 mpg, age 37.
+Destination fit ranking puts Memphis first (0.716; top-two usage 56.7,
+thin SF rotation), Minnesota second (0.713), Houston/OKC next (0.703),
+Miami mid-pack (0.655),
+the Lakers penalized for 68.6% top-two usage concentration (0.531), and
+Toronto near the bottom (0.572; Barnes 33.6% + Barrett 26.6% usage and a
+crowded SF rotation). Focus generation returns Memphis packages on top
+(80.4/80.2). That is the Denver failure mode made visible: a
+usage-dependent veteran needs possessions and minutes, not just a legal
+salary slot.
+
+Honest limits: plausibility ranks fit to the modelled signals, not
+likelihood in any calibrated sense — a team below the tax with eight
+firsts (Washington in the snapshot) does not score as a seller no matter
+how famous its top salary is, so Davis packages surface through
+`focusPlayerId`, not the Toronto feed. Relationships (agent overlap,
+former teammates, coach/GM patterns), ownership tax appetite beyond hard
+caps, private medicals, rumours, composite ratings (deliberately not
+bundled), and lineup-level fit (spacing/scheme/secondary positions)
+remain missing signals, listed in every result.
 
 ## League snapshot (built-in data)
 
@@ -345,7 +417,10 @@ hard-cap status, standard-contract rosters (436 players, current-season
 salaries), contract years for 433 of them (years remaining, salaries by
 year, future option years, signed extensions, free-agency year),
 reported health (current status for 97 players as of Dec 24, 2026, plus
-3-season games-missed history for the top 100 salaries), trade kickers, minimum-contract flags, trade exceptions, a
+3-season games-missed history for the top 100 salaries),
+basketball-fit facts for 416 of 436 players (primary position, age,
+games, minutes, usage rate, points, true shooting) and standings for
+all 30 teams, trade kickers, minimum-contract flags, trade exceptions, a
 restrictions overlay (eligibility dates, aggregation locks, veto rights,
 destination restrictions, poison-pill incoming values), draft-pick
 holdings 2027–2033 (403 held + 43 conditional pick rights, both rounds,
@@ -402,7 +477,22 @@ Provenance and limits, plainly:
   (injury, rest, coach's decision, suspension) — appearances, not an
   injury count. A player with no health entry is unknown, never asserted
   healthy; 10 injury listings matched no standard-contract player
-  (two-way/not rostered) and are named in the metadata. Moves between those dates are not reflected in rosters;
+  (two-way/not rostered) and are named in the metadata. **Fit and
+  standings as of Dec 24, 2026**: position/age/games/minutes/points from
+  Basketball-Reference's 2026-27 per-game table and usage rate / true
+  shooting from its advanced table (518 rows each, through Dec 24;
+  combined multi-team rows omitted, per-team rows kept), covering 416 of
+  436 standard-contract players — the 20 gaps (named in the metadata,
+  including Jimmy Butler, Kristaps Porzingis, Dereck Lively II and
+  Jonathan Isaac) have no stat row, i.e. had not played; they are gaps,
+  never zeroes. Standings (wins/losses/conference rank, all 30 teams)
+  from Basketball-Reference's standings as of Dec 24, 2026. Statistics
+  are facts, not ratings: no composite player value is bundled.
+  Karl-Anthony Towns' extension reported Dec 24, 2026 (4 years/$220M
+  through 2030-31) is **not** in this snapshot — the contract tables
+  predate it, so Towns still shows his pre-extension years; the weekly
+  refresh picks it up. It is noted in the metadata, not hand-edited.
+  Moves between those dates are not reflected in rosters;
   11 restriction entries for players who changed teams after Dec 6 are
   listed in the metadata notes as unapplied rather than silently dropped.
 - **Accuracy tier B** (picks B−): single-source transcription, internally
@@ -435,8 +525,11 @@ Refreshing: the snapshot is generated, never hand-edited.
 `data-raw/<TEAM>.json` holds the per-team transcription,
 `data-raw/restrictions.json` the overlay, `data-raw/picks-*.json` the
 pick holdings, `data-raw/draft-rights.json` the draft-rights list, and
-`data-raw/contracts.json` the contract-years overlay, and
-`data-raw/health.json` the reported-health overlay; `node tools/build-snapshot.mjs` regenerates
+`data-raw/contracts.json` the contract-years overlay,
+`data-raw/health.json` the reported-health overlay, and
+`data-raw/fit-pergame.json` / `data-raw/fit-advanced.json` /
+`data-raw/fit-standings.json` the fit and standings overlays;
+`node tools/build-snapshot.mjs` regenerates
 `src/data/2026-27.ts` and fails loudly on inconsistency (duplicate ids,
 salary sums over payroll, roster-count mismatches, missing pick cells).
 Cadence: refresh after the trade deadline and at each league-year rollover,
@@ -472,6 +565,15 @@ and one sample fixture (`torontoWashingtonFixture()`).
   `gamesMissedLast3Seasons`, `asOf`, and `source`. Absence means unknown,
   never asserted healthy — `healthy` only where a source affirmatively
   lists the player available/cleared.
+- `Player.fit` (optional) carries basketball-fit facts: `position`
+  (primary, as listed — PG/SG/SF/PF/C), `age`, `games`,
+  `minutesPerGame`, `usageRate` (percentage, e.g. 28.4), `pointsPerGame`,
+  `trueShootingPct` (fraction), `asOf`, and `source`. Absence means
+  unknown and scores neutral in generation, never zero. Statistics, not
+  a rating.
+- `TeamState.standings` (optional) carries `wins`, `losses`,
+  `conference`, `conferenceRank`, `asOf`, and `source`. Absence means
+  direction is inferred from payroll alone.
 - Multi-team trades need `playerDestinations` (playerId → teamId). Two-team
   trades infer destinations.
 - All money is whole dollars.
@@ -671,9 +773,9 @@ From a local checkout instead: `"command": "node", "args": ["/path/to/cba-lib/di
 ### Hosted endpoint (streamable HTTP)
 
 The same nine tools over stateless streamable HTTP — no install, agents
-connect by URL. Built and locally verified; deployment pending (see
-`docs/hosted-endpoint.md` for the standalone-worker vs site-worker
-options and exact steps). Target URL once live:
+connect by URL. Live at the URL below, currently serving 0.8.0; this
+0.11.0 build is not deployed there yet (redeploy is a separate step).
+See `docs/hosted-endpoint.md` for the standalone-worker setup.
 
 ```json
 {
@@ -715,7 +817,7 @@ Tools:
   and the result flags it.
 - **`league_snapshot`** — snapshot metadata (as-of dates, sources, coverage,
   accuracy tier, known gaps) plus the 30-team payroll table with hard caps,
-  apron room, and held first-round pick years. `includeRosters: true` adds
+  apron room, held first-round pick years, and standings. `includeRosters: true` adds
   player lists (ids are slugified names, e.g. `anthony-davis`);
   `includePicks: true` adds draft-pick holdings with ids like
   `tor-2028-r1-1`; `includeDraftRights: true` adds unsigned draft rights
@@ -735,9 +837,11 @@ Tools:
   validation" below).
 - **`generate_trades`** — `{ options: { focusTeamId, focusPlayerId, ... } }`
   in; ranked unprompted packages out, each legal with fairness evaluation,
-  plausibility breakdown, and rationale lines (see "Most-likely-trades
-  generation" above). Heuristic plausibility from cap-sheet signals, with
-  the disclaimer and missing signals in the output metadata.
+  plausibility breakdown (including basketball-fit sub-scores), and
+  rationale lines (see "Most-likely-trades generation" above). Heuristic
+  plausibility from cap-sheet, contract, health, fit and standings
+  signals, with the disclaimer and missing signals in the output
+  metadata.
 - **`max_incoming_salary`** — `{ payrollBefore, outgoingSalary }` quick
   ceiling check with tier reasoning. A ceiling only; `validate_trade` is
   the authority.

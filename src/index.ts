@@ -5,9 +5,12 @@ export {
   pickScorePoints,
 } from "./complete.ts";
 export {
+  AGE_CURVE_CONSTANTS,
   AVAILABILITY_DISCOUNT_CONSTANTS,
   PICK_VALUE_CURVE,
   VALUE_MODEL_CONSTANTS,
+  ageCurveFactor,
+  ageCurveRelativeFactor,
   availabilityDiscount,
   evaluateTrade,
   pickCurveValueDollars,
@@ -16,12 +19,14 @@ export {
   valuePlayer,
 } from "./value.ts";
 export type {
+  AgeCurveOptions,
   AvailabilityDiscount,
   AvailabilityDiscountOptions,
   PickValue,
   PlayerValuationInput,
   PlayerValue,
   TeamValueResult,
+  TeamFitSummary,
   TradeValueEvaluation,
   ValuationOptions,
   ValuationSource,
@@ -38,13 +43,18 @@ export type {
   TradeCompletion,
 } from "./complete.ts";
 export {
+  FIT_COMPONENT_WEIGHTS,
+  FIT_CONSTANTS,
   GENERATION_WEIGHTS,
   MOVABILITY_CONTRACT_FACTORS,
   MOVABILITY_HEALTH_FACTORS,
+  fitBreakdownFor,
+  fitScore,
   generateTrades,
   teamSignals,
 } from "./generate.ts";
 export type {
+  FitBreakdown,
   GenerateTradesOptions,
   GenerateTradesResult,
   GeneratedTrade,
@@ -80,12 +90,14 @@ export type {
   PickSwap,
   Player,
   PlayerContract,
+  PlayerFit,
   PlayerHealth,
   PlayerHealthHistoryEntry,
   RuleId,
   SeasonConstants,
   SignAndTradeTerms,
   TeamResult,
+  TeamStandings,
   TeamState,
   TeamTradeSide,
   Trade,

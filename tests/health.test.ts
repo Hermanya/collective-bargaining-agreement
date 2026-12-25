@@ -155,12 +155,15 @@ test("valuePlayer: caller gross discounted, salary-as-value default is not", () 
   assert.match(discounted.detail, /availability discount/);
 
   // Default valuation: market salary already embeds availability, so no
-  // discount unless the caller explicitly asks for it.
-  const fallback = valuePlayer(barnes);
+  // discount unless the caller explicitly asks for it. (Age curve off
+  // here to isolate availability: with it on, Barnes' age-25 growth
+  // outweighs the availability discount in future seasons.)
+  const fallback = valuePlayer(barnes, { ageCurve: false });
   assert.equal(fallback.source, "default-salary");
   assert.equal(fallback.surplus, 0, fallback.detail);
   const fallbackDiscounted = valuePlayer(barnes, {
     availabilityDiscount: { applyToDefaultValuation: true },
+    ageCurve: false,
   });
   assert.ok(fallbackDiscounted.surplus < 0, fallbackDiscounted.detail);
 });
@@ -171,7 +174,7 @@ test("generation: health suppression, focus floor, rationale, team signals", () 
 
   // Poeltl headline in Toronto's feed: movability 0.63 (0.9.0) x 0.7
   // (out, return within 21 days) = 0.441, rationale cites the facts.
-  const feed = generateTrades(state, { focusTeamId: "TOR", maxResults: 10 });
+  const feed = generateTrades(state, { focusTeamId: "TOR", maxResults: 15 });
   const poeltl = feed.trades.find((t) => t.headline.playerId === "jakob-poeltl")!;
   assert.ok(Math.abs(poeltl.headline.movability - 0.441) < 1e-9);
   assert.equal(poeltl.headline.health?.status, "out");
@@ -184,10 +187,10 @@ test("generation: health suppression, focus floor, rationale, team signals", () 
   // Focus mode: suppression applies but movability floors at 0.3.
   const kawhiFeed = generateTrades(state, { focusPlayerId: "kawhi-leonard", maxResults: 2 });
   assert.ok(kawhiFeed.trades.length > 0);
-  assert.equal(kawhiFeed.trades[0].headline.movability, 0.3);
-  assert.match(kawhiFeed.trades[0].rationale.join("\n"), /floored at 0\.3/);
+  assert.equal(kawhiFeed.trades[0]!.headline.movability, 0.3);
+  assert.match(kawhiFeed.trades[0]!.rationale.join("\n"), /floored at 0\.3/);
   const barnesFeed = generateTrades(state, { focusPlayerId: "scottie-barnes", maxResults: 2 });
-  assert.ok(Math.abs(barnesFeed.trades[0].headline.movability - 0.476) < 1e-9);
+  assert.ok(Math.abs(barnesFeed.trades[0]!.headline.movability - 0.476) < 1e-9);
 
   const tor = teamSignals(state, "TOR");
   assert.ok(tor.healthSignals.out.some((p) => p.playerId === "kawhi-leonard"));

@@ -18,10 +18,15 @@ import type { TradeValueEvaluation, ValuationOptions } from "./value.ts";
  * "most likely trades involving my team" feed, as an agent tool.
  *
  * This is transparent heuristics, not ML and not reporting. There is no
- * transaction-history training set in this package, and the snapshot
- * carries no age, position, performance, or standings data — the signals
- * below are only what cap-sheet and contract-length data support, each
- * one documented and exported in the result. Contract years (0.9.0) add
+ * transaction-history training set in this package; the signals below
+ * are only what cap-sheet, contract-length, reported-health, and
+ * basketball-fit data support, each one documented and exported in the
+ * result. Fit data (0.11.0: position, age, season-to-date
+ * minutes/usage/scoring/efficiency facts, team standings) adds a fit
+ * component to plausibility — usage overlap, minutes/position role
+ * realism, age vs team direction — and standings refine the
+ * buyer/seller archetypes. Statistics are facts, not a rating; no
+ * composite player value is bundled. Contract years (0.9.0) add
  * expiring-contract movability, a signed-extension discount, and an
  * extension-eligible uncertainty flag where sourced. Plausibility ranks
  * constructions by how well they fit those signals; it is not a
@@ -35,16 +40,17 @@ import type { TradeValueEvaluation, ValuationOptions } from "./value.ts";
  * about directly. Long-term-out players are also protected from filler
  * suggestions. Absence of health data is unknown, never healthy.
  *
- * Method: score every team on cap-sheet signals (apron pressure, buyer /
- * seller / facilitator archetypes, pick and trade-exception inventory,
- * roster salary-tier shape, restriction-expiry wave, unmodelled-payroll
+ * Method: score every team on cap-sheet, contract, health, fit and
+ * standings signals (apron pressure, buyer / seller / facilitator
+ * archetypes, pick and trade-exception inventory, roster salary/position
+ * shape, usage concentration, restriction-expiry wave, unmodelled-payroll
  * gap). Rank partner teams by complementary pressure, seed headline
  * movements (acquire a partner's movable high-salary player; sell a focus
  * team's movable mid-size contract; or move the focus player), and run
  * each seed through the completion search so every generated trade is
  * engine-legal with a value-fairness evaluation attached. Rank by
- * plausibility = fairness x pressure fit x headline movability x
- * simplicity, with the breakdown shown.
+ * plausibility = fairness + pressure fit + headline movability +
+ * basketball fit + simplicity (published weights), breakdown shown.
  *
  * Star protection: each team's top two salaries are protected from being
  * suggested as filler, and a focus team's top two are never seeded as
@@ -71,6 +77,9 @@ export interface GenerateTradesOptions {
   /** Availability-discount tuning for fairness evaluation (see value.ts).
    *  Default on for caller values; false disables. */
   availabilityDiscount?: ValuationOptions["availabilityDiscount"];
+  /** Age-curve tuning for fairness evaluation (see value.ts). Default
+   *  on for the salary-as-value default only. */
+  ageCurve?: ValuationOptions["ageCurve"];
   /** Player ids never suggested moving (in addition to star protection). */
   protectedPlayerIds?: string[];
   /** Protect each team's top two salaries from filler/seed suggestions
@@ -114,8 +123,7 @@ export interface TeamSignals {
   unmodelledPayrollGap: number;
   rosterCount: number;
   openRosterSpots: number;
-  /** Roster shape by salary tier. Position data is absent from the
-   *  snapshot, so this is salary shape only, not positional need. */
+  /** Roster shape by salary tier (positional need lives in fitSignals). */
   salaryTiers: { max: number; mid: number; small: number; minimum: number };
   /** Share of payroll in the two largest salaries (concentration). */
   topTwoSalaryShare: number;
@@ -151,6 +159,37 @@ export interface TeamSignals {
     salaryOut: number;
   };
   topSalaries: { playerId: string; playerName: string; salary: number }[];
+  /** Standings facts (0.11.0) when modelled, with derived direction.
+   *  Direction label from win percentage; directionScore blends win
+   *  percentage (0.7) with payroll pressure (0.3) — a capped-out loser
+   *  and a cheap winner are different kinds of buyer. Absent standings:
+   *  direction "unknown", score from payroll pressure alone. */
+  standings?: {
+    wins: number;
+    losses: number;
+    winPct: number;
+    conference?: "East" | "West";
+    conferenceRank?: number;
+    asOf?: string;
+  };
+  direction: "contender" | "playoff" | "play-in" | "rebuild" | "unknown";
+  directionScore: number;
+  /** Basketball-fit signals (0.11.0) from Player.fit where modelled.
+   *  Players without fit data count only in `unmodelled`. */
+  fitSignals: {
+    modelled: number;
+    unmodelled: number;
+    /** Roster counts by primary position (all modelled players). */
+    positionCounts: Record<string, number>;
+    /** Rotation counts by primary position (15+ mpg). */
+    rotationPositionCounts: Record<string, number>;
+    /** Highest-usage players (usageRate desc, minutes tiebreak). */
+    topUsage: { playerId: string; playerName: string; usageRate: number; minutesPerGame?: number }[];
+    /** Sum of the top two usage rates: how concentrated possessions are. */
+    usageTopTwo: number;
+    /** Minutes-weighted average age of modelled rotation players. */
+    rotationAverageAge?: number;
+  };
   notes: string[];
 }
 
@@ -166,10 +205,32 @@ export interface PlausibilityBreakdown {
     /** Headline player's movability (salary band, restrictions, star
      *  status). */
     movability: number;
+    /** Basketball fit of the headline at the destination (0.11.0):
+     *  usage overlap, minutes/position role realism, age vs direction.
+     *  Neutral 0.5 sub-scores where fit data is unmodelled. */
+    fit: number;
     /** Fewer movements and teams score higher. */
     simplicity: number;
   };
+  /** Fit sub-score breakdown (0.11.0), each 0..1. */
+  fitBreakdown: FitBreakdown;
   weights: typeof GENERATION_WEIGHTS;
+}
+
+export interface FitBreakdown {
+  /** 1 = headline usage slots into destination's existing usage;
+   *  low = possessions already concentrated (the DeRozan-in-Denver
+   *  problem). Neutral 0.5 without usage data. */
+  usageOverlap: number;
+  /** 1 = clear minutes/position opening; low = entrenched
+   *  same-position starter already there. Neutral 0.5 without data. */
+  minutesRole: number;
+  /** 1 = headline age matches destination direction (contender prime,
+   *  rebuild youth). Neutral 0.5 without age/standings. */
+  ageWindow: number;
+  weights: typeof FIT_COMPONENT_WEIGHTS;
+  /** Fact lines behind the sub-scores. */
+  detail: string[];
 }
 
 export interface GeneratedTrade {
@@ -200,6 +261,18 @@ export interface GeneratedTrade {
       injury?: string;
       expectedReturn?: string;
       gamesMissedLast3Seasons?: number;
+    };
+    /** Basketball-fit facts when modelled (0.11.0): position, age,
+     *  season-to-date minutes/usage/scoring/efficiency. Statistics,
+     *  not a rating. */
+    fit?: {
+      position?: string;
+      age?: number;
+      games?: number;
+      minutesPerGame?: number;
+      usageRate?: number;
+      pointsPerGame?: number;
+      trueShootingPct?: number;
     };
   };
   partnerTeamId: string;
@@ -237,12 +310,47 @@ export interface GenerateTradesResult {
   };
 }
 
-/** Plausibility weights, exported so agents can explain or re-rank. */
+/** Plausibility weights, exported so agents can explain or re-rank.
+ *  0.11.0 rebalanced to make room for the fit component (was fairness
+ *  0.35 / pressureFit 0.30 / movability 0.20 / simplicity 0.15). */
 export const GENERATION_WEIGHTS = {
-  fairness: 0.35,
-  pressureFit: 0.3,
-  movability: 0.2,
-  simplicity: 0.15,
+  fairness: 0.3,
+  pressureFit: 0.25,
+  movability: 0.15,
+  fit: 0.2,
+  simplicity: 0.1,
+} as const;
+
+/** Fit sub-score weights inside the plausibility fit component. */
+export const FIT_COMPONENT_WEIGHTS = {
+  usageOverlap: 0.4,
+  minutesRole: 0.3,
+  ageWindow: 0.3,
+} as const;
+
+/** Fit scoring constants (0.11.0), exported for inspection. All are
+ *  labelled heuristics over published statistics, not fitted values. */
+export const FIT_CONSTANTS = {
+  /** Usage overlap: headline usage + destination top-two usage at or
+   *  below this total is no overlap concern; each point above costs
+   *  1/usageOverlapScale of the sub-score. A 21.5% usage scorer joining
+   *  a team whose top two already use 60% of possessions scores ~0.45;
+   *  joining a team at 45% scores 1. */
+  usageOverlapFreeTotal: 72,
+  usageOverlapScale: 40,
+  /** Headline usage below this is a role player: overlap barely binds. */
+  usageRolePlayerCeiling: 18,
+  /** Minutes/role: destination same-position minutes scale; a
+   *  starter-minutes headline scores 1.25 - rotationMinutes/this, so
+   *  ~19 mpg of same-position rotation is a clear opening and ~94 mpg
+   *  (starter + two backups) is fully crowded. */
+  entrenchedPositionMinutes: 75,
+  /** Headline minutes at/above this count as starter minutes. */
+  starterMinutes: 28,
+  /** Age window: ideal age centre by direction label. Score falls
+   *  1/ageWindowScale per year away from the centre. */
+  idealAgeByDirection: { contender: 29, playoff: 28, "play-in": 27, rebuild: 24 },
+  ageWindowScale: 14,
 } as const;
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -261,20 +369,23 @@ const SIGNALS_USED = [
   "caller-asserted market preference / expected next contract, when supplied in options.values (never asserted by the library)",
   "reported health status (questionable/out/season-ending suppress headline movability; long-term-out players protected from filler; absence of health data is unknown, never healthy)",
   "games-missed history where modelled (rationale + value availability discount; games not played for any reason, not injury alone)",
+  "basketball fit (0.11.0): headline usage vs destination top-two usage concentration, minutes/position role realism (entrenched same-position rotation minutes), age vs team direction; published statistics, not a rating",
+  "standings (0.11.0): record/conference rank refine buyer/seller archetypes and set team direction (contender/playoff/play-in/rebuild) for age-window fit",
 ];
 
 const MISSING_SIGNALS = [
-  "player age and performance (no performance data bundled)",
-  "positions / roster need by position (not in snapshot)",
-  "standings / team direction (payroll is the only direction proxy)",
+  "relationships (agent overlap, former teammates, coach history, GM trade-partner patterns — not sourceable, not bundled)",
+  "ownership tax/apron appetite beyond hard caps (a preference, not a rule; payroll pressure is the only proxy)",
+  "private medicals beyond reported status / expected return (no medical claims are made; return dates are reported estimates)",
   "reported interest or rumours (generation is unprompted by design)",
   "market preference and next-contract expectations unless the caller asserts them (no reporting bundled)",
-  "medical prognosis beyond reported status / expected return (no medical claims are made; return dates are reported estimates)",
   "current health status for players with no reported listing in the snapshot (unknown, not healthy)",
+  "composite player ratings (EPM/DARKO/etc. deliberately not bundled; supply caller values for quality — fit uses raw usage/minutes/age facts only)",
+  "lineup-level fit (spacing, defensive scheme, secondary positions; primary position only)",
 ];
 
 const DISCLAIMER =
-  "Heuristic plausibility from cap-sheet signals only — not reporting, not a prediction, " +
+  "Heuristic plausibility from cap-sheet, contract, health, fit and standings signals — not reporting, not a prediction, " +
   "and not a probability. Every package is engine-legal and fairness-evaluated; whether any " +
   "front office wants it is outside the model.";
 
@@ -305,14 +416,42 @@ export function teamSignals(state: LeagueState, teamId: string): TeamSignals {
   const topTwoSalaryShare = team.payroll > 0 ? topTwo / team.payroll : 0;
   const absorption = Math.max(capRoom, largestTradeException);
 
+  // Standings refinement (0.11.0): a winning team with picks/absorption
+  // is a buyer; a losing capped-out team is a seller. Neutral 0.5
+  // factors when standings are unmodelled (pre-0.11 behaviour shape).
+  const standings = team.standings;
+  const winPct =
+    standings && standings.wins + standings.losses > 0
+      ? standings.wins / (standings.wins + standings.losses)
+      : undefined;
+  const winFactor = winPct === undefined ? 0.5 : clamp01((winPct - 0.35) / 0.4);
+  const losingFactor = winPct === undefined ? 0.5 : clamp01((0.55 - winPct) / 0.35);
   const buyerScore = clamp01(
-    0.5 * clamp01(heldFirsts.length / 10) + 0.5 * clamp01(absorption / 40_000_000),
+    0.4 * clamp01(heldFirsts.length / 10) +
+      0.4 * clamp01(absorption / 40_000_000) +
+      0.2 * winFactor,
   );
   const sellerScore = clamp01(
-    0.45 * pressure +
-      0.3 * clamp01((topTwoSalaryShare - 0.35) / 0.35) +
-      0.15 * clamp01(unmodelledPayrollGap / 40_000_000) +
-      0.1 * (1 - clamp01(heldFirsts.length / 10)),
+    0.35 * pressure +
+      0.25 * clamp01((topTwoSalaryShare - 0.35) / 0.35) +
+      0.1 * clamp01(unmodelledPayrollGap / 40_000_000) +
+      0.1 * (1 - clamp01(heldFirsts.length / 10)) +
+      0.2 * losingFactor,
+  );
+  const direction: TeamSignals["direction"] =
+    winPct === undefined
+      ? "unknown"
+      : winPct >= 0.58
+        ? "contender"
+        : winPct >= 0.5
+          ? "playoff"
+          : winPct >= 0.38
+            ? "play-in"
+            : "rebuild";
+  const directionScore = round3(
+    winPct === undefined
+      ? pressure
+      : clamp01(0.7 * clamp01((winPct - 0.3) / 0.45) + 0.3 * pressure),
   );
   let facilitatorScore = clamp01(
     0.7 * clamp01(absorption / 30_000_000) +
@@ -412,6 +551,73 @@ export function teamSignals(state: LeagueState, teamId: string): TeamSignals {
       `${team.id} has ${restrictionsExpiringSoon.length} player(s) becoming trade-eligible by ${restrictionsExpiringSoon[restrictionsExpiringSoon.length - 1]!.date}.`,
     );
   }
+  if (standings && winPct !== undefined) {
+    notes.push(
+      `${team.id} is ${standings.wins}-${standings.losses}` +
+        (standings.conferenceRank
+          ? ` (${standings.conference ?? ""} #${standings.conferenceRank})`.replace("( #", "(#")
+          : "") +
+        ` — direction ${direction}.`,
+    );
+  }
+  const withFit = team.players.filter((p) => p.fit);
+  const positionCounts: Record<string, number> = {};
+  const rotationPositionCounts: Record<string, number> = {};
+  for (const p of withFit) {
+    if (!p.fit!.position) continue;
+    positionCounts[p.fit!.position] = (positionCounts[p.fit!.position] ?? 0) + 1;
+    if ((p.fit!.minutesPerGame ?? 0) >= 15) {
+      rotationPositionCounts[p.fit!.position] =
+        (rotationPositionCounts[p.fit!.position] ?? 0) + 1;
+    }
+  }
+  const topUsage = withFit
+    // 5+ games: a two-game usage spike (Kawhi 37.4% in 2 games) is not
+    // a possession structure. Unknown games count as modelled.
+    .filter((p) => p.fit!.usageRate !== undefined && (p.fit!.games ?? 99) >= 5)
+    .sort(
+      (a, b) =>
+        b.fit!.usageRate! - a.fit!.usageRate! ||
+        (b.fit!.minutesPerGame ?? 0) - (a.fit!.minutesPerGame ?? 0),
+    )
+    .slice(0, 3)
+    .map((p) => ({
+      playerId: p.id,
+      playerName: p.name,
+      usageRate: p.fit!.usageRate!,
+      ...(p.fit!.minutesPerGame !== undefined
+        ? { minutesPerGame: p.fit!.minutesPerGame }
+        : {}),
+    }));
+  const rotationWithAge = withFit.filter(
+    (p) => p.fit!.age !== undefined && (p.fit!.minutesPerGame ?? 0) >= 15,
+  );
+  const rotationMinutes = rotationWithAge.reduce(
+    (sum, p) => sum + (p.fit!.minutesPerGame ?? 0),
+    0,
+  );
+  const fitSignals: TeamSignals["fitSignals"] = {
+    modelled: withFit.length,
+    unmodelled: team.players.length - withFit.length,
+    positionCounts,
+    rotationPositionCounts,
+    topUsage,
+    usageTopTwo:
+      Math.round(topUsage.slice(0, 2).reduce((sum, p) => sum + p.usageRate, 0) * 10) / 10,
+    ...(rotationMinutes > 0
+      ? {
+          rotationAverageAge:
+            Math.round(
+              (rotationWithAge.reduce(
+                (sum, p) => sum + p.fit!.age! * (p.fit!.minutesPerGame ?? 0),
+                0,
+              ) /
+                rotationMinutes) *
+                10,
+            ) / 10,
+        }
+      : {}),
+  };
 
   return {
     teamId: team.id,
@@ -457,6 +663,23 @@ export function teamSignals(state: LeagueState, teamId: string): TeamSignals {
     topSalaries: sorted
       .slice(0, 3)
       .map((p) => ({ playerId: p.id, playerName: p.name, salary: p.salary })),
+    ...(standings && winPct !== undefined
+      ? {
+          standings: {
+            wins: standings.wins,
+            losses: standings.losses,
+            winPct: round3(winPct),
+            ...(standings.conference ? { conference: standings.conference } : {}),
+            ...(standings.conferenceRank
+              ? { conferenceRank: standings.conferenceRank }
+              : {}),
+            ...(standings.asOf ? { asOf: standings.asOf } : {}),
+          },
+        }
+      : {}),
+    direction,
+    directionScore,
+    fitSignals,
     notes,
   };
 }
@@ -581,6 +804,127 @@ function movability(
   return round3(clamp01(band));
 }
 
+/**
+ * Basketball fit of a headline player at a destination (0.11.0).
+ * Three published sub-scores, neutral 0.5 where the underlying facts
+ * are unmodelled — absence of data is not bad fit:
+ * - usageOverlap: headline usage + destination top-two usage. Role
+ *   players (usage under the ceiling) barely bind; a scorer joining a
+ *   team whose possessions are already concentrated is the
+ *   DeRozan-in-Denver failure mode.
+ * - minutesRole: starter-minutes headline into entrenched same-position
+ *   rotation minutes is crowded; into a thin position is an opening.
+ *   Destination rotation excludes the headline himself when he is
+ *   already there (sell seeds score the partner, not the seller).
+ * - ageWindow: headline age vs destination direction ideal centre.
+ */
+export function fitBreakdownFor(
+  state: LeagueState,
+  headline: Player,
+  destinationTeamId: string,
+  destinationSignals: TeamSignals,
+): FitBreakdown {
+  const detail: string[] = [];
+  const fit = headline.fit;
+  const dest = state.teams.find((t) => t.id === destinationTeamId);
+
+  let usageOverlap = 0.5;
+  if (fit?.usageRate !== undefined && destinationSignals.fitSignals.topUsage.length > 0) {
+    const destTopTwo = destinationSignals.fitSignals.topUsage
+      .filter((p) => p.playerId !== headline.id)
+      .slice(0, 2)
+      .reduce((sum, p) => sum + p.usageRate, 0);
+    if (fit.usageRate < FIT_CONSTANTS.usageRolePlayerCeiling) {
+      usageOverlap = 0.9;
+      detail.push(
+        `${headline.name} usage ${fit.usageRate}% is role-player level; overlap with ${destinationTeamId} top-two usage ${Math.round(destTopTwo * 10) / 10}% barely binds.`,
+      );
+    } else {
+      const total = fit.usageRate + destTopTwo;
+      usageOverlap = clamp01(
+        1 - Math.max(0, total - FIT_CONSTANTS.usageOverlapFreeTotal) / FIT_CONSTANTS.usageOverlapScale,
+      );
+      detail.push(
+        `${headline.name} usage ${fit.usageRate}% + ${destinationTeamId} top-two usage ${Math.round(destTopTwo * 10) / 10}% = ${Math.round(total * 10) / 10}% of possessions to share` +
+          (usageOverlap < 0.75
+            ? " — concentrated; someone's role shrinks (usage-overlap penalty)."
+            : " — workable overlap."),
+      );
+    }
+  } else {
+    detail.push(`Usage overlap unknown (no usage facts for ${headline.name} or ${destinationTeamId}); neutral.`);
+  }
+
+  let minutesRole = 0.5;
+  if (fit?.position && fit.minutesPerGame !== undefined && dest) {
+    const samePosition = dest.players.filter(
+      (p) =>
+        p.id !== headline.id &&
+        p.fit?.position === fit.position &&
+        (p.fit?.games ?? 99) >= 5,
+    );
+    const rotationMinutes = samePosition.reduce(
+      (sum, p) => sum + Math.min(p.fit?.minutesPerGame ?? 0, 40),
+      0,
+    );
+    const rotationCount = samePosition.filter(
+      (p) => (p.fit?.minutesPerGame ?? 0) >= 15,
+    ).length;
+    if (fit.minutesPerGame >= FIT_CONSTANTS.starterMinutes) {
+      minutesRole = clamp01(
+        1.25 - rotationMinutes / FIT_CONSTANTS.entrenchedPositionMinutes,
+      );
+      detail.push(
+        `${headline.name} plays ${fit.minutesPerGame} mpg at ${fit.position}; ${destinationTeamId} already has ${rotationCount} rotation ${fit.position}(s) totalling ${Math.round(rotationMinutes)} mpg` +
+          (minutesRole < 0.5 ? " — entrenched; starter minutes are crowded." : " — minutes available."),
+      );
+    } else {
+      // Bench headline: thin position is an opening, deep position is
+      // more of the same.
+      minutesRole = clamp01(1.05 - 0.22 * rotationCount);
+      detail.push(
+        `${headline.name} plays ${fit.minutesPerGame} mpg at ${fit.position}; ${destinationTeamId} has ${rotationCount} rotation ${fit.position}(s)` +
+          (rotationCount <= 1 ? " — thin position, role could grow." : "."),
+      );
+    }
+  } else {
+    detail.push(`Minutes/position fit unknown for ${headline.name}; neutral.`);
+  }
+
+  let ageWindow = 0.5;
+  if (fit?.age !== undefined && destinationSignals.direction !== "unknown") {
+    const ideal = FIT_CONSTANTS.idealAgeByDirection[destinationSignals.direction];
+    ageWindow = clamp01(1 - Math.abs(fit.age - ideal) / FIT_CONSTANTS.ageWindowScale);
+    detail.push(
+      `${headline.name} is ${fit.age}; ${destinationTeamId} direction is ${destinationSignals.direction}` +
+        (destinationSignals.standings
+          ? ` (${destinationSignals.standings.wins}-${destinationSignals.standings.losses})`
+          : "") +
+        `, ideal age centre ${ideal} — age-window fit ${round3(ageWindow)}.`,
+    );
+  } else {
+    detail.push(
+      `Age-window fit unknown (age ${fit?.age ?? "unmodelled"}, ${destinationTeamId} direction ${destinationSignals.direction}); neutral.`,
+    );
+  }
+
+  return {
+    usageOverlap: round3(usageOverlap),
+    minutesRole: round3(minutesRole),
+    ageWindow: round3(ageWindow),
+    weights: FIT_COMPONENT_WEIGHTS,
+    detail,
+  };
+}
+
+export function fitScore(breakdown: FitBreakdown): number {
+  return round3(
+    FIT_COMPONENT_WEIGHTS.usageOverlap * breakdown.usageOverlap +
+      FIT_COMPONENT_WEIGHTS.minutesRole * breakdown.minutesRole +
+      FIT_COMPONENT_WEIGHTS.ageWindow * breakdown.ageWindow,
+  );
+}
+
 interface Seed {
   kind: GeneratedTrade["kind"];
   headlinePlayer: Player;
@@ -589,6 +933,7 @@ interface Seed {
   partnerTeamId: string;
   pressureFit: number;
   movability: number;
+  fit: FitBreakdown;
   /** Seed priority: tried best-first under the node budget. */
   priority: number;
 }
@@ -696,10 +1041,19 @@ export function generateTrades(
 
   // --- Seeds ---------------------------------------------------------------
   const seeds: Seed[] = [];
-  const addSeed = (seed: Omit<Seed, "priority">) => {
+  const addSeed = (seed: Omit<Seed, "priority" | "fit">) => {
+    const fit = fitBreakdownFor(
+      state,
+      seed.headlinePlayer,
+      seed.toTeamId,
+      signals.get(seed.toTeamId)!,
+    );
     seeds.push({
       ...seed,
-      priority: round3(0.6 * seed.pressureFit + 0.4 * seed.movability),
+      fit,
+      priority: round3(
+        0.45 * seed.pressureFit + 0.3 * seed.movability + 0.25 * fitScore(fit),
+      ),
     });
   };
 
@@ -820,6 +1174,7 @@ export function generateTrades(
     ...(options.availabilityDiscount !== undefined
       ? { availabilityDiscount: options.availabilityDiscount }
       : {}),
+    ...(options.ageCurve !== undefined ? { ageCurve: options.ageCurve } : {}),
   };
   let nodesVisited = 0;
   let seedsTried = 0;
@@ -842,6 +1197,11 @@ export function generateTrades(
         `; ${seed.partnerTeamId} payroll ${fmt(partner.payroll)} (${partner.apronTier}).`,
     );
     const partnerFacts: string[] = [];
+    if (partner.standings) {
+      partnerFacts.push(
+        `${partner.standings.wins}-${partner.standings.losses}${partner.standings.conferenceRank ? `, ${partner.standings.conference ?? ""} #${partner.standings.conferenceRank}`.replace(",  #", ", #") : ""}, direction ${partner.direction}`,
+      );
+    }
     if (partner.heldFirstRoundPicks >= 8)
       partnerFacts.push(`holds ${partner.heldFirstRoundPicks} first-round picks (buyer inventory)`);
     if (partner.heldFirstRoundPicks <= 4)
@@ -930,6 +1290,22 @@ export function generateTrades(
       lines.push(
         `Caller-asserted market preference: ${hp.name} avoids ${seed.toTeamId} (supplied in options.values; discounted, not blocked — only a no-trade clause vetoes).`,
       );
+    }
+    if (hp.fit) {
+      const f = hp.fit;
+      const facts: string[] = [];
+      if (f.position) facts.push(f.position);
+      if (f.age !== undefined) facts.push(`age ${f.age}`);
+      if (f.minutesPerGame !== undefined) facts.push(`${f.minutesPerGame} mpg`);
+      if (f.usageRate !== undefined) facts.push(`${f.usageRate}% usage`);
+      if (f.pointsPerGame !== undefined) facts.push(`${f.pointsPerGame} ppg`);
+      if (f.trueShootingPct !== undefined) facts.push(`${f.trueShootingPct} TS%`);
+      if (facts.length > 0) {
+        lines.push(
+          `Fit facts (season to date${f.asOf ? `, as of ${f.asOf}` : ""}): ${facts.join(", ")}. Fit score ${fitScore(seed.fit)} (usage overlap ${seed.fit.usageOverlap}, minutes/role ${seed.fit.minutesRole}, age window ${seed.fit.ageWindow}).`,
+        );
+      }
+      for (const line of seed.fit.detail) lines.push(`Fit: ${line}`);
     }
     const focusResult = completion.validation.teams.find((t) => t.teamId === focusTeamId);
     lines.push(
@@ -1045,6 +1421,7 @@ export function generateTrades(
         fairness: round3(1 / (1 + completion.value.imbalanceDollars / 12_000_000)),
         pressureFit: round3(seed.pressureFit),
         movability: seed.movability,
+        fit: fitScore(seed.fit),
         simplicity: round3(
           1 / (1 + 0.35 * Math.max(0, movements - 1) + 0.25 * Math.max(0, teamCount - 2)),
         ),
@@ -1055,6 +1432,7 @@ export function generateTrades(
             (GENERATION_WEIGHTS.fairness * components.fairness +
               GENERATION_WEIGHTS.pressureFit * components.pressureFit +
               GENERATION_WEIGHTS.movability * components.movability +
+              GENERATION_WEIGHTS.fit * components.fit +
               GENERATION_WEIGHTS.simplicity * components.simplicity),
         ) / 10;
       generated.push({
@@ -1098,12 +1476,39 @@ export function generateTrades(
                 },
               }
             : {}),
+          ...(seed.headlinePlayer.fit
+            ? {
+                fit: {
+                  ...(seed.headlinePlayer.fit.position
+                    ? { position: seed.headlinePlayer.fit.position }
+                    : {}),
+                  ...(seed.headlinePlayer.fit.age !== undefined
+                    ? { age: seed.headlinePlayer.fit.age }
+                    : {}),
+                  ...(seed.headlinePlayer.fit.games !== undefined
+                    ? { games: seed.headlinePlayer.fit.games }
+                    : {}),
+                  ...(seed.headlinePlayer.fit.minutesPerGame !== undefined
+                    ? { minutesPerGame: seed.headlinePlayer.fit.minutesPerGame }
+                    : {}),
+                  ...(seed.headlinePlayer.fit.usageRate !== undefined
+                    ? { usageRate: seed.headlinePlayer.fit.usageRate }
+                    : {}),
+                  ...(seed.headlinePlayer.fit.pointsPerGame !== undefined
+                    ? { pointsPerGame: seed.headlinePlayer.fit.pointsPerGame }
+                    : {}),
+                  ...(seed.headlinePlayer.fit.trueShootingPct !== undefined
+                    ? { trueShootingPct: seed.headlinePlayer.fit.trueShootingPct }
+                    : {}),
+                },
+              }
+            : {}),
         },
         partnerTeamId: seed.partnerTeamId,
         trade: completion.trade,
         validation: completion.validation,
         value: completion.value,
-        plausibility: { score, components, weights: GENERATION_WEIGHTS },
+        plausibility: { score, components, fitBreakdown: seed.fit, weights: GENERATION_WEIGHTS },
         rationale: rationaleFor(seed, completion),
         addedMovements: completion.addedMovements,
         addedPickMovements: completion.addedPickMovements,

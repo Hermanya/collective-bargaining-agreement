@@ -33,6 +33,7 @@ test("generateTrades Toronto feed: legal, ranked, rationalised, disclaimer", () 
           (weights.fairness * components.fairness +
             weights.pressureFit * components.pressureFit +
             weights.movability * components.movability +
+            weights.fit * components.fit +
             weights.simplicity * components.simplicity),
       ) / 10;
     assert.equal(trade.plausibility.score, expected);
@@ -100,7 +101,10 @@ test("teamSignals: Washington concentration, Charlotte buyer inventory", () => {
   assert.ok(was.topTwoSalaryShare > 0.5, "Davis + Young concentration");
   assert.equal(was.heldFirstRoundPicks, 8);
   const cha = teamSignals(state, "CHA");
-  assert.ok(cha.buyerScore > 0.9);
+  // 0.11.0 standings refinement: Charlotte's pick/absorption inventory
+  // is buyer-grade but an 11-18 rebuild record tempers the score.
+  assert.ok(cha.buyerScore > 0.7, `CHA buyerScore ${cha.buyerScore}`);
+  assert.equal(cha.direction, "rebuild");
   assert.ok(cha.largestTradeException > 40_000_000);
   assert.throws(() => teamSignals(state, "XXX"), /Unknown team/);
 });

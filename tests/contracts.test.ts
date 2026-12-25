@@ -70,7 +70,7 @@ test("snapshot contract coverage: 433 of 436, gaps named, Poeltl terms", () => {
   assert.equal(player("TOR", "immanuel-quickley").contract!.extension, undefined);
 });
 
-test("multi-year surplus: caller value sums over contract years, default stays ~0", () => {
+test("multi-year surplus: caller value sums over contract years, default age-scaled (0.11.0)", () => {
   const barnes = player("TOR", "scottie-barnes"); // 4 years, $41.75M -> $51.03M
   // availabilityDiscount off: this test isolates contract years. Barnes
   // is reported out (0.10.0 health layer), so the default discount would
@@ -86,9 +86,16 @@ test("multi-year surplus: caller value sums over contract years, default stays ~
   assert.ok(valued.surplus > valued.currentSeasonSurplus, valued.detail);
   assert.match(valued.detail, /4 years control \(FA 2030\)/);
 
+  // Default: current season surplus 0 (salary = value); future seasons
+  // are age-scaled (0.11.0) — Barnes at 25 grows toward the peak, so
+  // default multi-year surplus is positive. ageCurve: false restores
+  // the pre-0.11 exactly-zero default.
   const fallback = valuePlayer(barnes);
   assert.equal(fallback.source, "default-salary");
-  assert.equal(fallback.surplus, 0, fallback.detail);
+  assert.equal(fallback.currentSeasonSurplus, 0, fallback.detail);
+  assert.ok(fallback.surplus > 0, fallback.detail);
+  assert.equal(fallback.ageCurve?.applied, true);
+  assert.equal(valuePlayer(barnes, { ageCurve: false }).surplus, 0);
 
   // Expiring player: no future seasons to add.
   const barrett = valuePlayer(player("TOR", "rj-barrett"), {
@@ -197,20 +204,20 @@ test("evaluateTrade reports years control per team", () => {
 });
 
 test("generation: Poeltl extension discount drops him down Toronto's feed", () => {
-  const feed = generateTrades(state, { focusTeamId: "TOR", maxResults: 10 });
+  const feed = generateTrades(state, { focusTeamId: "TOR", maxResults: 15 });
   const poeltlBos = feed.trades.findIndex(
     (t) => t.headline.playerId === "jakob-poeltl" && t.partnerTeamId === "BOS",
   );
   // Before contract years (0.8.0) Poeltl -> BOS for Mitchell Robinson was
   // #5 at 85.2. Extension discount (0.9.0) dropped it to #6 at 79.8;
   // reported-out health suppression (0.10.0, movability 0.63 -> 0.441)
-  // pushes the BOS sell out of the top 10 entirely, and Poeltl -> MEM
-  // falls from #5 (80.2) to #8 (76.5).
-  assert.equal(poeltlBos, -1, `Poeltl->BOS at #${poeltlBos + 1}, expected out of top 10`);
+  // pushed it out of the top 10; fit scoring + standings (0.11.0)
+  // leave Poeltl -> BOS at #11 and Poeltl -> MEM at #14.
+  assert.equal(poeltlBos, 10, `Poeltl->BOS at #${poeltlBos + 1}, expected #11`);
   const poeltlMem = feed.trades.findIndex(
     (t) => t.headline.playerId === "jakob-poeltl" && t.partnerTeamId === "MEM",
   );
-  assert.equal(poeltlMem, 7, `Poeltl->MEM at #${poeltlMem + 1}, expected #8`);
+  assert.equal(poeltlMem, 13, `Poeltl->MEM at #${poeltlMem + 1}, expected #14`);
   const poeltl = feed.trades.find((t) => t.headline.playerId === "jakob-poeltl")!;
   assert.deepEqual(poeltl.headline.contract, {
     yearsRemaining: 4,

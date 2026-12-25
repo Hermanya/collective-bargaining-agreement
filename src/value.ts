@@ -13,20 +13,29 @@ import { fmt, incomingSalaryOf, validateTrade } from "./validate.ts";
  *
  * Transparent and inspectable by design — every number below is a published
  * constant or a caller input, and every evaluation carries its line items.
- * There is no performance model in this package and it does not pretend to
- * know who is good:
+ * There is no composite performance rating in this package and it does
+ * not pretend to know who is good; bundled statistics are facts for fit
+ * accounting and the age curve, not a player-value model:
  *
  * - Caller-supplied player values are primary. Supply `values` keyed by
  *   player id, either as gross `valueDollars` (what the player is worth to
  *   the acquiring team for the current season, before subtracting salary)
  *   or as `wins` (wins above replacement, converted at `dollarsPerWin`).
  * - The default fallback is labelled as such wherever it is used: gross
- *   value = salary, i.e. "the market thinks salary = value", so default
- *   surplus is ~0 and only contract structure moves it (trade kicker paid
- *   by the receiver, poison-pill cap hit, option control/risk when
- *   contract years are modelled). The snapshot carries no age or
- *   performance data, so the default cannot do better. Real ranking
- *   needs caller values.
+ *   value = salary, i.e. "the market thinks salary = value", so current-
+ *   season default surplus is ~0 and contract structure moves it (trade
+ *   kicker paid by the receiver, poison-pill cap hit, option control/risk
+ *   when contract years are modelled). Future seasons are age-scaled when
+ *   age is modelled (below). Real ranking still needs caller values.
+ * - Age curve (0.11.0): when Player.fit.age is modelled, future contract
+ *   seasons' gross value is scaled by a published age factor (growth
+ *   before the peak, decline after it) instead of assuming a player is
+ *   worth his salary forever. Applied to the labelled salary-as-value
+ *   default by default — that is where it adds information, since the
+ *   default otherwise tracks salary exactly — and to caller values only
+ *   on opt-in (options.ageCurve.applyToCallerValues), because a caller
+ *   gross value usually already prices age; applying both double-counts.
+ *   Current-season gross is never age-adjusted.
  * - Availability discount (0.10.0): when Player.health is modelled, a
  *   caller gross value is discounted by an expected-games-missed
  *   fraction — current reported status (questionable / out scaled by
@@ -39,8 +48,9 @@ import { fmt, incomingSalaryOf, validateTrade } from "./validate.ts";
  *   already embeds availability expectations).
  * - Multi-year surplus (0.9.0): when Player.contract is modelled, surplus
  *   sums over the remaining contract years — each future season's gross
- *   value (caller value decayed per year; default gross = that season's
- *   salary, so default surplus stays ~0) minus that season's salary,
+ *   value (caller value decayed per year unless age-curve opt-in; default
+ *   gross starts from that season's salary and is age-scaled when age is
+ *   modelled) minus that season's salary,
  *   discounted per year out. Option years add control/risk adjustments.
  *   A caller may also supply, per player, an expected next contract
  *   (priced into the years after this deal expires) and a market
@@ -132,6 +142,28 @@ export interface ValuationOptions {
    *  days to the reported return. evaluateTrade supplies the state
    *  date; standalone valuePlayer falls back to health.asOf. */
   valuationDate?: string;
+  /** Age-curve adjustment to future contract seasons (0.11.0), from
+   *  Player.fit.age. Default on for the labelled salary-as-value
+   *  default only; caller gross values are untouched unless
+   *  applyToCallerValues is set (they usually already price age).
+   *  Pass false to disable entirely, or an object to tune. No effect
+   *  without modelled age and contract years beyond the current one. */
+  ageCurve?: boolean | AgeCurveOptions;
+}
+
+/** Caller tuning for the age curve. See AGE_CURVE_CONSTANTS. */
+export interface AgeCurveOptions {
+  /** Also age-adjust caller gross values' future seasons. Default
+   *  false: caller values usually already price age, and adjusting
+   *  both double-counts. When true, the age factor replaces the flat
+   *  grossValueDecayPerYear for future seasons. */
+  applyToCallerValues?: boolean;
+  /** Disable the adjustment on the salary-as-value default too
+   *  (default false — the default is where it applies). */
+  disableForDefaultValuation?: boolean;
+  peakAge?: number;
+  growthPerYearBeforePeak?: number;
+  declinePerYearAfterPeak?: number;
 }
 
 export const VALUE_MODEL_CONSTANTS = {
@@ -141,8 +173,9 @@ export const VALUE_MODEL_CONSTANTS = {
    *  replacement pool, in line with public $/win conversions (Pelton's
    *  WARP-to-dollars net-value work). Override via options.dollarsPerWin. */
   dollarsPerWin: 4_000_000,
-  /** Default valuation: gross value = salary. Adjustments below are the
-   *  only default surplus sources, all contract structure. */
+  /** Default valuation: gross value = salary in the current season.
+   *  Contract-structure adjustments and (0.11.0) future-season age scaling
+   *  are the default surplus sources. */
   defaultValuation: "salary-as-value",
   /** Team-option year: control is worth this fraction of the option salary. */
   teamOptionControlPct: 0.05,
@@ -209,6 +242,54 @@ export const AVAILABILITY_DISCOUNT_CONSTANTS = {
   historyMaxFraction: 0.25,
   maxFraction: 0.85,
 } as const;
+
+/** Age-curve defaults (0.11.0), exported so agents can explain or
+ *  re-tune. Labelled heuristic, not a fitted aging curve: gross value
+ *  in a future season is scaled relative to the current season by
+ *  (1+growth) per year of age below the peak the player still has to
+ *  climb, and (1-decline) per year past the peak, compounding and
+ *  capped. Peak 27, +2%/yr of pre-peak growth (a 21-year-old's gross
+ *  in three seasons ~x1.06 before the peak cap), -3.5%/yr post-peak
+ *  decline (a 34-year-old's gross in two seasons ~x0.90). The factor
+ *  is relative: ageCurveFactor(age, seasonsOut) / ageCurveFactor(age, 0)
+ *  is what multiplies future gross, so the current season is never
+ *  adjusted. Applied to the salary-as-value default by default (its
+ *  future gross otherwise tracks salary exactly, which prices a
+ *  37-year-old's fourth season like his first); caller values only on
+ *  opt-in, since they usually already price age. */
+export const AGE_CURVE_CONSTANTS = {
+  peakAge: 27,
+  growthPerYearBeforePeak: 0.02,
+  declinePerYearAfterPeak: 0.035,
+  /** Cap on the relative factor, either direction. */
+  maxFactor: 1.25,
+  minFactor: 0.55,
+} as const;
+
+/** Absolute age factor at an age: 1 at peak, compounding growth below
+ *  and decline above. Exported for inspection. */
+export function ageCurveFactor(age: number, options: AgeCurveOptions = {}): number {
+  const peak = options.peakAge ?? AGE_CURVE_CONSTANTS.peakAge;
+  const growth = options.growthPerYearBeforePeak ?? AGE_CURVE_CONSTANTS.growthPerYearBeforePeak;
+  const decline = options.declinePerYearAfterPeak ?? AGE_CURVE_CONSTANTS.declinePerYearAfterPeak;
+  if (age <= peak) return (1 + growth) ** (age - peak);
+  return (1 - decline) ** (age - peak);
+}
+
+/** Relative gross-value factor `seasonsOut` seasons from now for a
+ *  player aged `age` this season, capped. 1 when seasonsOut is 0. */
+export function ageCurveRelativeFactor(
+  age: number,
+  seasonsOut: number,
+  options: AgeCurveOptions = {},
+): number {
+  if (seasonsOut <= 0) return 1;
+  const relative = ageCurveFactor(age + seasonsOut, options) / ageCurveFactor(age, options);
+  return Math.min(
+    AGE_CURVE_CONSTANTS.maxFactor,
+    Math.max(AGE_CURVE_CONSTANTS.minFactor, relative),
+  );
+}
 
 export interface AvailabilityDiscount {
   /** Combined expected missed fraction of gross value, 0..maxFraction. */
@@ -369,6 +450,16 @@ export interface PlayerValue {
    *  is modelled and the discount is enabled. discountDollars is the
    *  current-season amount subtracted from surplus. */
   availability?: AvailabilityDiscount & { discountDollars: number };
+  /** Age-curve adjustment (0.11.0), when Player.fit.age is modelled.
+   *  `applied` says whether future-season gross was age-scaled (default
+   *  valuation by default; caller values only on opt-in);
+   *  `futureGrossFactors` are the relative factors per future season. */
+  ageCurve?: {
+    age: number;
+    applied: boolean;
+    futureGrossFactors: number[];
+    detail: string;
+  };
   /** Human-readable derivation, e.g. "caller value $60,000,000 - salary ...". */
   detail: string;
 }
@@ -488,24 +579,66 @@ export function valuePlayer(
   // salary (surplus ~0 by construction). Salaries come from
   // salariesByYear when present, else the current salary is held flat and
   // labelled as such.
+  // Age curve (0.11.0): future-season gross scaled by relative age
+  // factor. Default valuation by default; caller values on opt-in.
+  const age = player.fit?.age;
+  const ageCurveTune: AgeCurveOptions =
+    typeof options.ageCurve === "object" ? options.ageCurve : {};
+  const ageCurveApplied =
+    age !== undefined &&
+    options.ageCurve !== false &&
+    contract !== undefined &&
+    contract.yearsRemaining > 1 &&
+    (source === "default-salary"
+      ? ageCurveTune.disableForDefaultValuation !== true
+      : ageCurveTune.applyToCallerValues === true);
+  const ageFactors: number[] =
+    age !== undefined && contract && contract.yearsRemaining > 1
+      ? Array.from({ length: contract.yearsRemaining - 1 }, (_, k) =>
+          Math.round(ageCurveRelativeFactor(age, k + 1, ageCurveTune) * 1000) / 1000,
+        )
+      : [];
   if (contract && contract.yearsRemaining > 1) {
     const decay = VALUE_MODEL_CONSTANTS.grossValueDecayPerYear;
     let future = 0;
     for (let i = 1; i < contract.yearsRemaining; i += 1) {
       const seasonSalary = contract.salariesByYear?.[i] ?? player.salary;
-      const seasonGross =
+      let seasonGross =
         source === "default-salary"
           ? seasonSalary
           : grossValue * decay ** i * (1 - (applyAvailability ? availability.historyFraction : 0));
+      if (ageCurveApplied && age !== undefined) {
+        // Default: gross tracks salary, age-scaled. Caller opt-in: the
+        // age factor replaces the flat decay (not stacked on it).
+        seasonGross =
+          source === "default-salary"
+            ? seasonSalary * ageCurveRelativeFactor(age, i, ageCurveTune)
+            : grossValue *
+              ageCurveRelativeFactor(age, i, ageCurveTune) *
+              (1 - (applyAvailability ? availability.historyFraction : 0));
+      }
       future += (seasonGross - seasonSalary) * discount ** i;
     }
     future = Math.round(future);
     surplus += future;
     adjustments.push(
       `${contract.yearsRemaining} years control (FA ${contract.freeAgencyYear}): future seasons ${future >= 0 ? "+" : ""}${fmt(future)} ` +
-        `(gross ${source === "default-salary" ? "tracks salary (default)" : `decays ${decay}/yr`}, discounted ${discount}/yr` +
+        `(gross ${
+          ageCurveApplied
+            ? `age-scaled from age ${age} (factors ${ageFactors.join("/")}; AGE_CURVE_CONSTANTS, peak ${ageCurveTune.peakAge ?? AGE_CURVE_CONSTANTS.peakAge})`
+            : source === "default-salary"
+              ? "tracks salary (default)"
+              : `decays ${decay}/yr`
+        }, discounted ${discount}/yr` +
         `${contract.salariesByYear ? "" : "; future salaries held flat at current — salariesByYear not modelled"})`,
     );
+    if (age !== undefined && !ageCurveApplied && options.ageCurve !== false) {
+      adjustments.push(
+        source === "default-salary"
+          ? `age ${age} modelled; age curve disabled for the default by caller`
+          : `age ${age} modelled; age curve not applied to caller value (already prices age; set ageCurve.applyToCallerValues to force)`,
+      );
+    }
   } else if (contract) {
     adjustments.push(`expiring contract (FA ${contract.freeAgencyYear})`);
   }
@@ -577,6 +710,21 @@ export function valuePlayer(
     source,
     ...(player.health && options.availabilityDiscount !== false
       ? { availability: { ...availability, discountDollars: availabilityDollars } }
+      : {}),
+    ...(age !== undefined
+      ? {
+          ageCurve: {
+            age,
+            applied: ageCurveApplied,
+            futureGrossFactors: ageFactors,
+            detail:
+              ageFactors.length === 0
+                ? `age ${age}; no future contract seasons modelled, age curve has nothing to scale`
+                : ageCurveApplied
+                  ? `age ${age}; future gross age-scaled by ${ageFactors.join("/")} (peak ${ageCurveTune.peakAge ?? AGE_CURVE_CONSTANTS.peakAge}, +${(ageCurveTune.growthPerYearBeforePeak ?? AGE_CURVE_CONSTANTS.growthPerYearBeforePeak) * 100}%/yr pre-peak, -${(ageCurveTune.declinePerYearAfterPeak ?? AGE_CURVE_CONSTANTS.declinePerYearAfterPeak) * 100}%/yr post-peak)`
+                  : `age ${age}; age curve not applied (${options.ageCurve === false ? "disabled by caller" : source === "default-salary" ? "disabled for default by caller" : "caller value assumed to price age; opt in via ageCurve.applyToCallerValues"})`,
+          },
+        }
       : {}),
     detail,
   };
@@ -733,6 +881,26 @@ export interface TeamValueResult {
   controlUnknownPlayerIds: string[];
   assetsIn: ValueLineItem[];
   assetsOut: ValueLineItem[];
+  /** Basketball-fit summary (0.11.0), descriptive only — not a grade
+   *  and not folded into surplus. Usage/minutes absorbed vs sent out
+   *  (season-to-date facts where Player.fit is modelled; players
+   *  without fit data count in the unknown lists, never as zero), and
+   *  rotation position depth before/after (players at 15+ mpg). */
+  fit: TeamFitSummary;
+}
+
+export interface TeamFitSummary {
+  /** Sum of usageRate (percentage points) of players arriving. */
+  usageIn: number;
+  usageOut: number;
+  netUsage: number;
+  minutesIn: number;
+  minutesOut: number;
+  /** Moved players with no usage/minutes facts modelled. */
+  fitUnknownPlayerIds: string[];
+  /** Rotation depth (15+ mpg) by primary position, before -> after. */
+  positionDepth: { position: string; before: number; after: number }[];
+  notes: string[];
 }
 
 export interface TradeValueEvaluation {
@@ -966,6 +1134,64 @@ export function evaluateTrade(
       .sort();
     const controlYearsIn = controlOf(assetsIn);
     const controlYearsOut = controlOf(assetsOut);
+    // Fit summary (0.11.0): descriptive usage/minutes/position-depth
+    // accounting from Player.fit facts. Unknown fit is listed, not zeroed.
+    const fitOf = (list: ValueLineItem[]) => {
+      let usage = 0;
+      let minutes = 0;
+      const unknown: string[] = [];
+      for (const i of list.filter((x) => x.kind === "player")) {
+        const fit = playerById.get(i.id)?.player.fit;
+        if (fit?.usageRate === undefined && fit?.minutesPerGame === undefined) {
+          unknown.push(i.id);
+        }
+        usage += fit?.usageRate ?? 0;
+        minutes += fit?.minutesPerGame ?? 0;
+      }
+      return { usage: Math.round(usage * 10) / 10, minutes: Math.round(minutes * 10) / 10, unknown };
+    };
+    const fitIn = fitOf(assetsIn);
+    const fitOut = fitOf(assetsOut);
+    const team = teamById.get(teamId)!;
+    const outgoingIds = new Set(
+      assetsOut.filter((i) => i.kind === "player").map((i) => i.id),
+    );
+    const depthOf = (players: { fit?: Player["fit"] }[]) => {
+      const depth = new Map<string, number>();
+      for (const p of players) {
+        if (p.fit?.position && (p.fit.minutesPerGame ?? 0) >= 15) {
+          depth.set(p.fit.position, (depth.get(p.fit.position) ?? 0) + 1);
+        }
+      }
+      return depth;
+    };
+    const depthBefore = depthOf(team.players);
+    const depthAfter = depthOf([
+      ...team.players.filter((p) => !outgoingIds.has(p.id)),
+      ...assetsIn
+        .filter((i) => i.kind === "player")
+        .map((i) => playerById.get(i.id)!.player),
+    ]);
+    const positionDepth = [...new Set([...depthBefore.keys(), ...depthAfter.keys()])]
+      .sort()
+      .map((position) => ({
+        position,
+        before: depthBefore.get(position) ?? 0,
+        after: depthAfter.get(position) ?? 0,
+      }))
+      .filter((d) => d.before !== d.after);
+    const fitNotes: string[] = [];
+    const netUsage = Math.round((fitIn.usage - fitOut.usage) * 10) / 10;
+    if (fitIn.usage > 0 || fitOut.usage > 0) {
+      fitNotes.push(
+        `${teamId} usage ${fitIn.usage} pts in / ${fitOut.usage} out (net ${netUsage >= 0 ? "+" : ""}${netUsage}); minutes ${fitIn.minutes} in / ${fitOut.minutes} out (season-to-date facts, descriptive only).`,
+      );
+    }
+    for (const d of positionDepth) {
+      fitNotes.push(
+        `${teamId} ${d.position} rotation depth (15+ mpg) ${d.before} -> ${d.after}.`,
+      );
+    }
     return {
       teamId,
       surplusIn,
@@ -981,6 +1207,16 @@ export function evaluateTrade(
       controlUnknownPlayerIds,
       assetsIn,
       assetsOut,
+      fit: {
+        usageIn: fitIn.usage,
+        usageOut: fitOut.usage,
+        netUsage,
+        minutesIn: fitIn.minutes,
+        minutesOut: fitOut.minutes,
+        fitUnknownPlayerIds: [...fitIn.unknown, ...fitOut.unknown].sort(),
+        positionDepth,
+        notes: fitNotes,
+      },
     };
   });
 
@@ -1002,8 +1238,9 @@ export function evaluateTrade(
     notes.push(
       "Default valuation used for: " +
         [...defaultValued].sort().join(", ") +
-        ". Default is salary-as-value (surplus ~0 before contract structure); " +
-        "supply options.values for real ranking — this package bundles no performance data.",
+        ". Default is salary-as-value (current-season surplus ~0 before contract structure; " +
+        "future seasons age-scaled when age is modelled); supply options.values for real ranking — " +
+        "this package bundles statistics, not a composite rating.",
     );
   }
   if (items.some((i) => i.kind === "player" && /availability discount/.test(i.detail))) {
@@ -1031,6 +1268,7 @@ export function evaluateTrade(
           : "") +
         `).`,
     ),
+    ...teams.flatMap((t) => t.fit.notes.map((n) => `Fit: ${n}`)),
     `Fairness: ${summary}`,
     ...(usedDefaultValuation
       ? ["Caution: some players used the default salary-as-value fallback; fairness is only as good as the caller values supplied."]

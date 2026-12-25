@@ -120,6 +120,58 @@ export interface PlayerHealth {
   source?: string;
 }
 
+/**
+ * Basketball-fit facts for a player (0.11.0): primary position, age, and
+ * season-to-date production facts (games, minutes, usage, scoring,
+ * efficiency). These are published statistics, not a rating — the
+ * library bundles no composite player value, and fit scoring uses them
+ * only for role/overlap realism (a high-usage scorer landing on a team
+ * whose usage is already concentrated; starter minutes into an
+ * entrenched same-position starter; age vs team direction).
+ *
+ * Optional and backward compatible: omit and fit is unknown (generation
+ * fit components sit at their neutral midpoint). Absence of a field
+ * means unknown, never zero — a player with no `fit` may simply not
+ * have played yet. `usageRate` is a percentage (28.4 = 28.4% of team
+ * possessions used while on the floor); `trueShootingPct` is a
+ * fraction (0.612). `age` is age during the season as the source lists
+ * it. The built-in snapshot populates this from Basketball-Reference
+ * per-game/advanced tables (see snapshot metadata for coverage).
+ */
+export interface PlayerFit {
+  /** Primary position as the source lists it, e.g. "PG", "SF", "C"
+   *  (some sources give only "G"/"F"/"C"). */
+  position?: string;
+  /** Age during the season, as listed by the source. */
+  age?: number;
+  /** Games played season to date. */
+  games?: number;
+  minutesPerGame?: number;
+  /** Usage rate as a percentage, e.g. 28.4. */
+  usageRate?: number;
+  pointsPerGame?: number;
+  /** True shooting percentage as a fraction, e.g. 0.612. */
+  trueShootingPct?: number;
+  /** ISO date these facts were compiled / the table's as-of date. */
+  asOf?: string;
+  /** Attribution, e.g. "Basketball-Reference 2026-27 per-game/advanced tables, Dec 24, 2026". */
+  source?: string;
+}
+
+/** Team standings facts (0.11.0): record and conference rank as of
+ *  `asOf`. Drives generation's buyer/seller refinement and age-window
+ *  fit (contender vs rebuild direction). Omit and direction is inferred
+ *  from payroll alone, labelled as such. */
+export interface TeamStandings {
+  wins: number;
+  losses: number;
+  conference?: "East" | "West";
+  /** 1-15 within the conference. */
+  conferenceRank?: number;
+  asOf?: string;
+  source?: string;
+}
+
 export interface Player {
   id: string;
   name: string;
@@ -136,6 +188,11 @@ export interface Player {
    *  and the value model's availability discount. Omit when unknown;
    *  absence is never asserted healthy. */
   health?: PlayerHealth;
+  /** Basketball-fit facts (position, age, season-to-date minutes/usage/
+   *  scoring/efficiency). Drives generation fit scoring and the value
+   *  model's age-curve adjustment. Statistics, not a rating. Omit when
+   *  unknown. */
+  fit?: PlayerFit;
   /** Trade bonus as a fraction of salary, e.g. 0.15. Paid by the sending team;
    *  the receiving team's incoming figure (and payroll) includes it. */
   tradeKickerPct?: number;
@@ -332,6 +389,9 @@ export interface TeamState {
   twoWayCount?: number;
   /** Cash already sent in trades this season (counts against the cash limit). */
   cashSentThisSeason?: number;
+  /** Standings facts (record, conference rank). Drives generation
+   *  direction signals. Omit when unknown. */
+  standings?: TeamStandings;
 }
 
 export interface SeasonConstants {
