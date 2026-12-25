@@ -321,7 +321,16 @@ export function ageCurveRelativeFactor(
  *  1.0 load) and efficiencyFactor scales true shooting against the
  *  league mean. Anchors: a 30 mpg / 20% usage / league-average-TS
  *  starter prices ~$18M gross; a 35 mpg / 31% usage / 61% TS young
- *  cornerstone ~$50M. Gross is then shrunk toward salary:
+ *  cornerstone ~$50M. Efficiency is asymmetric (0.12.1): above the
+ *  mean the factor is linear (1 + slope x delta); below it a
+ *  compounding quadratic term is subtracted
+ *  (inefficiencyCompounding x delta^2), because a high-usage scorer
+ *  several points under league-average TS is not a slightly worse
+ *  starter — the possessions themselves destroy value, and a linear
+ *  discount let volume flatter him (RJ Barrett, 33.2 mpg / 26.6%
+ *  usage / 52.1% TS, priced at his $29.6M salary). At 55% TS the
+ *  factor is ~0.92, at 52.1% ~0.76, floored at efficiencyFactorMin.
+ *  Gross is then shrunk toward salary:
  *  bargainWeight when production exceeds salary (censored prices are
  *  the failure mode being fixed), overpayWeight when it falls short
  *  (the facts are offence/role only — no defence, spacing gravity or
@@ -340,6 +349,19 @@ export function ageCurveRelativeFactor(
  *  earns ~$0.1M — priced as what he is now, not draft-night potential.
  *  The premium is added to total surplus, not current-season surplus.
  *
+ *  History availability (0.12.1): mpg/usage price the role when the
+ *  player plays; the season value of that role scales with how often
+ *  he actually plays. When health.history is modelled, the shrunk
+ *  gross (and the youth premium) is multiplied by an availability
+ *  factor = historical play rate / baseline play rate, capped at 1
+ *  (durability earns no bonus; no history is neutral, never assumed
+ *  healthy) and floored at availabilityFactorMin. Barrett missed
+ *  73 games over three seasons (70% play rate vs the ~85% baseline),
+ *  factor ~0.82. Applied after shrinkage on purpose: the salary
+ *  anchor must not insure against chronic absence. Current reported
+ *  status is separate — valuePlayer still applies the status
+ *  fraction of the availability discount on top.
+ *
  *  Requires fit facts with a real sample (minutes, usage, 5+ games);
  *  otherwise the default is salary-as-value, labelled as such. */
 export const DEFAULT_SURPLUS_CONSTANTS = {
@@ -351,10 +373,24 @@ export const DEFAULT_SURPLUS_CONSTANTS = {
   leagueAverageUsage: 20,
   /** League-mean true shooting (fraction), snapshot Dec 2026 median. */
   leagueAverageTrueShooting: 0.575,
-  /** Efficiency factor = clamp(1 + (TS - mean) x this, min, max). */
+  /** Efficiency factor above league-mean TS:
+   *  clamp(1 + (TS - mean) x this, min, max). */
   efficiencySlope: 2.2,
-  efficiencyFactorMin: 0.75,
+  /** Below league-mean TS (0.12.1), inefficiency compounds: the
+   *  linear factor minus this x (TS - mean)^2. 40 puts 55% TS at
+   *  ~0.92, 52.1% TS (Barrett) at ~0.76, 50% TS at ~0.61. */
+  inefficiencyCompounding: 40,
+  efficiencyFactorMin: 0.4,
   efficiencyFactorMax: 1.3,
+  /** History availability (0.12.1): baseline missed rate (ordinary
+   *  rest/rotation absence, shared with the availability discount);
+   *  factor = playRate / (1 - baseline), capped at 1. */
+  availabilityBaselineMissedRate:
+    AVAILABILITY_DISCOUNT_CONSTANTS.baselineMissedRate,
+  /** Floor on the history availability factor: even a chronically
+   *  absent player's role retains this share of gross (history is
+   *  appearances for any reason, not a medical forecast). */
+  availabilityFactorMin: 0.65,
   /** Shrinkage toward salary when production gross exceeds salary. */
   bargainWeight: 0.65,
   /** Shrinkage toward salary when production gross falls short. */
@@ -425,9 +461,16 @@ export interface DefaultSurplusProfile {
   /** (mpg/36) x (usage/20); 1.0 = 36 mpg at league-average usage. */
   roleLoad: number;
   efficiencyFactor: number;
+  /** History availability factor (0.12.1): historical play rate over
+   *  baseline play rate, capped at 1, floored at
+   *  availabilityFactorMin. 1 when no history is modelled (neutral,
+   *  never a healthy bonus). Multiplies the shrunk gross and the
+   *  youth-potential premium. */
+  availabilityFactor: number;
   /** Production-implied gross before shrinkage toward salary. */
   productionGross: number;
-  /** Gross after asymmetric shrinkage toward salary. */
+  /** Gross after asymmetric shrinkage toward salary, times the
+   *  history availability factor. */
   grossValue: number;
   /** Decaying youth-potential premium (0 for most players). Added to
    *  total surplus, not current-season surplus. */
@@ -456,10 +499,16 @@ export function defaultSurplusProfile(player: Player): DefaultSurplusProfile | n
   const c = DEFAULT_SURPLUS_CONSTANTS;
   const roleLoad =
     (fit.minutesPerGame / 36) * (fit.usageRate / c.leagueAverageUsage);
-  const efficiencyFactor =
+  const tsDelta =
     fit.trueShootingPct !== undefined
+      ? fit.trueShootingPct - c.leagueAverageTrueShooting
+      : undefined;
+  const efficiencyFactor =
+    tsDelta !== undefined
       ? clampRange(
-          1 + (fit.trueShootingPct - c.leagueAverageTrueShooting) * c.efficiencySlope,
+          1 +
+            tsDelta * c.efficiencySlope -
+            (tsDelta < 0 ? c.inefficiencyCompounding * tsDelta ** 2 : 0),
           c.efficiencyFactorMin,
           c.efficiencyFactorMax,
         )
@@ -469,8 +518,34 @@ export function defaultSurplusProfile(player: Player): DefaultSurplusProfile | n
   );
   const weight =
     productionGross >= player.salary ? c.bargainWeight : c.overpayWeight;
+  // History availability (0.12.1): expected play rate from completed
+  // seasons vs the baseline play rate. No history = neutral 1.
+  const health = player.health;
+  const missedLast3 =
+    health?.gamesMissedLast3Seasons ??
+    (health?.history?.length
+      ? health.history.reduce((sum, h) => sum + h.gamesMissed, 0)
+      : undefined);
+  const historySeasons = health?.history?.length ?? (missedLast3 !== undefined ? 3 : 0);
+  let availabilityFactor = 1;
+  let availabilityDetail = "";
+  if (missedLast3 !== undefined && historySeasons > 0) {
+    const playRate = clampRange(1 - missedLast3 / (82 * historySeasons), 0, 1);
+    availabilityFactor = clampRange(
+      playRate / (1 - c.availabilityBaselineMissedRate),
+      c.availabilityFactorMin,
+      1,
+    );
+    if (availabilityFactor < 1) {
+      availabilityDetail =
+        `, x history availability ${Math.round(availabilityFactor * 1000) / 1000}` +
+        ` (missed ${missedLast3} games over last ${historySeasons} completed season(s),` +
+        ` ${Math.round(playRate * 100)}% play rate vs ${Math.round((1 - c.availabilityBaselineMissedRate) * 100)}% baseline)`;
+    }
+  }
   const grossValue = Math.round(
-    player.salary + weight * (productionGross - player.salary),
+    (player.salary + weight * (productionGross - player.salary)) *
+      availabilityFactor,
   );
   let potentialPremium = 0;
   let premiumDetail = "";
@@ -505,7 +580,8 @@ export function defaultSurplusProfile(player: Player): DefaultSurplusProfile | n
         ageFactor *
         evidenceFactor *
         controlFactor *
-        clampRange(efficiencyFactor, 0.7, 1.1),
+        clampRange(efficiencyFactor, 0.7, 1.1) *
+        availabilityFactor,
     );
     if (potentialPremium > 0) {
       premiumDetail =
@@ -525,6 +601,7 @@ export function defaultSurplusProfile(player: Player): DefaultSurplusProfile | n
   return {
     roleLoad: Math.round(roleLoad * 1000) / 1000,
     efficiencyFactor: Math.round(efficiencyFactor * 1000) / 1000,
+    availabilityFactor: Math.round(availabilityFactor * 1000) / 1000,
     productionGross,
     grossValue,
     potentialPremium,
@@ -532,7 +609,7 @@ export function defaultSurplusProfile(player: Player): DefaultSurplusProfile | n
     detail:
       `default heuristic surplus model (labelled, not a rating): ${fit.minutesPerGame} mpg x ${fit.usageRate}% usage` +
       (fit.trueShootingPct !== undefined ? ` x ${fit.trueShootingPct} TS%` : "") +
-      ` -> production gross ${fmt(productionGross)}, shrunk ${weight} toward salary ${fmt(player.salary)} = gross ${fmt(grossValue)}` +
+      ` -> production gross ${fmt(productionGross)}, shrunk ${weight} toward salary ${fmt(player.salary)}${availabilityDetail} = gross ${fmt(grossValue)}` +
       premiumDetail +
       (cornerstoneProfile
         ? `; cornerstone profile (age ${fit.age}, starter minutes/usage)`
@@ -773,10 +850,11 @@ export function valuePlayer(
     (source !== "default-salary" ||
       (typeof options.availabilityDiscount === "object" &&
         options.availabilityDiscount.applyToDefaultValuation === true));
-  // Default production gross already reflects season-to-date role;
-  // charging the history term too would double-count past absence, so
-  // only the current-status fraction applies there. Caller values take
-  // the full combined fraction (their gross is a healthy-season price
+  // Default production gross already carries the history availability
+  // factor (0.12.1, inside defaultSurplusProfile); charging the
+  // history term again would double-count past absence, so only the
+  // current-status fraction applies here. Caller values take the
+  // full combined fraction (their gross is a healthy-season price
   // with no role evidence baked in).
   const availabilityFractionApplied =
     source === "default-production"
@@ -790,7 +868,7 @@ export function valuePlayer(
   const adjustments: string[] = [];
   if (applyAvailability) {
     adjustments.push(
-      `${availability.detail}${source === "default-production" ? "; status fraction only for the production model (history already in season-to-date role)" : ""} = -${fmt(availabilityDollars)}`,
+      `${availability.detail}${source === "default-production" ? "; status fraction only for the production model (history availability already in its gross)" : ""} = -${fmt(availabilityDollars)}`,
     );
   } else if (availability.fraction > 0 && isDefault()) {
     adjustments.push(

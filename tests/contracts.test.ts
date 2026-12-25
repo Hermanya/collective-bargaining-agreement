@@ -93,7 +93,12 @@ test("multi-year surplus: caller value sums over contract years, default age-sca
   const fallback = valuePlayer(barnes);
   assert.equal(fallback.source, "default-production");
   assert.ok(fallback.currentSeasonSurplus > 0, fallback.detail);
-  assert.ok(fallback.surplus > fallback.currentSeasonSurplus, fallback.detail);
+  // 0.12.1: compounding inefficiency (56.3% TS) + history availability
+  // (41 missed over 3 seasons) trim gross enough that Barnes'
+  // escalating max salary outruns age-scaled future gross — future
+  // seasons subtract slightly; total surplus stays positive.
+  assert.ok(fallback.surplus > 0, fallback.detail);
+  assert.ok(fallback.surplus < fallback.currentSeasonSurplus, fallback.detail);
   assert.equal(fallback.ageCurve?.applied, true);
   const salaryFallback = valuePlayer(barnes, { defaultSurplusModel: false });
   assert.equal(salaryFallback.source, "default-salary");
@@ -222,11 +227,13 @@ test("generation: Poeltl extension discount drops him down Toronto's feed", () =
   // Poeltl -> BOS at #11 and Poeltl -> MEM at #14. The heuristic surplus
   // default + common-sense protection (0.12.0) reprice the feed's
   // fairness: Poeltl -> BOS leaves the top 15, Poeltl -> MEM is #15.
+  // 0.12.1 inefficiency/availability tuning reprices Barrett packages
+  // above him: Poeltl -> MEM moves to #14.
   assert.equal(poeltlBos, -1, `Poeltl->BOS at #${poeltlBos + 1}, expected out of top 15`);
   const poeltlMem = feed.trades.findIndex(
     (t) => t.headline.playerId === "jakob-poeltl" && t.partnerTeamId === "MEM",
   );
-  assert.equal(poeltlMem, 14, `Poeltl->MEM at #${poeltlMem + 1}, expected #15`);
+  assert.equal(poeltlMem, 13, `Poeltl->MEM at #${poeltlMem + 1}, expected #14`);
   const poeltl = feed.trades.find((t) => t.headline.playerId === "jakob-poeltl")!;
   assert.deepEqual(poeltl.headline.contract, {
     yearsRemaining: 4,

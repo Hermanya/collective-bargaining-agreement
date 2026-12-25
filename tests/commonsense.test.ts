@@ -73,9 +73,12 @@ test("default surplus model: cornerstone and leading scorer price as surplus", (
   assert.equal(scoringLeader(state.teams.find((t) => t.id === "MEM")!)?.id, "ty-jerome");
 
   const barrett = valuePlayer(player("TOR", "rj-barrett"));
-  // Expiring 19.3 ppg at 52.1% TS on $29.6M prices near his salary:
-  // the model does not invent a bargain or a dump either way.
-  assert.ok(Math.abs(barrett.surplus) < 5_000_000, barrett.detail);
+  // 0.12.1: expiring 19.3 ppg at 52.1% TS on $29.6M no longer prices
+  // near his salary — compounding inefficiency + chronic absence put
+  // gross in the low-20s (see the tuning test below).
+  assert.ok(barrett.grossValue > 20_000_000, barrett.detail);
+  assert.ok(barrett.grossValue < 25_000_000, barrett.detail);
+  assert.ok(barrett.surplus < -5_000_000, barrett.detail);
 });
 
 test("potential decay: Dick priced as what he is now, not draft-night potential", () => {
@@ -176,4 +179,96 @@ test("default surplus constants are published and caller values win", () => {
   const bareValued = valuePlayer(bare);
   assert.equal(bareValued.source, "default-salary");
   assert.equal(bareValued.surplus, 0);
+});
+
+/**
+ * 0.12.1 tuning. Origin: Dec 24, 2026, Herman on Barrett pricing at
+ * gross $29.5M ("Barrett near his salary? For real?") — 33.2 mpg /
+ * 26.6% usage volume flattered a 52.1% TS scorer who misses ~24
+ * games a year. Fixes: inefficiency compounds below league-mean TS
+ * (quadratic term), and games-missed history scales gross by
+ * expected play rate vs baseline. Sanity target: Barrett gross in
+ * the low-20s, anchors unchanged.
+ */
+
+test("0.12.1: Barrett gross lands in the low-20s", () => {
+  const barrett = player("TOR", "rj-barrett");
+  const profile = defaultSurplusProfile(barrett)!;
+  // Compounding inefficiency: 52.1% TS vs 57.5% mean is a ~0.76
+  // factor, not the old linear 0.88.
+  assert.ok(profile.efficiencyFactor < 0.8, profile.detail);
+  assert.ok(profile.efficiencyFactor > 0.7, profile.detail);
+  // History availability: 73 missed over 3 seasons = 70% play rate
+  // vs ~85% baseline.
+  assert.ok(profile.availabilityFactor > 0.8, profile.detail);
+  assert.ok(profile.availabilityFactor < 0.85, profile.detail);
+  assert.ok(profile.grossValue > 20_000_000, profile.detail);
+  assert.ok(profile.grossValue < 25_000_000, profile.detail);
+  // Theft verdict unchanged (and wider): Boozer + Jerome still dwarf him.
+  const evaluation = evaluateTrade(state, {
+    sides: [
+      { teamId: "TOR", outgoingPlayerIds: ["rj-barrett"] },
+      { teamId: "MEM", outgoingPlayerIds: ["cameron-boozer", "ty-jerome"] },
+    ],
+  });
+  assert.equal(evaluation.fairness.label, "theft", evaluation.fairness.summary);
+  assert.ok(evaluation.imbalanceDollars > 20_000_000);
+});
+
+test("0.12.1: anchors hold; inefficiency compounds only below the mean", () => {
+  const synth = (mpg: number, usage: number, ts: number, salary: number) =>
+    defaultSurplusProfile({
+      id: "synth",
+      name: "Synth",
+      salary,
+      fit: { age: 27, games: 30, minutesPerGame: mpg, usageRate: usage, trueShootingPct: ts },
+    })!;
+  // Starter anchor: 30 mpg / 20% usage / league-average TS ~$18M.
+  const starter = synth(30, 20, 0.575, 18_000_000);
+  assert.ok(starter.productionGross > 17_000_000, starter.detail);
+  assert.ok(starter.productionGross < 19_000_000, starter.detail);
+  assert.equal(starter.efficiencyFactor, 1);
+  assert.equal(starter.availabilityFactor, 1); // no history = neutral
+  // Cornerstone anchor: 35 mpg / 31% usage / 61% TS ~$50M, above-mean
+  // efficiency keeps the gentler linear slope.
+  const cornerstone = synth(35, 31, 0.61, 50_000_000);
+  assert.ok(cornerstone.productionGross > 47_000_000, cornerstone.detail);
+  assert.ok(cornerstone.productionGross < 53_000_000, cornerstone.detail);
+  // Symmetric TS gaps are not symmetric factors: -5.4 points costs
+  // far more than +5.4 points earns.
+  const below = synth(33.2, 26.6, 0.521, 29_616_071);
+  const above = synth(33.2, 26.6, 0.629, 29_616_071);
+  assert.ok(1 - below.efficiencyFactor > (above.efficiencyFactor - 1) * 1.5);
+  // Durable history earns no bonus (cap 1); chronic absence floors.
+  const durable = defaultSurplusProfile({
+    id: "durable",
+    name: "Durable",
+    salary: 20_000_000,
+    fit: { age: 27, games: 30, minutesPerGame: 30, usageRate: 20, trueShootingPct: 0.575 },
+    health: { gamesMissedLast3Seasons: 3 },
+  })!;
+  assert.equal(durable.availabilityFactor, 1);
+  const chronic = defaultSurplusProfile({
+    id: "chronic",
+    name: "Chronic",
+    salary: 20_000_000,
+    fit: { age: 27, games: 30, minutesPerGame: 30, usageRate: 20, trueShootingPct: 0.575 },
+    health: { gamesMissedLast3Seasons: 180 },
+  })!;
+  assert.equal(
+    chronic.availabilityFactor,
+    DEFAULT_SURPLUS_CONSTANTS.availabilityFactorMin,
+  );
+});
+
+test("0.12.1: all 30 team feeds top out even/lean, never lopsided/theft", () => {
+  for (const team of state.teams) {
+    const feed = generateTrades(state, { focusTeamId: team.id, maxResults: 1 });
+    assert.ok(feed.trades.length > 0, `${team.id} feed empty`);
+    const label = feed.trades[0]!.value.fairness.label;
+    assert.ok(
+      label === "even" || label === "lean",
+      `${team.id} #1 trade is ${label}: ${JSON.stringify(feed.trades[0]!.trade.sides)}`,
+    );
+  }
 });

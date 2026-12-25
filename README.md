@@ -231,14 +231,22 @@ evaluation.fairness.label;    // "even" | "lean" | "lopsided" | "theft"
   gap when production exceeds salary (bargain detection), ×0.35 when it
   falls short (the facts are offence/role only — no defence, spacing
   gravity or scheme value — so salary keeps more of the say on the
-  downside). Plus a **youth-potential premium** (max $18M × age factor
+  downside). Efficiency is asymmetric (0.12.1): above the 57.5% TS
+  mean the factor is linear, below it inefficiency compounds
+  (quadratic term) — volume no longer flatters the inefficient
+  scorer. And when games-missed history is modelled, gross scales
+  by expected play rate vs the ~85% baseline (capped at 1, floored
+  at 0.65; no history is neutral, never a healthy bonus). RJ Barrett
+  (33.2 mpg, 26.6% usage, 52.1% TS, 73 games missed over three
+  seasons, $29.6M expiring) prices at ~$23.2M gross, not his salary.
+  Plus a **youth-potential premium** (max $18M × age factor
   decaying 19→25 × role-evidence factor × control-years factor ×
   efficiency): Boozer (19, 29.7 mpg, 25% usage, 4 years control) earns
-  ~$15.1M of premium and ~$40.6M total modelled surplus; Gradey Dick
+  ~$14.6M of premium and ~$38.5M total modelled surplus; Gradey Dick
   (23, 15 mpg, expiring rookie deal) earns ~$0.14M and prices below his
   salary (gross ~$6.3M vs $7.13M) — potential decays with age, bench
   role and shrinking control, so he is priced as what he is now.
-  Barrett-for-Boozer+Jerome now grades **theft** (imbalance ~$69M).
+  Barrett-for-Boozer+Jerome now grades **theft** (imbalance ~$73M).
   Without fit facts — or with `options.defaultSurplusModel: false` —
   the default is the old salary-as-value (gross = salary, surplus ~0
   before contract structure). Every line item says which default priced
