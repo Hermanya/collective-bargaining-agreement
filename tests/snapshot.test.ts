@@ -84,6 +84,20 @@ test("snapshot: restrictions overlay landed", () => {
   assert.equal(find("GSW", "stephen-curry").tradeEligibleDate, "2027-03-25");
   assert.equal(find("SAS", "victor-wembanyama").poisonPillIncomingSalary, 44_470_841);
   assert.equal(find("NOP", "jalen-green").aggregationLockedUntil, "2027-02-03");
+  // Dec 27, 2026 JJNBA refresh: aggregation locks end before the deadline,
+  // extension restrictions landed, precise dates beat coarse cap-sheet notes.
+  // The Feb 10 aggregation locks sit on players who moved after the Dec 6
+  // payrolls, so they are unapplied and named in metadata, not forced.
+  assert.ok(
+    LEAGUE_2026_27_SNAPSHOT_META.notes.some((n) => n.includes("Jordan Poole") && n.includes("restriction not applied")),
+  );
+  assert.ok(
+    LEAGUE_2026_27_SNAPSHOT_META.notes.some((n) => n.includes("Gary Trent Jr.") && n.includes("restriction not applied")),
+  );
+  assert.equal(find("CLE", "donovan-mitchell").tradeEligibleDate, "2027-01-08");
+  assert.equal(find("NYK", "karl-anthony-towns").tradeEligibleDate, "2027-06-24");
+  assert.equal(find("BOS", "payton-pritchard").tradeEligibleDate, "2027-04-16");
+  assert.equal(find("MIN", "jaden-mcdaniels").tradeEligibleDate, "2027-04-19");
   const restricted = teams.flatMap((t) =>
     t.players.filter(
       (p) => p.tradeEligibleDate || p.aggregationLockedUntil || p.noTradeClause || p.poisonPillIncomingSalary,
@@ -94,10 +108,11 @@ test("snapshot: restrictions overlay landed", () => {
 
 test("snapshot: metadata carries provenance and coverage", () => {
   const meta = LEAGUE_2026_27_SNAPSHOT_META;
-  assert.equal(meta.asOf, "2026-12-24");
+  assert.equal(meta.asOf, "2026-12-28");
+  assert.equal(meta.restrictionsAsOf, "2026-12-27");
   assert.equal(meta.payrollsAsOf, "2026-12-06");
   assert.ok(meta.sources.length >= 4);
-  assert.equal(meta.picksAsOf, "2026-12-24");
+  assert.equal(meta.picksAsOf, "2026-12-28");
   assert.equal(meta.coverage.teams, 30);
   assert.equal(meta.coverage.standardContractPlayers, 436);
   assert.ok(meta.accuracyTier.length > 20);
@@ -108,5 +123,5 @@ test("snapshot: leagueSnapshot2026_27 returns a fresh copy", () => {
   const a = leagueSnapshot2026_27();
   a.teams[0]!.payroll = 1;
   assert.notEqual(leagueSnapshot2026_27().teams[0]!.payroll, 1);
-  assert.equal(a.date, "2026-12-24");
+  assert.equal(a.date, "2026-12-28");
 });

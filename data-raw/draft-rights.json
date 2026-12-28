@@ -1,7 +1,7 @@
 {
- "asOf": "2026-12-24",
+ "asOf": "2026-12-28",
  "source": "https://www.basketball-reference.com/draft/draft_rights.html",
- "notes": "Basketball-Reference draft-rights table, transcribed Dec 24, 2026. Source omits retired/longtime-inactive players, so this is the active stash list, not every historical right (RealGM retains more, e.g. older Knicks rights). Teams not listed hold no active draft rights per this source.",
+ "notes": "Basketball-Reference draft-rights table, transcribed Dec 24, 2026 and re-verified unchanged Dec 28, 2026 (49 rights). Source omits retired/longtime-inactive players, so this is the active stash list, not every historical right (RealGM retains more, e.g. older Knicks rights). Teams not listed hold no active draft rights per this source.",
  "rights": [
   {
    "teamId": "BOS",

@@ -136,7 +136,7 @@ test("MCP server: initialize, tools/list, validate_trade Davis fixture", async (
       arguments: { teamIds: ["TOR"], includeRosters: true },
     });
     const leaguePayload = league.result.structuredContent;
-    assert.equal(leaguePayload.meta.asOf, "2026-12-24");
+    assert.equal(leaguePayload.meta.asOf, "2026-12-28");
     assert.equal(leaguePayload.teams.length, 1);
     assert.equal(leaguePayload.teams[0].payroll, 208_051_402);
     assert.equal(leaguePayload.teams[0].hardCap, "first");

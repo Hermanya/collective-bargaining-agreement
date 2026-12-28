@@ -33,7 +33,7 @@ test("snapshot fit coverage: 416 of 436 with facts, gaps named, standings all 30
   // Gaps are players with no stat row (not yet played), named in metadata.
   assert.match(String(LEAGUE_2026_27_SNAPSHOT_META.coverage.fit), /416 of 436/);
   assert.match(LEAGUE_2026_27_SNAPSHOT_META.notes.join("\n"), /Jimmy Butler \(GSW\)/);
-  assert.match(LEAGUE_2026_27_SNAPSHOT_META.notes.join("\n"), /Karl-Anthony Towns.*NOT in this snapshot/);
+  assert.match(LEAGUE_2026_27_SNAPSHOT_META.notes.join("\n"), /Karl-Anthony Towns.*contract years\/salaries still predate the extension/);
   // Spot checks against published tables (Dec 24, 2026).
   const derozan = player("DEN", "demar-derozan");
   assert.deepEqual(
