@@ -40,7 +40,7 @@ import {
 
 export const SERVER_INFO = {
   name: "collective-bargaining-agreement",
-  version: "0.15.0",
+  version: "0.15.1",
 } as const;
 
 export type ToolResult = {
@@ -82,7 +82,8 @@ const playerSchema = {
   properties: {
     id: { type: "string", description: "Stable id referenced by the trade, e.g. 'anthony-davis'." },
     name: { type: "string" },
-    salary: { ...money, description: "Current-season salary; the sender's outgoing matching figure." },
+    salary: { ...money, description: "Current-season Salary (2023 CBA Art. VII §3(d)(1): base + likely bonuses, unlikely excluded); the salary-matching figure for sender and receiver." },
+    unlikelyBonuses: { ...money, description: "Current-season unlikely Performance Bonuses (Art. I §1(eeee)): excluded from matching Salary (§3(d)) but included in Apron Team Salary (§2(e)(1)(i)), so they move with the player for apron/hard-cap payroll. Omit when unknown." },
     tradeKickerPct: { type: "number", description: "Trade bonus as a fraction of salary, e.g. 0.05. Receiver counts salary + kicker." },
     noTradeClause: { type: "boolean" },
     poisonPillIncomingSalary: { ...money, description: "Poison-pill contracts: receiver counts this average instead of current salary." },
@@ -123,7 +124,7 @@ const playerSchema = {
       description: "Contract-length facts: drives multi-year surplus in evaluate_trade and expiring/extension signals in generate_trades. The built-in snapshot populates it for 433 of 436 players (Basketball-Reference salaries by season, Massiveball option markers, Hoops Rumors extension trackers; see league_snapshot metadata). Omit when unknown — absence means unknown, never asserted false.",
       properties: {
         yearsRemaining: { type: "integer", description: "Seasons remaining including the current one. 1 = expiring." },
-        salariesByYear: { type: "array", items: money, description: "Base salary per remaining season, current first. May differ from salary (apron figure incl. unlikely bonuses) in year one." },
+        salariesByYear: { type: "array", items: money, description: "Published salary per remaining season, current first. May differ from salary in year one where the snapshot figure is an apron figure; see unlikelyBonuses." },
         options: {
           type: "array",
           description: "Future option years only; year is the season start year (2027 = 2027-28).",
