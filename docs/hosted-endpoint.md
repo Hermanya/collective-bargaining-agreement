@@ -94,8 +94,8 @@ actual minified esbuild bundle driven as a worker `fetch` in Node:
   evaluate_trade, league_snapshot, explain_rules, demo_davis_trade,
   replay_validation, max_incoming_salary
 - `tools/call validate_trade` (Poeltl+Barrett for Davis, snapshot) →
-  `legal: false`, violations `salary-matching:8376897
-  hard-cap:8376897 roster-size:1` — identical to stdio/fixture
+  `legal: false`, violations `salary-matching:4276897
+  hard-cap:4276897 roster-size:1` — identical to stdio/fixture
 - `tools/call league_snapshot` (TOR, WAS) → payrolls 208051402 /
   194462525
 - `GET /cba-mcp` → 200 description JSON; `OPTIONS` → 204 + CORS

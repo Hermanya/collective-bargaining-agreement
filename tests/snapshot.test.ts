@@ -74,7 +74,7 @@ test("snapshot: Davis two-team package is illegal on snapshot data too", () => {
   assert.equal(result.legal, false);
   const hardCap = result.violations.find((v) => v.rule === "hard-cap" && v.teamId === "TOR");
   assert.ok(hardCap, "expected Toronto hard-cap violation");
-  assert.equal(hardCap.shortfall, 8_376_897);
+  assert.equal(hardCap.shortfall, 4_276_897);
 });
 
 test("snapshot: restrictions overlay landed", () => {

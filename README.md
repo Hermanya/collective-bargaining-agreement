@@ -8,7 +8,7 @@ zero-dependency; only the MCP entry imports the SDK.
 
 The point is structured violations, not booleans. Every failure is
 `{ rule, teamId, detail, shortfall }` — "Toronto is hard-capped at the first
-apron; resulting payroll exceeds it by $8,376,897" — because that shortfall
+apron; resulting payroll exceeds it by $4,276,897" — because that shortfall
 number is what autocomplete and good UI are built on.
 
 ```ts
@@ -22,7 +22,7 @@ const result = validateTrade(
   ]},
 );
 result.legal;        // false
-result.violations;   // [{ rule: "hard-cap", teamId: "TOR", shortfall: 8376897, ... }, ...]
+result.violations;   // [{ rule: "hard-cap", teamId: "TOR", shortfall: 4276897, ... }, ...]
 result.explanation;  // human-readable lines, generated from the same objects
 ```
 
@@ -664,8 +664,12 @@ Provenance and limits, plainly:
   own picks count as held while the conveyance right sits elsewhere as
   conditional, and unsettled obligations can appear in two years.
   `payroll` is Apron Team Salary, so it exceeds the sum of modelled
-  salaries by each team's dead money plus unlikely bonuses — that gap is
-  reported per team as `teamNotes[team].unmodelledPayroll`, not itemised.
+  apron salaries (salary + modelled unlikely bonuses) by each team's
+  dead money plus unmodelled unlikely bonuses — that gap is reported
+  per team as `teamNotes[team].unmodelledPayroll`, not itemised.
+  Sourced unlikely bonuses are modelled for Toronto only (Barrett
+  $3.6M, Quickley $2.5M, Poeltl $0.5M, Sportsnet) as
+  `Player.unlikelyBonuses`.
   Verify any single figure against a second source before relying on it.
 - **Not modelled**: guarantees/guarantee dates, mutual options (no mutual
   type in the option union), extensions signed before the 2025/26 league
@@ -698,15 +702,29 @@ contract API — so consumers can still bring their own dataset and override
 the snapshot. The package ships types, season constants, the snapshot above,
 and one sample fixture (`torontoWashingtonFixture()`).
 
-- `TeamState.payroll` is **Apron Team Salary** — the figure aprons and hard
-  caps test against (includes unlikely bonuses etc.) — not raw cap payroll.
-- `Player.salary` is the current-season salary and the sender's outgoing
-  matching figure. The receiver's incoming figure adds any trade kicker, or
-  uses `poisonPillIncomingSalary` for poison-pill contracts.
+- `TeamState.payroll` is **Apron Team Salary** (2023 CBA Art. VII
+  §2(e)(1)) — the figure aprons and hard caps test against — not raw
+  cap payroll.
+- `Player.salary` is current-season **Salary** in the CBA sense
+  (Art. VII §3(d)(1): base plus likely Performance Bonuses; unlikely
+  bonuses excluded) and is the salary-matching figure for both sides
+  (§6(j)). The receiver's incoming matching figure adds any trade
+  kicker, or uses `poisonPillIncomingSalary` for poison-pill contracts.
+- `Player.unlikelyBonuses` (optional, 0.16.0) carries current-season
+  unlikely Performance Bonuses (Art. I §1(eeee)). They do not count in
+  matching, but Apron Team Salary adds them back (§2(e)(1)(i)), so
+  apron payroll moves by `salary + unlikelyBonuses` when a player is
+  traded — the sender gets the full relief, the receiver takes the
+  full charge. Before 0.16.0 only `salary` moved, stranding a traded
+  player's unlikely bonuses in the sender's payroll and falsely
+  failing hard-cap-legal trades (Barrett's $3.6M). Absence means
+  unmodelled, never zero; team-related bonus reclassification when a
+  player changes teams is not modelled.
 - `Player.contract` (optional) carries contract-length facts:
   `yearsRemaining` including the current season, `salariesByYear` (base
   salary per remaining season, current first — may differ from
-  `Player.salary` by unlikely bonuses), future `options`
+  `Player.salary` where the snapshot figure is an apron figure),
+  future `options`
   (`{ year, type: "player" | "team" | "eto" }`, year = season start year),
   a signed `extension` (`{ signedDate?, startsYear, years, totalValue? }`),
   `extensionEligible` where sourced, and `freeAgencyYear` (option years
@@ -741,8 +759,11 @@ and one sample fixture (`torontoWashingtonFixture()`).
   strict 100% above the first apron. Expanded matching cannot itself push a
   team over the first apron.
 - **Hard caps**: existing first/second-apron hard caps enforced with exact
-  shortfalls; warnings when a trade triggers a new hard cap (expanded
-  exception → first apron; aggregation or sending cash → second apron).
+  shortfalls on Apron Team Salary after the trade (Art. VII §2(e)),
+  including unlikely bonuses moving with traded players
+  (§2(e)(1)(i) vs §3(d)(1)); warnings when a trade triggers a new hard
+  cap (expanded exception → first apron; aggregation or sending cash →
+  second apron).
 - **Aggregation**: banned for teams finishing above the second apron;
   recently-acquired aggregation locks (`aggregationLockedUntil`).
 - **Cash**: season limit ($8.495M in 2026-27) and the second-apron cash ban.
@@ -1011,10 +1032,10 @@ fixture is the worked example.
 `npm run demo` — the Anthony Davis scenario:
 
 ```
-TOR: out $49,116,071, in $58,456,566 (max $50,079,669), payroll $208,051,402 -> $217,391,897, roster 14 -> 13.
-WAS: out $58,456,566, in $50,091,071 (max $73,009,041), payroll $194,462,525 -> $186,097,030, roster 15 -> 16.
-ILLEGAL [salary-matching] TOR takes back $58,456,566 against $49,116,071 outgoing; the first-apron ceiling (100% matching above the first apron) allows at most $50,079,669. Shortfall: $8,376,897.
-ILLEGAL [hard-cap] TOR is hard-capped at the first apron ($209,015,000); resulting payroll $217,391,897 exceeds it. Shortfall: $8,376,897.
+TOR: out $49,116,071, in $58,456,566 (max $54,179,669), payroll $208,051,402 -> $213,291,897, roster 14 -> 13.
+WAS: out $58,456,566, in $50,091,071 (max $73,009,041), payroll $194,462,525 -> $190,197,030, roster 15 -> 16.
+ILLEGAL [salary-matching] TOR takes back $58,456,566 against $49,116,071 outgoing; the first-apron ceiling (100% matching above the first apron) allows at most $54,179,669. Shortfall: $4,276,897.
+ILLEGAL [hard-cap] TOR is hard-capped at the first apron ($209,015,000); resulting payroll $213,291,897 exceeds it. Shortfall: $4,276,897.
 ILLEGAL [roster-size] WAS would carry 16 standard contracts; the maximum is 15. 1 player(s) must be waived or rerouted.
 Verdict: ILLEGAL — 3 violation(s).
 ```

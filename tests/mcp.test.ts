@@ -76,7 +76,7 @@ test("MCP server: initialize, tools/list, validate_trade Davis fixture", async (
     assert.equal(payload.legal, false);
     const hardCap = payload.violations.find((v: any) => v.rule === "hard-cap");
     assert.ok(hardCap, "expected a hard-cap violation");
-    assert.equal(hardCap.shortfall, 8_376_897);
+    assert.equal(hardCap.shortfall, 4_276_897);
 
     const complete = await send("tools/call", {
       name: "complete_trade",
@@ -128,7 +128,7 @@ test("MCP server: initialize, tools/list, validate_trade Davis fixture", async (
     assert.equal(
       snapCall.result.structuredContent.violations.find((v: any) => v.rule === "hard-cap")
         .shortfall,
-      8_376_897,
+      4_276_897,
     );
 
     const league = await send("tools/call", {

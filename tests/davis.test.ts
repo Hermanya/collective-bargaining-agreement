@@ -18,11 +18,12 @@ test("Davis to Toronto for Poeltl + Barrett is illegal: hard cap and matching", 
   const matching = tor.find((v) => v.rule === "salary-matching");
   assert.ok(hardCap, "expected a hard-cap violation for TOR");
   assert.ok(matching, "expected a salary-matching violation for TOR");
-  // 208,051,402 - 49,116,071 + 58,456,566 = 217,391,897; over the
-  // 209,015,000 first-apron hard cap by 8,376,897.
-  assert.equal(hardCap.shortfall, 8_376_897);
-  assert.equal(matching.shortfall, 8_376_897);
-  assert.equal(result.resultingPayrolls["TOR"], 217_391_897);
+  // Apron payroll: 208,051,402 - (49,116,071 salary + 4,100,000 unlikely
+  // bonuses, Art. VII §2(e)(1)(i)) + 58,456,566 = 213,291,897; over the
+  // 209,015,000 first-apron hard cap by 4,276,897.
+  assert.equal(hardCap.shortfall, 4_276_897);
+  assert.equal(matching.shortfall, 4_276_897);
+  assert.equal(result.resultingPayrolls["TOR"], 213_291_897);
 });
 
 test("Davis to Toronto for Poeltl + Quickley is also illegal", () => {
@@ -36,8 +37,9 @@ test("Davis to Toronto for Poeltl + Quickley is also illegal", () => {
   assert.equal(result.legal, false);
   const hardCap = result.violations.find((v) => v.teamId === "TOR" && v.rule === "hard-cap");
   assert.ok(hardCap);
-  // 208,051,402 - 52,000,000 + 58,456,566 = 214,507,968; over by 5,492,968.
-  assert.equal(hardCap.shortfall, 5_492_968);
+  // Apron payroll: 208,051,402 - (52,000,000 + 3,000,000 unlikely) +
+  // 58,456,566 = 211,507,968; over by 2,492,968.
+  assert.equal(hardCap.shortfall, 2_492_968);
 });
 
 test("both guards + Poeltl straight to Washington breaks Washington's hard cap and roster", () => {
@@ -85,6 +87,7 @@ test("three-team construction with a cap-room facilitator is legal", () => {
 
   assert.deepEqual(result.violations, []);
   assert.equal(result.legal, true);
-  // TOR: 208,051,402 - 81,616,071 + (58,456,566 + 5,000,000) = 189,891,897
-  assert.equal(result.resultingPayrolls["TOR"], 189_891_897);
+  // TOR apron: 208,051,402 - (81,616,071 + 6,600,000 unlikely) +
+  // (58,456,566 + 5,000,000) = 183,291,897
+  assert.equal(result.resultingPayrolls["TOR"], 183_291_897);
 });

@@ -42,6 +42,13 @@ if (teams.length !== 30) {
 }
 
 const restrictions = JSON.parse(readFileSync(join(rawDir, "restrictions.json"), "utf8"));
+// Unlikely-bonus overlay (0.16.0): sourced current-season unlikely
+// Performance Bonuses (CBA Art. VII §3(d) / §2(e)(1)(i)). Only listed
+// players are modelled; absence is unmodelled, never zero.
+const incentivesData = JSON.parse(readFileSync(join(rawDir, "incentives.json"), "utf8"));
+const incentivesOverlay = new Map(
+  incentivesData.players.map((r) => [`${r.teamId}:${norm(r.name)}`, r]),
+);
 const overlay = new Map();
 for (const r of restrictions.players) overlay.set(`${r.teamId}:${norm(r.name)}`, r);
 
@@ -334,6 +341,8 @@ for (const team of teams) {
     parseNoteRestrictions(p);
     // Team-page notes sometimes encode restrictions in prose; surface them.
     if (p.notes && /no-trade|can block/i.test(p.notes)) p.noTradeClause = true;
+    const incentive = incentivesOverlay.get(`${team.teamId}:${norm(p.name)}`);
+    if (incentive) p.unlikelyBonuses = incentive.unlikelyBonuses;
     const contract = contractFor(team.teamId, p);
     if (contract) p.contract = contract;
     const health = healthFor(team.teamId, p);
@@ -352,7 +361,8 @@ for (const team of teams) {
       source: "Basketball-Reference 2026-27 standings, Dec 24, 2026",
     };
   }
-  const salarySum = team.players.reduce((s, p) => s + p.salary, 0);
+  // Apron-basis sum: salary + modelled unlikely bonuses (§2(e)(1)(i)).
+  const salarySum = team.players.reduce((s, p) => s + p.salary + (p.unlikelyBonuses ?? 0), 0);
   report.push({
     teamId: team.teamId,
     players: team.players.length,
@@ -532,6 +542,7 @@ const pickLiteral = (p) => `        ${JSON.stringify(p)},`;
 
 const playerLiteral = (p) => {
   const parts = [`id: ${JSON.stringify(p.id)}`, `name: ${JSON.stringify(p.name)}`, `salary: ${p.salary}`];
+  if (p.unlikelyBonuses) parts.push(`unlikelyBonuses: ${p.unlikelyBonuses}`);
   if (p.tradeKickerPct) parts.push(`tradeKickerPct: ${p.tradeKickerPct}`);
   if (p.noTradeClause) parts.push(`noTradeClause: true`);
   if (p.poisonPillIncomingSalary) parts.push(`poisonPillIncomingSalary: ${p.poisonPillIncomingSalary}`);
@@ -679,6 +690,12 @@ const meta = {
       figuresAsOf: fitStandings.asOf,
     },
     {
+      name: "Sportsnet Raptors roster breakdown",
+      url: "https://www.sportsnet.ca/nba/article/raptors-roster-breakdown-only-14-players-tax-vs-apron-deadline-importance-and-more/",
+      provides: "Toronto unlikely incentives included in Apron Team Salary (Barrett $3.6M, Quickley $2.5M, Poeltl $0.5M); modelled as Player.unlikelyBonuses (CBA Art. VII §2(e)(1)(i) / §3(d)). Other teams' unlikely bonuses are unmodelled and remain in teamNotes.unmodelledPayroll.",
+      figuresAsOf: incentivesData.asOf,
+    },
+    {
       name: "Hoops Rumors extension trackers",
       url: "https://www.hoopsrumors.com/2026/07/2026-27-nba-contract-extension-tracker.html",
       provides: "Signed extensions from the 2025/26 and 2026/27 league years (years, start season, reported total; maximum-salary totals are projections) and the unsigned rookie-scale extension-eligible list.",
@@ -700,6 +717,7 @@ const meta = {
     health: `${healthCoverage.statusModelled} of ${totalPlayers} players with a current reported status as of ${healthData.asOf} (${healthCoverage.questionable} questionable, ${healthCoverage.out} out, ${healthCoverage.seasonEnding} season-ending); ${healthCoverage.historyModelled} with 3-season games-missed history (top 100 by snapshot salary); ${healthCoverage.unmatched.length} injury listings matched no standard-contract player (two-way/not rostered): ${healthCoverage.unmatched.join(", ") || "none"}. Players with no health entry are unknown, not asserted healthy`,
     fit: `${fitCoverage.modelled} of ${totalPlayers} players with position/age/season-to-date minutes, usage, scoring and efficiency facts (${fitCoverage.withUsage} with usage rate) as of ${fitPergame.asOf}; gaps: ${fitCoverage.gaps.join(", ") || "none"}. Statistics, not ratings`,
     standings: `all 30 teams with record + conference rank as of ${fitStandings.asOf}`,
+    unlikelyBonuses: `${incentivesData.players.length} players with sourced current-season unlikely bonuses modelled (Toronto only: Barrett, Quickley, Poeltl); all other teams' unlikely bonuses unmodelled, inside teamNotes.unmodelledPayroll`,
     cashSentThisSeason: "not modelled (assumed 0)",
   },
   accuracyTier:
@@ -707,7 +725,7 @@ const meta = {
     `${contractCoverage.exactSalaryMatch} exact current-salary matches, ${contractCoverage.salaryMismatch.length} apron-vs-base differences listed in notes, ${contractCoverage.gaps.length} gaps). ` +
     "Health is tier B-: current status is a Dec 24, 2026 snapshot of reported ESPN/CBS listings (return dates are the sources' estimates/earliest dates, not promises; day-to-day listings move fast), and history is games not played for any reason (injury, rest, coach's decision, suspension), not an injury count. " +
     "Fit/standings are tier B: Basketball-Reference published tables through Dec 24, 2026, transcribed as-is (position is primary position only; usage/TS% are season-to-date and move nightly; standings are a Dec 24 snapshot). " +
-    "Overall B — single-source transcription of published cap sheets and pick tables, cross-checked for internal consistency (salary sums vs payroll, Toronto vs hand-built fixture, pick census per year/round). Payroll is Apron Team Salary and exceeds the sum of modelled salaries by each team's dead money plus unlikely bonuses; that gap is reported per team in teamNotes.unmodelledPayroll and is not itemised. Picks are tier B-: held/conditional counts and prose encumbrances from RealGM; complex conditional-conveyance chains (rollovers, least/most-favourable webs) are described, not executed, and structured protection/original-team fields are parsed only where the cell is simple.",
+    "Overall B — single-source transcription of published cap sheets and pick tables, cross-checked for internal consistency (salary sums vs payroll, Toronto vs hand-built fixture, pick census per year/round). Payroll is Apron Team Salary (Art. VII §2(e)(1)) and exceeds the sum of modelled apron salaries (salary + modelled unlikely bonuses) by each team's dead money plus unmodelled unlikely bonuses; that gap is reported per team in teamNotes.unmodelledPayroll and is not itemised. Picks are tier B-: held/conditional counts and prose encumbrances from RealGM; complex conditional-conveyance chains (rollovers, least/most-favourable webs) are described, not executed, and structured protection/original-team fields are parsed only where the cell is simple.",
   notes: [
     "Payrolls/rosters are as of Dec 6, 2026 (Sports Bugle pages re-verified unchanged Dec 28, 2026 — the source still publishes Dec 6 figures); restrictions overlay is as of Dec 27, 2026 (JJNBA); draft-pick holdings and draft rights re-verified unchanged Dec 28, 2026. Contract/health/fit/standings overlays remain as of Dec 24, 2026. In-season moves after Dec 6 may not be reflected in rosters — e.g. Gary Trent Jr. was released by Milwaukee Dec 25 and signed a Portland minimum, but the Dec 6 payrolls still carry him in Milwaukee (barred from trade there) and not in Portland; his Portland restriction is listed unapplied below.",
     "Pick model: held rights (including swap rights and protected picks the holder controls) are tradable and satisfy Stepien; conditional rights may not convey and do not. Held counts can exceed 30 in a round/year because protected own picks count held while the conveyance right sits elsewhere as conditional, and unsettled obligations can appear in two years (e.g. Miami 2027/2028).",
@@ -716,12 +734,13 @@ const meta = {
     "\"Cannot be traded this season\" is modelled as tradeEligibleDate 2027-07-01 (next league year) only where no precise JJNBA date exists; a precise tracker date wins over the coarse cap-sheet note.",
     "Restrictions refresh Dec 27, 2026 (JJNBA): aggregation locks for the December trades (Poole, Murphy, Gordon, Derrick Jones Jr., Dunn, Hachimura, Nnaji, Porter Jr., Mann) now end Feb 10, 2027 — before the Feb 11 deadline — and Gordon/Jones/Dunn/Hachimura/Nnaji carry no solo trade-eligibility date. Added: Donovan Mitchell (Jan 8, 2027), Pelle Larsson (Mar 22, 2027), Jaden McDaniels (Apr 19, 2027), Karl-Anthony Towns (Jun 24, 2027). Naji Marshall dropped off the JJNBA list; his Feb 2, 2027 date remains modelled from the Sports Bugle cap-sheet note (extension signed Aug 2, 2026) — sources disagree and the more restrictive reading is kept.",
     ...unappliedRestrictions,
-    `Contract years (0.9.0): yearsRemaining counts the current season; freeAgencyYear assumes option years are played out (a player option/ETO can bring free agency forward). salariesByYear is published base salary and can differ from Player.salary (Apron Team Salary figure, incl. unlikely bonuses) — ${contractCoverage.salaryMismatch.length} such differences: ${contractCoverage.salaryMismatch.join("; ") || "none"}.`,
+    `Contract years (0.9.0): yearsRemaining counts the current season; freeAgencyYear assumes option years are played out (a player option/ETO can bring free agency forward). salariesByYear is published base salary and can differ from Player.salary (snapshot salary, an apron figure for some players) — ${contractCoverage.salaryMismatch.length} such differences: ${contractCoverage.salaryMismatch.join("; ") || "none"}.`,
     `Contract gaps (no published contract row matched; contract omitted, never invented): ${contractCoverage.gaps.join(", ") || "none"}.`,
     `Players whose team differs between the Dec 6 payroll snapshot and Dec 24 contract tables (contract still applied by salary/name match): ${contractCoverage.teamMismatch.join("; ") || "none"}.`,
     "Signed extensions are modelled only for the 2025/26 and 2026/27 league years (Hoops Rumors trackers); older extensions already running are not flagged as extensions, though their years/salaries are in salariesByYear. Mutual options (e.g. Podziemski, Pritchard final years) are not modelled — the option type union has no mutual. Extension-eligible is set only for the 14 unsigned rookie-scale players Hoops Rumors names; absence means unknown, not ineligible.",
     `Health (0.10.0): status as reported Dec 24, 2026 only — a player absent from the injury lists has no status entry and is unknown, never asserted healthy. Alex Caruso (off the injury report for Dec 25) and Andrew Wiggins (available Dec 23; Heat listed none Dec 24) are deliberately not listed. Jakob Poeltl was questionable on Dec 23 and then ruled out that evening (third straight miss), so he is modelled out, not questionable. History covers the top 100 snapshot salaries only; gamesMissed = 82 - gamesPlayed per Basketball-Reference season tables and counts absences for any reason. Haliburton, Kyrie Irving and VanVleet have no 2025-26 appearances in the season table (0 played, 82 missed). Injury listings matching no standard-contract player: ${healthCoverage.unmatched.join(", ") || "none"}. Status team mismatches vs Dec 6 payrolls: ${healthCoverage.teamMismatch.join("; ") || "none"}.`,
     `Fit (0.11.0): position/age/games/minutes/points from Basketball-Reference per-game table and usage/true-shooting from the advanced table, games through Dec 24, 2026. Traded players' combined rows are omitted by the source transcription; the row for the player's Dec 6 snapshot team is used, else the unique/most-games row. Fit gaps (no stat row matched; fit omitted, never invented): ${fitCoverage.gaps.join(", ") || "none"}. Team mismatches vs Dec 6 payrolls: ${fitCoverage.teamMismatch.join("; ") || "none"}. Karl-Anthony Towns' four-year $220M Knicks extension agreed Dec 24, 2026: his trade restriction (not before Jun 24, 2027) is modelled from the Dec 27 JJNBA tracker, but contract years/salaries still predate the extension (Dec 24 contract tables) — not hand-edited.`,
+    "Unlikely bonuses (0.16.0): Player.unlikelyBonuses carries sourced current-season unlikely Performance Bonuses (Toronto: Barrett $3.6M, Quickley $2.5M, Poeltl $0.5M, Sportsnet). Per the 2023 CBA they are excluded from Salary/matching (Art. VII §3(d)(1)) but included in Apron Team Salary (§2(e)(1)(i)), so apron payroll moves by salary + unlikelyBonuses when a player is traded. Other teams' unlikely bonuses are unmodelled and remain in teamNotes.unmodelledPayroll; a trade bringing in a player with unmodelled unlikely bonuses understates the receiver's payrollAfter. Team-related bonus reclassification on a change of teams is not modelled.",
     "Standings (0.11.0): Basketball-Reference homepage standings as of Dec 24, 2026 (site updated that evening); conference rank 1-15 each conference.",
     "Facts compiled from public sources. Not affiliated with the NBA. Verify against a second source before relying on any single figure.",
   ],

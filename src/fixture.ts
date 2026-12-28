@@ -10,7 +10,9 @@ import type { LeagueState } from "./types.ts";
  *   figures as of Dec 6, 2026). Salaries: Kawhi Leonard $50,300,000,
  *   Scottie Barnes $41,754,690, Immanuel Quickley $32,500,000,
  *   RJ Barrett $29,616,071, Jakob Poeltl $19,500,000 (5% trade bonus
- *   per sportsbugle.com). Roster 14/15.
+ *   per sportsbugle.com). Unlikely incentives in the apron figure
+ *   (Sportsnet): Barrett $3.6M, Quickley $2.5M, Poeltl $0.5M — modelled
+ *   as unlikelyBonuses (CBA Art. VII §2(e)(1)(i) / §3(d)). Roster 14/15.
  * - Washington payroll/apron salary $194,462,525, hard-capped at the first
  *   apron, $14,552,475 of room (capsheets.com / fanspo.com, Dec 2026).
  *   Anthony Davis $58,456,566 in 2026-27, $62,786,682 player option
@@ -35,12 +37,13 @@ export function torontoWashingtonFixture(): LeagueState {
         players: [
           { id: "kawhi-leonard", name: "Kawhi Leonard", salary: 50_300_000 },
           { id: "scottie-barnes", name: "Scottie Barnes", salary: 41_754_690 },
-          { id: "immanuel-quickley", name: "Immanuel Quickley", salary: 32_500_000 },
-          { id: "rj-barrett", name: "RJ Barrett", salary: 29_616_071 },
+          { id: "immanuel-quickley", name: "Immanuel Quickley", salary: 32_500_000, unlikelyBonuses: 2_500_000 },
+          { id: "rj-barrett", name: "RJ Barrett", salary: 29_616_071, unlikelyBonuses: 3_600_000 },
           {
             id: "jakob-poeltl",
             name: "Jakob Poeltl",
             salary: 19_500_000,
+            unlikelyBonuses: 500_000,
             tradeKickerPct: 0.05,
           },
         ],

@@ -156,10 +156,14 @@ test("Toronto feed has no duplicate deals; Hunter/Barrett appears once (0.12.2)"
   const movements = result.trades.map((t) => playerMovementKey(t.trade));
   assert.equal(new Set(canonical).size, canonical.length, "canonical duplicates");
   assert.equal(new Set(movements).size, movements.length, "player-movement duplicates");
+  // 0.16.0: Barrett's unlikely-bonus apron relief makes Hunter +
+  // minimum-filler variants legal, so Hunter can appear with distinct
+  // fillers (Cardwell / Plowden) — distinct player movements, asserted
+  // duplicate-free above, not duplicate deals.
   const hunter = result.trades.filter((t) =>
     t.trade.sides.some((s) => s.outgoingPlayerIds.includes("deandre-hunter")),
   );
-  assert.ok(hunter.length <= 1, `Hunter deal appears ${hunter.length} times`);
+  assert.ok(hunter.length >= 1, "Hunter deal missing from Toronto feed");
 });
 
 test("all 30 team feeds are duplicate-free (0.12.2)", () => {

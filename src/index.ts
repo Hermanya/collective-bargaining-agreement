@@ -96,8 +96,10 @@ export { torontoWashingtonFixture } from "./fixture.ts";
 export { REPLAY_SUMMARY, REPLAY_VALIDATION } from "./replay.ts";
 export type { ReplayEntry } from "./replay.ts";
 export {
+  apronSalaryOf,
   deriveSeasonCalendar,
   fmt,
+  incomingApronSalaryOf,
   incomingSalaryOf,
   maxIncomingSalary,
   outgoingSalaryOf,

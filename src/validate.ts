@@ -21,9 +21,10 @@ export function fmt(n: number): string {
   return `${sign}$${abs.toLocaleString("en-US")}`;
 }
 
-/** Salary figure the receiving team counts for matching and payroll:
- *  poison-pill average if set, plus any trade kicker. Two-way contracts
- *  count $0. */
+/** Salary figure the receiving team counts for matching (Art. VII
+ *  §6(j)): poison-pill average if set, plus any trade kicker. Unlikely
+ *  bonuses are excluded from Salary (Art. VII §3(d)(1)) and therefore
+ *  from matching. Two-way contracts count $0. */
 export function incomingSalaryOf(player: Player): number {
   if (player.contractType === "two-way") return 0;
   const base = player.poisonPillIncomingSalary ?? player.salary;
@@ -49,6 +50,28 @@ export function outgoingSalaryOf(
   return player.salary;
 }
 
+/** Apron Team Salary figure a player carries (2023 CBA Art. VII
+ *  §2(e)(1)(i)): Salary plus all Performance Bonuses excluded from
+ *  Salary under §3(d) — i.e. unlikely bonuses. This is the amount that
+ *  leaves the sender's apron payroll and joins the receiver's, which
+ *  is what hard-cap tests measure. Before 0.16.0 the validator moved
+ *  only `salary`, leaving a traded player's unlikely bonuses stranded
+ *  in the sender's payrollAfter (Toronto/Barrett: $3.6M), which
+ *  falsely failed hard-cap-legal trades. Two-way contracts count $0. */
+export function apronSalaryOf(player: Player): number {
+  if (player.contractType === "two-way") return 0;
+  return player.salary + (player.unlikelyBonuses ?? 0);
+}
+
+/** Apron payroll the receiving team takes on: incoming matching figure
+ *  (kicker/poison-pill included) plus unlikely bonuses, which count
+ *  toward Apron Team Salary (Art. VII §2(e)(1)(i)) even though they
+ *  are excluded from matching Salary (§3(d)(1)). */
+export function incomingApronSalaryOf(player: Player): number {
+  if (player.contractType === "two-way") return 0;
+  return incomingSalaryOf(player) + (player.unlikelyBonuses ?? 0);
+}
+
 function addOneYear(isoDate: string): string {
   const d = new Date(`${isoDate}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return isoDate;
@@ -66,14 +89,21 @@ function addOneYear(isoDate: string): string {
  * - Resulting payroll above the first apron: 100% of outgoing, no buffer.
  *
  * `payrollBefore` is Apron Team Salary before the trade.
+ * `outgoingApronSalary` is the apron payroll the outgoing players
+ * carry away (salary + unlikely bonuses, Art. VII §2(e)(1)(i)); it
+ * defaults to `outgoingSalary`. The apron ceiling on expanded
+ * matching must be measured after that full apron relief, not after
+ * matching salary alone — otherwise a hard-capped team trading a
+ * player with unlikely bonuses is denied room the CBA gives it.
  */
 export function maxIncomingSalary(
   constants: LeagueState["constants"],
   payrollBefore: number,
   outgoingSalary: number,
+  outgoingApronSalary: number = outgoingSalary,
 ): number {
   const { salaryCap, firstApron, matchingCushion, matchingBuffer } = constants;
-  const payrollWithoutOutgoing = payrollBefore - outgoingSalary;
+  const payrollWithoutOutgoing = payrollBefore - outgoingApronSalary;
 
   // Cap-room absorption: incoming that keeps the team at/below cap + buffer.
   const capRoomMax = salaryCap + matchingBuffer - payrollWithoutOutgoing;
@@ -460,10 +490,21 @@ export function validateTrade(state: LeagueState, trade: Trade): ValidationResul
       (sum, f) => sum + outgoingSalaryOf(f.player, trade.signAndTrades?.[f.player.id]),
       0,
     );
-    const outgoingPayrollSalary = outgoingStandard.reduce((sum, f) => sum + f.player.salary, 0);
+    // Apron payroll moves by apron salary (salary + unlikely bonuses,
+    // Art. VII §2(e)(1)(i)), not by matching salary (§3(d)(1) excludes
+    // unlikely bonuses from Salary). BYC shrinking likewise does not
+    // shrink apron relief.
+    const outgoingPayrollSalary = outgoingStandard.reduce(
+      (sum, f) => sum + apronSalaryOf(f.player),
+      0,
+    );
     const incomingSalary = incoming.reduce((sum, f) => sum + incomingSalaryOf(f.player), 0);
+    const incomingPayrollSalary = incoming.reduce(
+      (sum, f) => sum + incomingApronSalaryOf(f.player),
+      0,
+    );
 
-    const payrollAfter = team.payroll - outgoingPayrollSalary + incomingSalary;
+    const payrollAfter = team.payroll - outgoingPayrollSalary + incomingPayrollSalary;
     const rosterAfter =
       team.rosterCount -
       outgoingStandard.length +
@@ -570,7 +611,9 @@ export function validateTrade(state: LeagueState, trade: Trade): ValidationResul
       }
     }
     const matchableIncoming = Math.max(0, incomingSalary - exempt);
-    const maxIncoming = maxIncomingSalary(constants, team.payroll, outgoingSalary) + exempt;
+    const maxIncoming =
+      maxIncomingSalary(constants, team.payroll, outgoingSalary, outgoingPayrollSalary) +
+      exempt;
 
     resultingPayrolls[team.id] = payrollAfter;
 

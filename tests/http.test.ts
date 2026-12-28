@@ -91,9 +91,9 @@ test("initialize -> tools/list -> validate_trade -> league_snapshot", async () =
   assert.equal(verdict.legal, false);
   assert.ok(
     verdict.violations.some(
-      (v) => v.rule === "hard-cap" && v.shortfall === 8_376_897,
+      (v) => v.rule === "hard-cap" && v.shortfall === 4_276_897,
     ),
-    "hard-cap violation with $8,376,897 shortfall",
+    "hard-cap violation with $4,276,897 shortfall",
   );
 
   const snapshot = await rpc("tools/call", {

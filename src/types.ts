@@ -52,10 +52,10 @@ export interface ContractExtension {
 export interface PlayerContract {
   /** Seasons remaining including the current one. 1 = expiring. */
   yearsRemaining: number;
-  /** Salary per remaining season, current season first. Base salary as
-   *  published; may differ from Player.salary (the apron figure, which can
-   *  include unlikely bonuses) in the current season. Length should equal
-   *  yearsRemaining when present. */
+  /** Salary per remaining season, current season first, as published.
+   *  May differ from Player.salary in the current season where the
+   *  snapshot salary is an apron figure (see Player.unlikelyBonuses).
+   *  Length should equal yearsRemaining when present. */
   salariesByYear?: number[];
   /** Future option years only (see ContractOption). */
   options?: ContractOption[];
@@ -175,8 +175,25 @@ export interface TeamStandings {
 export interface Player {
   id: string;
   name: string;
-  /** Current-season salary. This is the outgoing matching figure for the sender. */
+  /** Current-season Salary in the CBA sense (2023 CBA Art. VII §3(d)(1)):
+   *  base compensation plus likely Performance Bonuses; unlikely bonuses
+   *  are excluded. This is the salary-matching figure for both sender
+   *  (outgoing) and receiver (incoming, before kicker/poison-pill
+   *  adjustments) under Art. VII §6(j). */
   salary: number;
+  /** Current-season unlikely Performance Bonuses (Art. I §1(eeee)):
+   *  Incentive Compensation excluded from Salary under Art. VII §3(d),
+   *  but added back in Apron Team Salary under Art. VII §2(e)(1)(i).
+   *  So unlikely bonuses do NOT count in salary matching, but they DO
+   *  move with the player for apron/hard-cap payroll: the sender's
+   *  Apron Team Salary drops by salary + unlikelyBonuses, the
+   *  receiver's rises by the same. Omit when unknown/none — absence
+   *  means unmodelled, and any such amount then stays in the team's
+   *  unmodelled payroll gap (snapshot metadata reports it per team).
+   *  Team-related bonuses can flip likely/unlikely when a player
+   *  changes teams (the §3(d) test is re-run against the receiving
+   *  team's prior season); that reclassification is not modelled. */
+  unlikelyBonuses?: number;
   years?: ContractYear[];
   /** Contract-length facts (years remaining, salaries by year, options,
    *  signed extension, extension eligibility, free-agency year). Drives
