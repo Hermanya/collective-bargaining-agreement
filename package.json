@@ -1,5 +1,5 @@
 {
-  "description": "Headless NBA collective bargaining agreement engine for AI agents: validate trades with structured violations, autocomplete partial packages, evaluate fairness, generate plausible trades with basketball-fit scoring (usage overlap, minutes/role, age window, standings), and replay historical deals. Bundled 2026-27 league snapshot (contracts, health, fit stats, standings). Core zero-dependency; MCP server included.",
+  "description": "Headless NBA collective bargaining agreement engine for AI agents: validate trades and free-agent signings with structured violations, autocomplete partial packages, evaluate fairness, generate plausible trades with basketball-fit scoring (usage overlap, minutes/role, age window, standings), and replay historical deals. Bundled 2026-27 league snapshot (contracts, health, fit stats, standings). Core zero-dependency; MCP server included.",
   "devDependencies": {
     "@types/node": "^24.0.0",
     "typescript": "^5.7.0"
@@ -38,7 +38,7 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "author": "Herman Starikov",
   "keywords": [
     "nba",

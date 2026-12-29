@@ -511,7 +511,11 @@ export type RuleId =
   | "sign-and-trade"
   | "trade-window"
   | "two-way-roster"
-  | "trade-exception";
+  | "trade-exception"
+  // Signing-check rules (checkSigning, 0.17.0).
+  | "exception-amount"
+  | "no-signing-route"
+  | "buyout-apron-restriction";
 
 export interface Violation {
   rule: RuleId;

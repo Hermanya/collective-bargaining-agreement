@@ -106,6 +106,16 @@ export {
   validateTrade,
 } from "./validate.ts";
 export type { SeasonCalendar, SeasonPhase } from "./validate.ts";
+export {
+  NON_TAXPAYER_MLE_APPROX_2026_27,
+  TWO_YEAR_MINIMUM_CAP_FIGURE_2026_27,
+  checkSigning,
+} from "./signing.ts";
+export type {
+  SigningExceptionKind,
+  SigningOptions,
+  SigningResult,
+} from "./signing.ts";
 export type {
   ContractExtension,
   ContractOption,

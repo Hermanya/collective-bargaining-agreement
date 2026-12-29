@@ -948,7 +948,7 @@ From a local checkout instead: `"command": "node", "args": ["/path/to/cba-lib/di
 
 ### Hosted endpoint (streamable HTTP)
 
-The same nine tools over stateless streamable HTTP — no install, agents
+The same ten tools over stateless streamable HTTP — no install, agents
 connect by URL. Live at the URL below, currently serving 0.8.0; this
 0.11.0 build is not deployed there yet (redeploy is a separate step).
 See `docs/hosted-endpoint.md` for the standalone-worker setup.
@@ -1021,6 +1021,20 @@ Tools:
 - **`max_incoming_salary`** — `{ payrollBefore, outgoingSalary }` quick
   ceiling check with tier reasoning. A ceiling only; `validate_trade` is
   the authority.
+- **`check_signing`** (0.17.0) — free-agent signing check, not a trade:
+  `{ options: { teamId, date, minimum | salary, exception?, waivedPlayerSalary? } }`
+  in; legality, route (cap room / minimum exception / declared
+  exception), prorated cap hit, payroll after, hard-cap room and exact
+  shortfall out. A one-year veteran minimum charges the two-year minimum
+  figure ($2,449,421 in 2026-27) prorated by days remaining; declared
+  MLE/room/BAE use triggers its hard cap; `waivedPlayerSalary` applies
+  the buyout-market apron restriction (threshold approximate). When a
+  hard cap blocks the signing, `earliestFitDate` is the first date the
+  prorated hit fits under it — e.g. Toronto signing DeMar DeRozan at the
+  vet minimum on 2026-12-30 is illegal ($963,598 of room vs a ~$1.45M
+  hit), earliest fit early Feb 2027. Also exported as `checkSigning`
+  from the package root. Snapshot payrolls are Dec 6, 2026-sourced;
+  outputs are labelled approximate.
 
 By default the tools run on the built-in snapshot (see "League snapshot"
 above); pass your own `state` to override, modelling only the teams and

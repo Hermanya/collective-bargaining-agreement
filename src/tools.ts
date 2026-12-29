@@ -27,6 +27,7 @@ import {
 } from "./generate.ts";
 import { REPLAY_SUMMARY, REPLAY_VALIDATION } from "./replay.ts";
 import type { LeagueState, SeasonConstants, Trade } from "./types.ts";
+import { checkSigning, type SigningOptions } from "./signing.ts";
 import { fmt, maxIncomingSalary, validateTrade } from "./validate.ts";
 import {
   AGE_CURVE_CONSTANTS,
@@ -40,7 +41,7 @@ import {
 
 export const SERVER_INFO = {
   name: "collective-bargaining-agreement",
-  version: "0.16.0",
+  version: "0.17.0",
 } as const;
 
 export type ToolResult = {
@@ -649,6 +650,37 @@ export const TOOLS = [
       required: ["payrollBefore", "outgoingSalary"],
     },
   },
+  {
+    name: "check_signing",
+    description:
+      "Free-agent signing check (not a trade): can a team sign a player on a given date, and from what date does it fit? On the built-in 2026-27 snapshot unless you pass your own state. Pass options.teamId ('TOR') plus minimum: true for a one-year veteran-minimum signing (cap charge is the two-year minimum figure $2,449,421, prorated by days remaining in the regular season, via the Minimum Player Salary Exception), or salary (annual dollars), and/or a declared exception {kind: non-taxpayer-mle|taxpayer-mle|room|bae, amount} which triggers its hard cap (first apron; taxpayer-mle second). Checks roster spot (15 max), hard-cap room with exact shortfall, apron status before/after, route (cap-room / minimum-exception / declared exception), prorated cap hit and payroll after. When a hard cap blocks the signing, earliestFitDate gives the first date the prorated hit fits under it. Optional waivedPlayerSalary applies the buyout-market restriction (above-first-apron teams cannot sign a player waived this season whose prior salary exceeded the non-taxpayer MLE; threshold approximate, overridable). Worked example: Toronto signing DeMar DeRozan at the veteran minimum on 2026-12-30 is illegal — $963,598 of hard-cap room vs a ~$1.45M prorated hit, earliest fit early Feb 2027. Snapshot payrolls are Dec 6, 2026-sourced; outputs are labelled approximate.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        state: leagueStateSchema,
+        options: {
+          type: "object",
+          properties: {
+            teamId: { type: "string", description: "Team id, e.g. 'TOR'.", examples: ["TOR"] },
+            date: { type: "string", description: "ISO signing date. Default: state/snapshot date.", examples: ["2026-12-30"] },
+            salary: { ...money, description: "Annual salary. Required unless minimum is true." },
+            minimum: { type: "boolean", description: "One-year veteran-minimum signing via the minimum exception." },
+            exception: {
+              type: "object",
+              properties: {
+                kind: { type: "string", enum: ["non-taxpayer-mle", "taxpayer-mle", "room", "bae"] },
+                amount: { ...money, description: "Exception amount remaining." },
+              },
+              required: ["kind", "amount"],
+            },
+            waivedPlayerSalary: { ...money, description: "Prior salary if waived this season (buyout-market apron check)." },
+          },
+          required: ["teamId"],
+        },
+      },
+      required: ["options"],
+    },
+  },
 ];
 
 function result(payload: unknown) {
@@ -929,6 +961,13 @@ export function callTool(name: string, args: Record<string, unknown> | undefined
           tier,
           note: "Ceiling only: hard caps, aggregation rules, roster size and cash limits can still block a deal. Use validate_trade for the verdict.",
         });
+      }
+      case "check_signing": {
+        const { state, options } = args as {
+          state?: Partial<LeagueState>;
+          options: SigningOptions;
+        };
+        return result(checkSigning(fullState(state), options));
       }
       default:
         return {
