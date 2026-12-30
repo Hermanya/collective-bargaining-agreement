@@ -27,6 +27,7 @@ import {
 } from "./generate.ts";
 import { LINEUP_CONSTANTS, lineupFit } from "./lineup.ts";
 import { blockedPlayers, blockedTradeSignal } from "./blocked.ts";
+import { capSheet, type CapSheetOptions } from "./capsheet.ts";
 import { REPLAY_SUMMARY, REPLAY_VALIDATION } from "./replay.ts";
 import type { LeagueState, SeasonConstants, Trade } from "./types.ts";
 import { checkSigning, type SigningOptions } from "./signing.ts";
@@ -43,7 +44,7 @@ import {
 
 export const SERVER_INFO = {
   name: "collective-bargaining-agreement",
-  version: "0.21.0",
+  version: "0.22.0",
 } as const;
 
 export type ToolResult = {
@@ -697,6 +698,25 @@ export const TOOLS = [
       required: ["options"],
     },
   },
+  {
+    name: "cap_sheet",
+    description:
+      "Future-year cap-sheet view (0.22.0): committed base salaries, player count, expirings (who + $), option years (team/player/ETO, counted as committed and listed separately), roster spots to fill with minimum-fill floor cost, and cap/tax/first-apron/second-apron headroom by season under two labelled threshold-growth scenarios (flat and +5%/yr — only the current season's thresholds are announced; neither scenario is a forecast). Committed money excludes unlikely bonuses and dead money, so future Apron Team Salary runs higher (Art. VII \u00a72(e)(1)(i)); current-season unmodelledPayroll gap is reported. The tool for next-summer arguments: Toronto 2027-28 is $190.1M committed for 10 players against a $209.0M flat first apron before Battle's extension. evaluate_trade also carries capSheetDelta: the future-year committed/headroom change a trade creates per team. Default state is the built-in 2026-27 snapshot.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        state: leagueStateSchema,
+        teamId: { type: "string", description: "Team id, e.g. 'TOR'.", examples: ["TOR"] },
+        options: {
+          type: "object",
+          properties: {
+            seasons: { type: "integer", description: "Seasons including current. Default 4." },
+          },
+        },
+      },
+      required: ["teamId"],
+    },
+  },
 ];
 
 function result(payload: unknown) {
@@ -1009,6 +1029,14 @@ export function callTool(name: string, args: Record<string, unknown> | undefined
             ),
           })),
         });
+      }
+      case "cap_sheet": {
+        const { state, teamId, options } = args as {
+          state?: Partial<LeagueState>;
+          teamId: string;
+          options?: CapSheetOptions;
+        };
+        return result(capSheet(fullState(state), teamId, options ?? {}));
       }
       case "check_signing": {
         const { state, options } = args as {

@@ -105,7 +105,7 @@ test("buyout-market restriction bars an above-apron team", () => {
 
 test("MCP tool check_signing is listed and callable", () => {
   assert.ok(TOOLS.some((t) => t.name === "check_signing"));
-  assert.equal(TOOLS.length, 11);
+  assert.equal(TOOLS.length, 12);
   const res = callTool("check_signing", {
     options: { teamId: "TOR", date: "2026-12-30", minimum: true },
   });

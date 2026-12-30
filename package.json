@@ -38,7 +38,7 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "author": "Herman Starikov",
   "keywords": [
     "nba",

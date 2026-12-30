@@ -669,6 +669,29 @@ of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
   search: completion DFS cannot find these shapes within a sane
   node budget.
 
+- **Future-year cap sheet (0.22.0).** `capSheet(state, teamId)` /
+  MCP `cap_sheet` (12 tools): committed base salaries, player count,
+  expirings and option years (counted as committed, listed
+  separately), roster spots to fill at the minimum cap figure, and
+  cap/tax/apron headroom by season under labelled flat and +5%/yr
+  threshold-growth scenarios (only the current season's thresholds
+  are announced; neither scenario is a forecast). Committed money
+  excludes unlikely bonuses/dead money, so future Apron Team Salary
+  runs higher (Art. VII §2(e)(1)(i)); the current-season gap is
+  reported as `unmodelledPayroll`. `evaluateTrade` carries
+  `capSheetDelta` — the future-year committed/headroom change per
+  team — and rationale ledgers "future money added" when
+  non-expiring money back for expiring money eats next summer's
+  re-signing headroom. Worked example (Rob's Pensare Ep. 53 math):
+  Toronto 2027-28 is $190.1M committed for 10 players (big four
+  $160.7M; Shead's extension triples him to $7.4M; Walter is a
+  $5.87M team option, payday 2028) against a $209.0M flat first
+  apron — $18.9M headroom before Battle's extension and minimums.
+  Snapshot freshness: daily staleness gate
+  (`tools/check-snapshot-staleness.mjs`) + transaction diff check,
+  refresh only on material change — see
+  `docs/snapshot-refresh.md`.
+
 Toronto feed, before/after 0.12.0: the 0.11.0 feed led with
 Barrett→MEM for Boozer + Jerome (88.3, "even") — the common-sense
 failure above. With the heuristic surplus default and cornerstone /
@@ -830,8 +853,9 @@ pick holdings, `data-raw/draft-rights.json` the draft-rights list, and
 `node tools/build-snapshot.mjs` regenerates
 `src/data/2026-27.ts` and fails loudly on inconsistency (duplicate ids,
 salary sums over payroll, roster-count mismatches, missing pick cells).
-Cadence: refresh after the trade deadline and at each league-year rollover,
-or whenever a source republishes. Facts compiled from public sources; not
+Cadence (0.22.0): daily staleness gate + transaction diff check,
+refresh only on material change (trade/signing/extension/major
+injury) — see `docs/snapshot-refresh.md`. Facts compiled from public sources; not
 affiliated with the NBA.
 
 ## Data model notes
@@ -1164,6 +1188,10 @@ Tools:
   trade per team, complementarity vs the remaining roster, minutes
   unlocks, versatility credit (see "Lineup fit" above). Also embedded
   in `evaluate_trade` output.
+- **`cap_sheet`** (0.22.0) — future-year cap sheet per team:
+  committed money, expirings, options, headroom by season under
+  flat/+5% threshold scenarios (see above). `evaluate_trade` also
+  returns `capSheetDelta`.
 - **`check_signing`** (0.17.0) — free-agent signing check, not a trade:
   `{ options: { teamId, date, minimum | salary, exception?, waivedPlayerSalary? } }`
   in; legality, route (cap room / minimum exception / declared

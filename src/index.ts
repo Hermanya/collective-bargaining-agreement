@@ -101,6 +101,16 @@ export type {
   TeamLineupFit,
 } from "./lineup.ts";
 export { PROBLEM_VALUE_ANCHORS, tradeRationale } from "./rationale.ts";
+export { CAP_SHEET_CONSTANTS, capSheet, capSheetTradeDelta } from "./capsheet.ts";
+export type {
+  CapSheet,
+  CapSheetOptions,
+  CapSheetPlayer,
+  CapSheetScenario,
+  CapSheetSeason,
+  CapSheetTradeDelta,
+  CapSheetTradeDeltaSeason,
+} from "./capsheet.ts";
 export {
   BLOCKED_CONSTANTS,
   blockedPlayer,

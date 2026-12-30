@@ -13,6 +13,10 @@ import {
   blockedTradeSignal,
   type BlockedTradeSignal,
 } from "./blocked.ts";
+import {
+  capSheetTradeDelta,
+  type CapSheetTradeDelta,
+} from "./capsheet.ts";
 
 /**
  * Value model: surplus-value accounting for trades and completion ranking.
@@ -1317,6 +1321,10 @@ export interface TradeValueEvaluation {
    *  blocked players acquired, blocked teammates freed by moving
    *  their expensive blocker. Labelled heuristic. */
   blocked: BlockedTradeSignal[];
+  /** Future-year cap-sheet delta per team (0.22.0): committed money
+   *  and flat first-apron headroom change by season. Empty on the
+   *  skipRationale search path. */
+  capSheetDelta: CapSheetTradeDelta[];
   valuation: {
     dollarsPerWin: number;
     callerValuedPlayerIds: string[];
@@ -1689,6 +1697,9 @@ export function evaluateTrade(
       side.outgoingPlayerIds,
     );
   });
+  const capSheetDelta = options.skipRationale
+    ? []
+    : capSheetTradeDelta(state, trade);
   const explanation = [
     validation.legal
       ? "Verdict: LEGAL under the modelled CBA rules."
@@ -1705,6 +1716,9 @@ export function evaluateTrade(
     ),
     ...teams.flatMap((t) => t.fit.notes.map((n) => `Fit: ${n}`)),
     ...rationale.lines,
+    ...capSheetDelta
+      .filter((d) => d.seasons.slice(1).some((x) => Math.abs(x.committedDelta) >= 1_000_000))
+      .map((d) => `Cap sheet: ${d.summary}`),
     ...lineup.detail.map((n) => `Lineup: ${n}`),
     `Fairness: ${summary}`,
     ...(usedDefaultValuation
@@ -1719,6 +1733,7 @@ export function evaluateTrade(
     lineup,
     rationale,
     blocked,
+    capSheetDelta,
     imbalanceDollars,
     fairness: {
       label,

@@ -712,6 +712,23 @@ export function tradeRationale(
         PROBLEM_VALUE_ANCHORS.timelineMismatchMillions,
       );
     }
+    // Future-year cap-sheet delta (0.22.0): non-expiring money back
+    // for expiring money is next season's headroom loss — the
+    // "costs Battle" problem, in numbers.
+    const nextSeasonDelta =
+      incoming.reduce((sum, p) => sum + (p.contract?.salariesByYear?.[1] ?? 0), 0) -
+      outgoing.reduce((sum, p) => sum + (p.contract?.salariesByYear?.[1] ?? 0), 0);
+    if (nextSeasonDelta >= 8_000_000) {
+      const deltaM = Math.round((nextSeasonDelta / 1_000_000) * 10) / 10;
+      addProblem(
+        "future money added",
+        nextSeasonDelta >= 16_000_000 ? 3 : 2,
+        `+$${deltaM}M committed next season vs the outgoing shape — that headroom is next summer's re-signing money`,
+        // Headroom loss, not full salary: the incoming players carry
+        // value; charge the flexibility share only.
+        [Math.round(deltaM * 0.35 * 10) / 10, Math.round(deltaM * 0.5 * 10) / 10],
+      );
+    }
     const createdCost: [number, number] = [
       Math.round(problemsCreated.reduce((sum, p) => sum + p.estimatedCostMillions[0], 0) * 10) / 10,
       Math.round(problemsCreated.reduce((sum, p) => sum + p.estimatedCostMillions[1], 0) * 10) / 10,
