@@ -626,6 +626,12 @@ of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
   framing). Production-only read — defence unmodelled, a player
   can be benched for reasons the snapshot cannot see.
 
+- **Rationale copy dedupe (0.20.1).** Card rationale reorganized
+  per team — Solved ($ range) / Creates (label + $ each) / Net —
+  star maximization folded into Solved, why-not only when distinct
+  from the problems-created ledger, no fact stated twice. Copy
+  only: rankings, scores and structured fields unchanged.
+
 Toronto feed, before/after 0.12.0: the 0.11.0 feed led with
 Barrett→MEM for Boozer + Jerome (88.3, "even") — the common-sense
 failure above. With the heuristic surplus default and cornerstone /

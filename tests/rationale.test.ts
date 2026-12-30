@@ -47,9 +47,14 @@ test("rationale: Hunter deal is usage-for-fit maximizing Kawhi/Barnes; Sacrament
   assert.equal(sac.direction, "rebuild");
   assert.match(sac.problemSolved, /absorbs possessions/);
   assert.match(sac.problemSolved, /flip candidate or clean books/);
-  // Honest why-not: both headline deals expiring.
-  assert.match(r.whyNot, /expiring/);
-  assert.match(r.whyNot, /rental/);
+  // Why-not deduped (0.20.1): expiring re-sign already in the
+  // problems-created ledger, so why-not must add distinct info.
+  assert.doesNotMatch(r.whyNot, /rental it must re-sign/);
+  assert.ok(r.whyNot.length > 20);
+  // No fact twice: stars named once in lines, no Maximizes repeat.
+  const joined = r.lines.join("\n");
+  assert.doesNotMatch(joined, /Maximizes:/);
+  assert.equal(joined.match(/Kawhi Leonard/g)?.length, 1, joined);
   // No template filler from the old rationale.
   assert.doesNotMatch(r.lines.join("\n"), /deadline currency/);
   assert.doesNotMatch(r.lines.join("\n"), /starter minutes are crowded/);
@@ -68,7 +73,7 @@ test("rationale: evaluateTrade embeds problem-solved lines", () => {
   const e = evaluateTrade(state, hunterTrade);
   assert.equal(e.rationale.teams.length, 2);
   assert.ok(
-    e.explanation.some((l) => l.startsWith("Problem solved for TOR:")),
+    e.explanation.some((l) => l.startsWith("Problem solved for TOR")),
     e.explanation.join("\n"),
   );
   assert.ok(e.explanation.some((l) => l.startsWith("Why it might not:")));

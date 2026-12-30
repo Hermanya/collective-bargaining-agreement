@@ -351,11 +351,11 @@ export function tradeRationale(
       problemSolved =
         `${teamId} fills the primary-creator slot: ${creatorIn.name} ` +
         `(${pct(creatorIn.fit?.usageRate ?? 0)} usage at ${creatorIn.fit?.position ?? "guard"}) ` +
-        `is a drive-first guard creator, and ${teamId}'s remaining creation came from forwards` +
+        `drive-first creator where remaining creation came from forwards` +
         (reslotGuard
-          ? ` — ${reslotGuard.name} (${pct(reslotGuard.fit?.usageRate ?? 0)} usage, ${reslotGuard.fit?.trueShootingPct !== undefined ? tsPct(reslotGuard.fit.trueShootingPct) : "efficiency unmodelled"}) re-slots off the ball to shooting guard/spacer, the role his efficiency fits`
+          ? `; ${reslotGuard.name} re-slots off the ball to shooting guard/spacer`
           : "") +
-        `. Minutes-weighted possession share ${usageOut} out / ${usageIn} in: ${usageDelta <= 0 ? "a role swap, not a volume add" : "creation added at a possession cost the re-slot is meant to repay"}.`;
+        `.`;
       maximizes = reslotGuard
         ? `${reslotGuard.name} off the ball${stars.length ? `, and ${starNames} with a real point guard bending the defence` : ""}`
         : stars.length
@@ -381,16 +381,13 @@ export function tradeRationale(
           : classifyArchetype(inHead).label;
       problemSolved =
         `${teamId} trades usage for fit: ${outHead.name} (${pct(outHead.fit?.usageRate ?? 0)} usage${outHead.fit?.trueShootingPct !== undefined ? `, ${tsPct(outHead.fit.trueShootingPct)}` : ""}) ` +
-        `out, ${inHead.name} (${pct(inHead.fit?.usageRate ?? 0)} usage${inHead.fit?.trueShootingPct !== undefined ? `, ${tsPct(inHead.fit.trueShootingPct)}` : ""}, ${archLabel}) in — ` +
-        `minutes-weighted possession share ${usageOut} out / ${usageIn} in — possessions given back` +
-        (spacerDelta > 0
-          ? ` and best-five spacer coverage up ${spacerDelta}`
-          : "") +
+        `out, ${inHead.name} (${pct(inHead.fit?.usageRate ?? 0)} usage${inHead.fit?.trueShootingPct !== undefined ? `, ${tsPct(inHead.fit.trueShootingPct)}` : ""}, ${archLabel}) in: possessions given back` +
+        (spacerDelta > 0 ? `, spacer coverage +${spacerDelta}` : "") +
         (stars.length
           ? positionGroupOf(inHead.fit?.position) === "big"
-            ? `. Those possessions belong to ${starNames}; ${inHead.name} finishes efficiently without needing plays called — the star's touches go up, the centre's do not compete with them`
-            : `. Those possessions belong to ${starNames}; a lower-usage spacer next to a heliocentric star is the Danny Green slot — more room, less defensive load on the star`
-          : `. The offence redistributes to the remaining core instead of a mid-efficiency volume scorer`) +
+            ? ` to ${starNames} — efficient finisher, no plays called`
+            : ` to ${starNames} — the Danny Green slot: room + lighter defensive load`
+          : ` to the remaining core`) +
         `.`;
       maximizes = stars.length ? starNames : undefined;
     } else if (
@@ -407,15 +404,13 @@ export function tradeRationale(
       problemSolved =
         `${teamId} (${record}, rebuild) absorbs possessions: ${inHead.name} ` +
         `(${pct(inHead.fit?.usageRate ?? 0)} usage${inHead.fit?.pointsPerGame !== undefined ? `, ${inHead.fit.pointsPerGame} ppg` : ""}) ` +
-        `takes the high-usage minutes a rebuilding team has to fill anyway` +
+        `fills high-usage minutes a rebuild must fill anyway` +
         (expiringIn
-          ? `, and the expiring contract (free agent summer ${inHead.contract!.freeAgencyYear}) is a flip candidate or clean books in July — no long-term money committed to losing`
+          ? `; expiring deal is a flip candidate or clean books in July`
           : controlYearsDelta > 0
-            ? `, with ${controlYearsDelta} extra year(s) of control coming back`
+            ? `; +${controlYearsDelta} control year(s)`
             : "") +
-        (outHead
-          ? `. ${outHead.name} is a finishing piece on a team with nothing to finish yet`
-          : "") +
+        (outHead ? `. ${outHead.name}: finishing piece, nothing to finish yet` : "") +
         `.`;
     } else if (
       inHead &&
@@ -432,10 +427,8 @@ export function tradeRationale(
         `${teamId} trades usage for a defensive slot: ${outHead?.name} (${pct(outHead?.fit?.usageRate ?? 0)} usage) out, ` +
         `${inHead.name} (${pct(inHead.fit?.usageRate ?? 0)} usage, point-of-attack/3&D proxy — defence unmodelled) in` +
         (picksIn > 0 ? `, plus ${picksIn} pick(s)` : "") +
-        `. Minutes-weighted possession share ${usageOut} out / ${usageIn} in` +
-        (stars.length
-          ? ` — possessions return to ${starNames}, and the hardest guard assignment moves off the star`
-          : "") +
+        `: possessions given back` +
+        (stars.length ? ` to ${starNames}, hardest guard assignment off the star` : "") +
         `.`;
       maximizes = stars.length ? starNames : undefined;
     } else if (youngIn && (direction === "rebuild" || direction === "play-in")) {
@@ -704,12 +697,12 @@ export function tradeRationale(
     const fmtRange = (r: [number, number]) => `$${r[0]}-${r[1]}M`;
     const netAssessment =
       problemsCreated.length === 0
-        ? `Net ledger for ${teamId}: solved ~${fmtRange(solvedValue)} of problem, created none the signals can see — clean ledger, net ~${fmtRange(netValue)}.`
+        ? `Net ledger for ${teamId}: solved ~${fmtRange(solvedValue)}, created none seen — net ~${fmtRange(netValue)}.`
         : netMid > 2
-          ? `Net ledger for ${teamId}: solved ~${fmtRange(solvedValue)} vs created ~${fmtRange(createdCost)} — net ~${fmtRange(netValue)}; the solved problem is scarcer than the created ones.`
+          ? `Net ledger for ${teamId}: solved ~${fmtRange(solvedValue)} vs created ~${fmtRange(createdCost)} — net ~${fmtRange(netValue)}; solved problem is scarcer.`
           : netMid < -2
-            ? `Net ledger for ${teamId}: solved ~${fmtRange(solvedValue)} vs created ~${fmtRange(createdCost)} — net ~${fmtRange(netValue)}; ${teamId} is buying a bigger problem than it sells on these anchors.`
-            : `Net ledger for ${teamId}: solved ~${fmtRange(solvedValue)} vs created ~${fmtRange(createdCost)} — net ~${fmtRange(netValue)}; swapping problems of comparable price, the deal lives or dies on which problem ${teamId} would rather have.`;
+            ? `Net ledger for ${teamId}: solved ~${fmtRange(solvedValue)} vs created ~${fmtRange(createdCost)} — net ~${fmtRange(netValue)}; buying a bigger problem than it sells.`
+            : `Net ledger for ${teamId}: solved ~${fmtRange(solvedValue)} vs created ~${fmtRange(createdCost)} — net ~${fmtRange(netValue)}; comparable problems, pick your poison.`;
 
     const blocked = blockedTradeSignal(
       state,
@@ -828,22 +821,34 @@ export function tradeRationale(
   }
 
   whyNotCandidates.sort((a, b) => b.weight - a.weight);
+  // Dedupe (0.20.1): why-not must add information beyond the
+  // problems-created ledger — skip candidates restating a created
+  // problem (expiring re-sign, coverage drop, timeline, control).
+  const createdLabels = teams.flatMap((t) =>
+    t.problemsCreated.map((p) => p.problem),
+  );
+  const restatesLedger = (text: string) =>
+    (createdLabels.some((l) => l.includes("re-sign")) &&
+      /expiring|rental|re-sign/.test(text)) ||
+    (createdLabels.includes("role coverage drop") &&
+      /role coverage drops/.test(text)) ||
+    (createdLabels.includes("timeline mismatch") &&
+      /timeline mismatch/.test(text)) ||
+    (createdLabels.includes("control years lost") &&
+      /contract control/.test(text));
   const whyNot =
-    whyNotCandidates[0]?.text ??
-    "It depends on both teams' directions holding — change is the constant, and direction here is a dated signal from the record, not reported intent.";
+    whyNotCandidates.find((c) => !restatesLedger(c.text))?.text ??
+    "Price/legality risk aside, direction is a dated signal from the record, not reported intent — either side can simply say no.";
 
+  const fmtR = (r: [number, number]) => `$${r[0]}-${r[1]}M`;
   const lines = [
     ...teams.flatMap((t) => [
-      `Problem solved for ${t.teamId}: ${t.problemSolved}` +
-        (t.maximizes ? ` Maximizes: ${t.maximizes}.` : ""),
+      `Problem solved for ${t.teamId} (~${fmtR(t.solvedValueMillions)}): ${t.problemSolved}`,
       ...(t.problemsCreated.length > 0
         ? [
             `Problems created for ${t.teamId}: ${t.problemsCreated
-              .map(
-                (p) =>
-                  `${p.problem} (~$${p.estimatedCostMillions[0]}-${p.estimatedCostMillions[1]}M to fix) — ${p.detail}`,
-              )
-              .join("; ")}.`,
+              .map((p) => `${p.problem} (~$${p.estimatedCostMillions[0]}-${p.estimatedCostMillions[1]}M to fix)`)
+              .join(", ")}.`,
           ]
         : []),
       t.netAssessment,
