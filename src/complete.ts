@@ -12,6 +12,7 @@ import type {
   Violation,
 } from "./types.ts";
 import { deriveSeasonCalendar, fmt, validateTrade } from "./validate.ts";
+import { tradeRationale } from "./rationale.ts";
 import {
   evaluateTrade,
   type TradeValueEvaluation,
@@ -300,6 +301,8 @@ export function completeTrade(
   const valueWeightPerMillion =
     options.valueWeightPerMillion ?? VALUE_RANKING_WEIGHTS[ranking];
   const valuationOptions: ValuationOptions = {
+    // Rationale is attached to returned completions only (0.19.0 perf).
+    skipRationale: true,
     ...(options.values ? { values: options.values } : {}),
     ...(options.dollarsPerWin !== undefined
       ? { dollarsPerWin: options.dollarsPerWin }
@@ -1123,8 +1126,15 @@ export function completeTrade(
     return ka < kb ? -1 : ka > kb ? 1 : 0;
   });
 
+  const returned = completions.slice(0, maxResults);
+  for (const c of returned) {
+    c.value.rationale = tradeRationale(state, c.trade, {
+      lineup: c.value.lineup,
+      fairnessLabel: c.value.fairness.label,
+    });
+  }
   const result: CompletionSearchResult = {
-    completions: completions.slice(0, maxResults),
+    completions: returned,
     diagnostics: {
       nodesVisited,
       maxResults,

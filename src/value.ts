@@ -8,6 +8,7 @@ import type {
 } from "./types.ts";
 import { fmt, incomingSalaryOf, validateTrade } from "./validate.ts";
 import { lineupFit, type LineupFitResult } from "./lineup.ts";
+import { tradeRationale, type TradeRationale } from "./rationale.ts";
 
 /**
  * Value model: surplus-value accounting for trades and completion ranking.
@@ -166,6 +167,11 @@ export interface ValuationOptions {
    *  modelled; pass false for the pre-0.12 salary-as-value default
    *  (gross = salary). Caller values are never affected. */
   defaultSurplusModel?: boolean;
+  /** Skip problem-solved rationale computation (0.19.0) — internal
+   *  search paths (completion/generation) score thousands of
+   *  candidates and attach rationale only to returned results.
+   *  When true, rationale.teams is empty and lines carry a note. */
+  skipRationale?: boolean;
 }
 
 /** Caller tuning for the age curve. See AGE_CURVE_CONSTANTS. */
@@ -1299,6 +1305,10 @@ export interface TradeValueEvaluation {
    *  per team, complementarity vs remaining roster, minutes unlocks,
    *  versatility credit. Labelled heuristic, not folded into surplus. */
   lineup: LineupFitResult;
+  /** Problem-solved-per-team rationale (0.19.0): what problem the
+   *  trade solves for each team, whose game the usage redistribution
+   *  maximizes, and the honest why-not. Labelled heuristic. */
+  rationale: TradeRationale;
   valuation: {
     dollarsPerWin: number;
     callerValuedPlayerIds: string[];
@@ -1641,6 +1651,15 @@ export function evaluateTrade(
   );
 
   const lineup = lineupFit(state, trade);
+  const rationale = options.skipRationale
+    ? {
+        teams: [],
+        whyNot: "",
+        lines: [],
+        disclaimer:
+          "Rationale skipped on this internal search path (skipRationale); call evaluateTrade/tradeRationale on the finished trade.",
+      }
+    : tradeRationale(state, trade, { lineup, fairnessLabel: label });
   const explanation = [
     validation.legal
       ? "Verdict: LEGAL under the modelled CBA rules."
@@ -1656,6 +1675,7 @@ export function evaluateTrade(
         `).`,
     ),
     ...teams.flatMap((t) => t.fit.notes.map((n) => `Fit: ${n}`)),
+    ...rationale.lines,
     ...lineup.detail.map((n) => `Lineup: ${n}`),
     `Fairness: ${summary}`,
     ...(usedDefaultValuation
@@ -1668,6 +1688,7 @@ export function evaluateTrade(
     validation,
     teams,
     lineup,
+    rationale,
     imbalanceDollars,
     fairness: {
       label,

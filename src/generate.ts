@@ -23,6 +23,10 @@ import {
   type LineupFitResult,
 } from "./lineup.ts";
 import {
+  tradeRationale,
+  type TradeRationale,
+} from "./rationale.ts";
+import {
   DEFAULT_SURPLUS_CONSTANTS,
   defaultSurplusProfile,
   isUnpricedYouth,
@@ -451,9 +455,13 @@ export interface GeneratedTrade {
   validation: ValidationResult;
   value: TradeValueEvaluation;
   plausibility: PlausibilityBreakdown;
-  /** Plain-language rationale lines generated from signal values. Facts
-   *  from the state only; no rumours, no invented intent. */
+  /** Plain-language rationale lines (0.19.0): problem-solved-per-team
+   *  lines first (what problem each side solves, whose game it
+   *  maximizes, honest why-not), then signal fact lines. Facts from
+   *  the state only; no rumours, no invented intent. */
   rationale: string[];
+  /** Structured problem-solved-per-team rationale (0.19.0). */
+  problemSolved: TradeRationale;
   /** Movements the completion search added beyond the headline seed. */
   addedMovements: TradeCompletion["addedMovements"];
   addedPickMovements: TradeCompletion["addedPickMovements"];
@@ -625,6 +633,7 @@ const SIGNALS_USED = [
   "salary-dump seeding (0.14.0): negative-surplus multi-year contract + pick(s) sized to surplus shortfall into cap-room/trade-exception absorption; labelled kind=salary-dump",
   "player archetypes (0.15.0): labelled heuristic classification from fit facts (primary creator / secondary scorer / bench scorer / 3&D wing proxy / low-usage efficient big / young cornerstone/prospect / rotation tiers; defence and shot location unmodelled, proxy limits in labels) + expiring-ballast and salary-tier-mismatch tags; archetype similarity penalizes plausibility when the headline replicates an outgoing player's archetype without a clear efficiency/age upgrade (Ingram-for-Barrett) or duplicates the destination's remaining top-usage archetype; salary dumps exempt",
   "standings (0.11.0): record/conference rank refine buyer/seller archetypes and set team direction (contender/playoff/play-in/rebuild) for age-window fit",
+  "problem-solved rationale (0.19.0): per-team problem solved, usage redistribution (usage/TS in-out, spacer coverage delta), whose game it maximizes (remaining highest-usage star named), direction-aware framing (rebuild absorption vs star maximization), honest why-not; labelled heuristic over snapshot facts",
   "lineup fit (0.18.0): role-slot coverage of each team's best five before/after (primary/secondary creator, spacer, connector, rim protector, switchable big, 3&D wing, point-of-attack defence — proxies labelled), complementarity vs the remaining roster rather than the outgoing player, minutes-unlock bonus when a young prospect enters the best five, and explicit versatility credit for multi-role players (Barnes shape); defence/shot location unmodelled",
 ];
 
@@ -1268,7 +1277,7 @@ export function fitBreakdownFor(
       );
       detail.push(
         `${headline.name} plays ${fit.minutesPerGame} mpg at ${fit.position}; ${destinationTeamId} already has ${rotationCount} rotation ${fit.position}(s) totalling ${Math.round(rotationMinutes)} mpg` +
-          (minutesRole < 0.5 ? " — entrenched; starter minutes are crowded." : " — minutes available."),
+          (minutesRole < 0.5 ? " — entrenched; starter minutes must be taken from someone." : " — minutes available."),
       );
     } else {
       // Bench headline: thin position is an opening, deep position is
@@ -2066,7 +2075,7 @@ export function generateTrades(
       const c = hp.contract;
       const facts: string[] = [
         c.yearsRemaining <= 1
-          ? `expiring contract (free agent summer ${c.freeAgencyYear}) — expiring deals are deadline currency`
+          ? `expiring contract (free agent summer ${c.freeAgencyYear}) — the expiring deal is the movable shape — flip, re-sign, or clean books`
           : `${c.yearsRemaining} years remaining, free agent summer ${c.freeAgencyYear}`,
       ];
       if (c.extension) {
@@ -2553,7 +2562,18 @@ export function generateTrades(
             archetypeDetail,
             lineup,
           },
-          rationale: [...rationaleFor(seed, completion, archetypeDetail), ...(destLineup?.detail.map((d) => `Lineup: ${d}`) ?? [])],
+          rationale: [
+            ...rationaleFor(seed, completion, archetypeDetail),
+            ...(destLineup?.detail.map((d) => `Lineup: ${d}`) ?? []),
+          ],
+          // Filled for returned trades only (0.19.0 perf: rationale
+          // for every candidate completion was the slow path).
+          problemSolved: {
+            teams: [],
+            whyNot: "",
+            lines: [],
+            disclaimer: "",
+          },
           addedMovements: completion.addedMovements,
           addedPickMovements: completion.addedPickMovements,
         });
@@ -2642,6 +2662,18 @@ export function generateTrades(
     perPartner.set(trade.partnerTeamId, partnerCount + 1);
     trades.push(trade);
     if (trades.length >= maxResults) break;
+  }
+
+  for (const trade of trades) {
+    trade.problemSolved = tradeRationale(state, trade.trade, {
+      lineup: trade.plausibility.lineup,
+      fairnessLabel: trade.value.fairness.label,
+      kind: trade.kind,
+    });
+    trade.rationale = [...trade.problemSolved.lines, ...trade.rationale];
+    // The completion's embedded value evaluation skipped rationale
+    // during search; attach the same object for consistency.
+    trade.value.rationale = trade.problemSolved;
   }
 
   if (budgetExhausted) {

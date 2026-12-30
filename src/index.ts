@@ -99,6 +99,14 @@ export type {
   PlayerRoles,
   TeamLineupFit,
 } from "./lineup.ts";
+export { PROBLEM_VALUE_ANCHORS, tradeRationale } from "./rationale.ts";
+export type {
+  ProblemCreated,
+  TeamDirection,
+  TeamProblemSolved,
+  TradeRationale,
+  TradeRationaleOptions,
+} from "./rationale.ts";
 export { SEASON_2026_27 } from "./constants.ts";
 export {
   LEAGUE_2026_27_SNAPSHOT,

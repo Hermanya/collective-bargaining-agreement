@@ -565,6 +565,46 @@ of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
   (0.17.0) on this machine; the unoptimized first cut was ~96s wall
   under load.
 
+- **Problem-solved rationale (0.19.0).** Deal rationale is
+  restructured per team (`tradeRationale`, structured
+  `problemSolved` on generated deals, `rationale` on
+  `evaluateTrade`): what problem the trade solves for each side,
+  whose game the usage redistribution maximizes (the remaining
+  highest-usage star is named — Kawhi/Barnes for Toronto, sample
+  size stated), and the honest why-not. Numbers are
+  minutes-weighted possession share in/out, headline usage/TS,
+  spacer coverage delta from the lineup layer, control years and
+  picks. Direction-aware: a rebuilding team acquiring a
+  high-usage expiring contract is absorbing possessions with a
+  flip/clean-books exit (Sacramento taking Barrett); a team with
+  a heliocentric star acquiring a low-usage spacer is trading
+  usage for fit (Hunter's 17.6% usage / 58.5% TS for Barrett's
+  26.6% / 52.1% — possessions back to Kawhi and Barnes, the Danny
+  Green slot). Creator-slot fills name the re-slot (Scoot in,
+  Quickley off the ball). Each side also carries a **problem
+  ledger**: problems created (spacing loss, minutes crowding,
+  small backcourt, expiring/RFA re-sign cost, blocked player,
+  roster/apron pressure, timeline mismatch), dollarized by
+  replacement cost with exception-scale anchors
+  (`PROBLEM_VALUE_ANCHORS`: non-tax MLE ~$14M, taxpayer MLE ~$6M,
+  BAE ~$5M, minimum ~$2-3M; a primary-creator hole is $22-30M
+  because no exception fills it; re-sign risk is a share of the
+  expiring salary). Ranges, not false precision; correlated
+  problems are deduped (spacing vs coverage, crowding vs
+  blocked). Net ledger per team in dollars: Scoot-to-Toronto
+  solves ~$22-30M of creator hole against ~$11-21M created
+  (small backcourt, spacing dip, RFA bill) — net positive;
+  Hunter solves ~$10-16M of usage/spacing against ~$9-17M
+  created (SF crowding, expiring re-sign) — comparable-price
+  problem swap. Swapping problems for problems is the norm; a
+  deal is good when the solved problem costs more to fix than
+  the created ones. The trigger (Herman, Dec 29): "I like
+  the idea, but meaning is lacking… What problem is this trade
+  solving for each team? How is this helping raps maximize
+  kawhi" — the old templates talked contract status and depth
+  charts. Labelled heuristic over snapshot facts; direction is a
+  dated signal, defence/shot location unmodelled.
+
 Toronto feed, before/after 0.12.0: the 0.11.0 feed led with
 Barrett→MEM for Boozer + Jerome (88.3, "even") — the common-sense
 failure above. With the heuristic surplus default and cornerstone /
