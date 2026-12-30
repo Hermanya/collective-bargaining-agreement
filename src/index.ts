@@ -85,6 +85,20 @@ export type {
   ArchetypeSimilarity,
   PlayerArchetype,
 } from "./archetype.ts";
+export {
+  LINEUP_CONSTANTS,
+  LINEUP_ROLE_LABELS,
+  bestFive,
+  lineupFit,
+  playerRoles,
+} from "./lineup.ts";
+export type {
+  BestFive,
+  LineupFitResult,
+  LineupRole,
+  PlayerRoles,
+  TeamLineupFit,
+} from "./lineup.ts";
 export { SEASON_2026_27 } from "./constants.ts";
 export {
   LEAGUE_2026_27_SNAPSHOT,

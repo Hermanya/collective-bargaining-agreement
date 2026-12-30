@@ -54,6 +54,7 @@ test("MCP server: initialize, tools/list, validate_trade Davis fixture", async (
       "replay_validation",
       "generate_trades",
       "max_incoming_salary",
+      "lineup_fit",
       "check_signing",
     ]);
     for (const tool of list.result.tools) {

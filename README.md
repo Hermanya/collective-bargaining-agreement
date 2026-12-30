@@ -530,6 +530,36 @@ of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
   `league_snapshot` rosters and `explain_rules`
   (`generation.archetypeConstants`) all surface it.
 
+- **Lineup fit (0.18.0).** Role-slot coverage of each team's best
+  five, before vs after a trade (`lineupFit`, `bestFive`,
+  `playerRoles`, constants exported as `LINEUP_CONSTANTS`): primary
+  creator, secondary creator, spacer, connector, rim protector,
+  switchable big, 3&D wing, point-of-attack defence — weighted
+  strengths from fit facts, needs of 1/1/2/1/1/1/1/1, strength-weighted
+  coverage with diminishing returns. Complementarity is measured
+  against the *remaining* roster, not the outgoing player, including
+  the guard-primary-creator gap (creation only from forwards means a
+  drive-first guard fills a real slot and efficient guards re-slot
+  off the ball — Scoot Henderson to Toronto, Quickley to shooting
+  guard); redundancy is duplication against who's staying. A young
+  prospect entering the best five when a blocker moves earns a
+  minutes-unlock bonus (Collin Murray-Boyles when Poeltl moves).
+  Positional versatility gets explicit credit per extra credible
+  role: Scottie Barnes covers five (secondary creator, connector,
+  primary creator, switchable big, point-of-attack defence) and
+  Toronto's coverage visibly drops without him. Spacer is an
+  efficiency proxy and point-of-attack a minutes/role proxy — defence
+  and shot location are unmodelled and the labels say so. Wired into
+  plausibility at 0.08 weight (rebalanced: fairness 0.28, pressure
+  0.23, movability 0.13, fit 0.18, lineup 0.08, simplicity 0.10),
+  embedded in `evaluateTrade` output, exposed as the `lineup_fit`
+  MCP tool, and lineup-need seeds surface role-filling headlines from
+  non-seller partners with expiring ballast seeded outgoing. The
+  trigger: Barrett -> Scoot + Robert Williams III seeded at 48.3,
+  ~21st of 22 Toronto deals, because fit was per-player; with lineup
+  fit it ranks mid-pack (61.0, #13 of 24) with the guard-creator
+  reason attached, and Hunter-for-Barrett still leads the feed.
+
 Toronto feed, before/after 0.12.0: the 0.11.0 feed led with
 Barrett→MEM for Boozer + Jerome (88.3, "even") — the common-sense
 failure above. With the heuristic surplus default and cornerstone /
@@ -1021,6 +1051,10 @@ Tools:
 - **`max_incoming_salary`** — `{ payrollBefore, outgoingSalary }` quick
   ceiling check with tier reasoning. A ceiling only; `validate_trade` is
   the authority.
+- **`lineup_fit`** (0.18.0) — best-five role coverage before/after a
+  trade per team, complementarity vs the remaining roster, minutes
+  unlocks, versatility credit (see "Lineup fit" above). Also embedded
+  in `evaluate_trade` output.
 - **`check_signing`** (0.17.0) — free-agent signing check, not a trade:
   `{ options: { teamId, date, minimum | salary, exception?, waivedPlayerSalary? } }`
   in; legality, route (cap room / minimum exception / declared

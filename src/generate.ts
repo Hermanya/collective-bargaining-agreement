@@ -17,6 +17,12 @@ import {
   type ArchetypeProfile,
 } from "./archetype.ts";
 import {
+  LINEUP_CONSTANTS,
+  bestFive,
+  playerRoles,
+  type LineupFitResult,
+} from "./lineup.ts";
+import {
   DEFAULT_SURPLUS_CONSTANTS,
   defaultSurplusProfile,
   isUnpricedYouth,
@@ -336,6 +342,10 @@ export interface PlausibilityBreakdown {
      *  usage overlap, minutes/position role realism, age vs direction.
      *  Neutral 0.5 sub-scores where fit data is unmodelled. */
     fit: number;
+    /** Lineup fit (0.18.0): best-five role coverage delta for the
+     *  destination, complementarity vs remaining roster, minutes
+     *  unlocks, versatility credit. 0.5 = neutral. */
+    lineup: number;
     /** Fewer movements and teams score higher. */
     simplicity: number;
   };
@@ -350,6 +360,8 @@ export interface PlausibilityBreakdown {
   archetypeFactor: number;
   /** Fact lines behind archetypeFactor. */
   archetypeDetail: string[];
+  /** Lineup-fit result for the completed trade (0.18.0), all teams. */
+  lineup: LineupFitResult;
 }
 
 export interface FitBreakdown {
@@ -489,10 +501,11 @@ export interface GenerateTradesResult {
  *  0.11.0 rebalanced to make room for the fit component (was fairness
  *  0.35 / pressureFit 0.30 / movability 0.20 / simplicity 0.15). */
 export const GENERATION_WEIGHTS = {
-  fairness: 0.3,
-  pressureFit: 0.25,
-  movability: 0.15,
-  fit: 0.2,
+  fairness: 0.28,
+  pressureFit: 0.23,
+  movability: 0.13,
+  fit: 0.18,
+  lineup: 0.08,
   simplicity: 0.1,
 } as const;
 
@@ -612,6 +625,7 @@ const SIGNALS_USED = [
   "salary-dump seeding (0.14.0): negative-surplus multi-year contract + pick(s) sized to surplus shortfall into cap-room/trade-exception absorption; labelled kind=salary-dump",
   "player archetypes (0.15.0): labelled heuristic classification from fit facts (primary creator / secondary scorer / bench scorer / 3&D wing proxy / low-usage efficient big / young cornerstone/prospect / rotation tiers; defence and shot location unmodelled, proxy limits in labels) + expiring-ballast and salary-tier-mismatch tags; archetype similarity penalizes plausibility when the headline replicates an outgoing player's archetype without a clear efficiency/age upgrade (Ingram-for-Barrett) or duplicates the destination's remaining top-usage archetype; salary dumps exempt",
   "standings (0.11.0): record/conference rank refine buyer/seller archetypes and set team direction (contender/playoff/play-in/rebuild) for age-window fit",
+  "lineup fit (0.18.0): role-slot coverage of each team's best five before/after (primary/secondary creator, spacer, connector, rim protector, switchable big, 3&D wing, point-of-attack defence — proxies labelled), complementarity vs the remaining roster rather than the outgoing player, minutes-unlock bonus when a young prospect enters the best five, and explicit versatility credit for multi-role players (Barnes shape); defence/shot location unmodelled",
 ];
 
 const MISSING_SIGNALS = [
@@ -622,7 +636,7 @@ const MISSING_SIGNALS = [
   "market preference and next-contract expectations unless the caller asserts them (no reporting bundled)",
   "current health status for players with no reported listing in the snapshot (unknown, not healthy)",
   "composite player ratings (EPM/DARKO/etc. deliberately not bundled; supply caller values for quality — the default surplus model is a labelled heuristic over raw minutes/usage/efficiency/age facts, offence/role only: no defence, spacing gravity or scheme value, so downside adjustments are shrunk toward salary)",
-  "lineup-level fit (spacing, defensive scheme, secondary positions; primary position only)",
+  "lineup-level fit beyond role coverage (defensive scheme, secondary positions, real spacing gravity; primary position only, spacer/POA roles are efficiency/minutes proxies)",
   "defence, shot location and playmaking quality behind archetype labels (3&D and low-usage-rotation are proxies from usage/minutes/efficiency; stretch-big vs rim-runner is not distinguished)",
 ];
 
@@ -1314,6 +1328,10 @@ interface Seed {
   pressureFit: number;
   movability: number;
   fit: FitBreakdown;
+  /** Lineup-need seeds (0.18.0): expiring ballast seeded outgoing
+   *  from the destination so completion builds the fair package
+   *  (Barrett out in the Scoot construction), not the minimal theft. */
+  seededOutgoingIds?: string[];
   /** Seed priority: tried best-first under the node budget. */
   priority: number;
 }
@@ -1607,6 +1625,77 @@ export function generateTrades(
         });
       }
     }
+  }
+
+  // --- Lineup-need seeds (0.18.0) --------------------------------------
+  // Acquire headlines chosen by role coverage, not partner pressure:
+  // players elsewhere who fill a role the focus team's best five
+  // lacks (or the guard-primary-creator gap: creation only from
+  // forwards). This is how Scoot Henderson surfaces for Toronto —
+  // Portland is a playoff buyer, never a top acquire partner, but he
+  // is the drive-first guard Toronto's lineup lacks.
+  if (!focusPlayer) {
+    const focusFive = bestFive(focusTeam.players);
+    const guardPrimaryGap = !focusTeam.players.some(
+      (pl) =>
+        (pl.fit?.position === "PG" || pl.fit?.position === "SG") &&
+        playerRoles(pl).credibleRoles.includes("primary-creator"),
+    );
+    const alreadySeeded = new Set(
+      seeds.map((sd) => `${sd.headlinePlayer.id}>${sd.toTeamId}`),
+    );
+    const candidates: { player: Player; teamId: string; move: number; fills: number }[] = [];
+    for (const partner of state.teams) {
+      if (partner.id === focusTeamId) continue;
+      for (const pl of partner.players) {
+        if (pl.salary < 10_000_000 || callerProtected.has(pl.id)) continue;
+        if (commonSenseProtected(partner.id).includes(pl.id)) continue;
+        if ((pl.restrictedDestinations ?? []).includes(focusTeamId)) continue;
+        const roles = playerRoles(pl).credibleRoles;
+        let fills = 0;
+        for (const role of roles) {
+          if (focusFive.coverage[role] < LINEUP_CONSTANTS.needs[role]) fills++;
+          if (
+            role === "primary-creator" && guardPrimaryGap &&
+            (pl.fit?.position === "PG" || pl.fit?.position === "SG")
+          ) fills++;
+        }
+        if (fills === 0) continue;
+        const move = movability(state, partner, pl, focusTeamId, options.values);
+        if (move < 0.5) continue;
+        if (alreadySeeded.has(`${pl.id}>${focusTeamId}`)) continue;
+        candidates.push({ player: pl, teamId: partner.id, move, fills });
+      }
+    }
+    candidates
+      .sort((a, b) => {
+        const d = b.fills * b.move - a.fills * a.move;
+        return d !== 0 ? d : a.player.id < b.player.id ? -1 : 1;
+      })
+      .slice(0, 4)
+      .forEach((c) => {
+        const ballast = focusTeam.players
+          .filter(
+            (pl) =>
+              pl.salary >= 15_000_000 &&
+              pl.contract?.yearsRemaining !== undefined &&
+              pl.contract.yearsRemaining <= 1 &&
+              !callerProtected.has(pl.id) &&
+              !(protectStars && starIdsByTeam.get(focusTeamId)!.includes(pl.id)) &&
+              !commonSenseProtected(focusTeamId).includes(pl.id),
+          )
+          .sort((a, b) => b.salary - a.salary)[0];
+        addSeed({
+          kind: "acquire",
+          headlinePlayer: c.player,
+          fromTeamId: c.teamId,
+          toTeamId: focusTeamId,
+          partnerTeamId: c.teamId,
+          pressureFit: pairFit(c.teamId, "acquire"),
+          movability: c.move,
+          ...(ballast ? { seededOutgoingIds: [ballast.id] } : {}),
+        });
+      });
   }
 
   // --- Consolidation seeds (0.13.0) ---------------------------------------
@@ -2140,7 +2229,7 @@ export function generateTrades(
             ...seed.consolidation.ballastPlayerIds,
             ...seed.consolidation.youngPlayerIds,
           ]
-        : [seed.headlinePlayer.id];
+        : [seed.headlinePlayer.id, ...(seed.seededOutgoingIds ?? [])];
       const partial: Trade = seed.salaryDump
         ? {
             sides: [
@@ -2206,9 +2295,19 @@ export function generateTrades(
                 teamId: seed.fromTeamId,
                 outgoingPlayerIds: [seed.headlinePlayer.id],
               },
-              { teamId: seed.toTeamId, outgoingPlayerIds: [] },
+              {
+                teamId: seed.toTeamId,
+                outgoingPlayerIds: [...(seed.seededOutgoingIds ?? [])],
+              },
             ],
-            playerDestinations: { [seed.headlinePlayer.id]: seed.toTeamId },
+            playerDestinations: {
+              [seed.headlinePlayer.id]: seed.toTeamId,
+              ...Object.fromEntries(
+                (seed.seededOutgoingIds ?? []).map(
+                  (id) => [id, seed.fromTeamId] as const,
+                ),
+              ),
+            },
           };
       const involved = new Set([seed.fromTeamId, seed.toTeamId]);
       const protectedIds = [
@@ -2243,7 +2342,7 @@ export function generateTrades(
 
       const perSeedBudget = Math.min(1200, nodeBudget - nodesVisited);
       let result = completeTrade(state, partial, {
-        maxResults: 2,
+        maxResults: 4,
         maxAdditionalPlayers: 3,
         allowPicks: true,
         protectedPlayerIds: protectedIds,
@@ -2294,11 +2393,14 @@ export function generateTrades(
           completion.trade.sides.reduce((n, s) => n + s.outgoingPlayerIds.length, 0) +
           (completion.trade.pickMovements ?? []).length;
         const teamCount = completion.trade.sides.length;
+        const lineup = completion.value.lineup;
+        const destLineup = lineup.teams.find((t) => t.teamId === seed.toTeamId);
         const components = {
           fairness: round3(1 / (1 + completion.value.imbalanceDollars / 12_000_000)),
           pressureFit: round3(seed.pressureFit),
           movability: seed.movability,
           fit: fitScore(seed.fit),
+          lineup: round3(0.5 + (destLineup?.score ?? 0) / 2),
           simplicity: round3(
             1 / (1 + 0.35 * Math.max(0, movements - 1) + 0.25 * Math.max(0, teamCount - 2)),
           ),
@@ -2363,6 +2465,7 @@ export function generateTrades(
                 GENERATION_WEIGHTS.pressureFit * components.pressureFit +
                 GENERATION_WEIGHTS.movability * components.movability +
                 GENERATION_WEIGHTS.fit * components.fit +
+                GENERATION_WEIGHTS.lineup * components.lineup +
                 GENERATION_WEIGHTS.simplicity * components.simplicity),
           ) / 10;
         generated.push({
@@ -2448,8 +2551,9 @@ export function generateTrades(
             weights: GENERATION_WEIGHTS,
             archetypeFactor,
             archetypeDetail,
+            lineup,
           },
-          rationale: rationaleFor(seed, completion, archetypeDetail),
+          rationale: [...rationaleFor(seed, completion, archetypeDetail), ...(destLineup?.detail.map((d) => `Lineup: ${d}`) ?? [])],
           addedMovements: completion.addedMovements,
           addedPickMovements: completion.addedPickMovements,
         });

@@ -40,6 +40,7 @@ test("generateTrades Toronto feed: legal, ranked, rationalised, disclaimer", () 
             weights.pressureFit * components.pressureFit +
             weights.movability * components.movability +
             weights.fit * components.fit +
+            weights.lineup * components.lineup +
             weights.simplicity * components.simplicity),
       ) / 10;
     assert.equal(trade.plausibility.score, expected);

@@ -7,6 +7,7 @@ import type {
   ValidationResult,
 } from "./types.ts";
 import { fmt, incomingSalaryOf, validateTrade } from "./validate.ts";
+import { lineupFit, type LineupFitResult } from "./lineup.ts";
 
 /**
  * Value model: surplus-value accounting for trades and completion ranking.
@@ -1294,6 +1295,10 @@ export interface TradeValueEvaluation {
     winnerTeamId?: string;
     loserTeamId?: string;
   };
+  /** Lineup-fit layer (0.18.0): best-five role coverage before/after
+   *  per team, complementarity vs remaining roster, minutes unlocks,
+   *  versatility credit. Labelled heuristic, not folded into surplus. */
+  lineup: LineupFitResult;
   valuation: {
     dollarsPerWin: number;
     callerValuedPlayerIds: string[];
@@ -1635,6 +1640,7 @@ export function evaluateTrade(
       "slot from caller expectedSlots or a labelled payroll-percentile proxy.",
   );
 
+  const lineup = lineupFit(state, trade);
   const explanation = [
     validation.legal
       ? "Verdict: LEGAL under the modelled CBA rules."
@@ -1650,6 +1656,7 @@ export function evaluateTrade(
         `).`,
     ),
     ...teams.flatMap((t) => t.fit.notes.map((n) => `Fit: ${n}`)),
+    ...lineup.detail.map((n) => `Lineup: ${n}`),
     `Fairness: ${summary}`,
     ...(usedDefaultValuation
       ? ["Caution: some players used the default valuation (heuristic surplus model / salary-as-value fallback); fairness is only as good as the caller values supplied."]
@@ -1660,6 +1667,7 @@ export function evaluateTrade(
     legal: validation.legal,
     validation,
     teams,
+    lineup,
     imbalanceDollars,
     fairness: {
       label,
