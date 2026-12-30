@@ -558,7 +558,12 @@ of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
   trigger: Barrett -> Scoot + Robert Williams III seeded at 48.3,
   ~21st of 22 Toronto deals, because fit was per-player; with lineup
   fit it ranks mid-pack (61.0, #13 of 24) with the guard-creator
-  reason attached, and Hunter-for-Barrett still leads the feed.
+  reason attached, and Hunter-for-Barrett still leads the feed. Cost (0.18.1): role vectors
+  computed once per player, best-five cached per roster state,
+  allocation-free combination loop over the top-10 by minutes —
+  Toronto feed generation (maxResults 100) ~6.4s vs 4.2s pre-lineup
+  (0.17.0) on this machine; the unoptimized first cut was ~96s wall
+  under load.
 
 Toronto feed, before/after 0.12.0: the 0.11.0 feed led with
 Barrett→MEM for Boozer + Jerome (88.3, "even") — the common-sense

@@ -312,26 +312,65 @@ function computeBestFive(players: Player[]): BestFive {
   let best: { five: typeof candidates; score: number } | null = null;
   const n = candidates.length;
   const idx = [0, 1, 2, 3, 4];
-  const evaluate = (five: typeof candidates) => {
-    const { coverageScore, versatilityCredit } = coverageOf(five.map((c) => c.roles));
-    const quality =
-      five.reduce(
-        (sum, c) =>
-          sum +
-          Math.min(36, c.player.fit?.minutesPerGame ?? 0) / 36 * 0.6 +
-          Math.min(30, c.player.fit?.usageRate ?? 0) / 30 * 0.4,
-        0,
-      ) / 5;
-    return coverageScore + versatilityCredit + 0.55 * quality;
+  // Precomputed role vectors / quality / versatility per candidate:
+  // the combination loop below is allocation-free (Herman, Dec 29:
+  // "fit algorithms sound compute hungry" — they were; role vectors
+  // are computed once per player via the playerRoles cache, best-five
+  // results are cached per roster state, and this loop does no
+  // object/array allocation per combination).
+  const roleList = Object.keys(LINEUP_CONSTANTS.needs) as LineupRole[];
+  const strengths = candidates.map((c) =>
+    roleList.map((r) => c.roles.roles[r] ?? 0),
+  );
+  const qualityOf = candidates.map(
+    (c) =>
+      Math.min(36, c.player.fit?.minutesPerGame ?? 0) / 36 * 0.6 +
+      Math.min(30, c.player.fit?.usageRate ?? 0) / 30 * 0.4,
+  );
+  const extraOf = candidates.map((c) => Math.max(0, c.roles.versatility - 1));
+  const needArr = roleList.map((r) => LINEUP_CONSTANTS.needs[r] * 0.85);
+  const weightArr = roleList.map((r) => LINEUP_CONSTANTS.needWeights[r]);
+  const credible = LINEUP_CONSTANTS.credibleStrength;
+  const buf = new Float64Array(5);
+  const evaluateIdx = (combo: number[]): number => {
+    let coverageScore = 0;
+    for (let r = 0; r < roleList.length; r++) {
+      let m = 0;
+      for (let k = 0; k < combo.length; k++) {
+        const v = strengths[combo[k]!]![r]!;
+        if (v >= credible) buf[m++] = v;
+      }
+      // Insertion sort desc, m <= 5.
+      for (let i = 1; i < m; i++) {
+        const v = buf[i]!;
+        let j = i - 1;
+        while (j >= 0 && buf[j]! < v) { buf[j + 1] = buf[j]!; j--; }
+        buf[j + 1] = v;
+      }
+      let effective = 0;
+      let damp = 1;
+      for (let i = 0; i < m; i++) { effective += buf[i]! * damp; damp *= 0.55; }
+      coverageScore += weightArr[r]! * Math.min(1, effective / needArr[r]!);
+    }
+    let extra = 0;
+    let quality = 0;
+    for (const i of combo) { extra += extraOf[i]!; quality += qualityOf[i]!; }
+    const versatilityCredit = Math.min(
+      LINEUP_CONSTANTS.versatilityCreditCap,
+      extra * LINEUP_CONSTANTS.versatilityCreditPerExtraRole,
+    );
+    return round3(coverageScore) + round3(versatilityCredit) + 0.55 * (quality / 5);
   };
+  const evaluate = (five: typeof candidates) =>
+    evaluateIdx(five.map((c) => candidates.indexOf(c)));
   if (n <= 5) {
     best = { five: candidates, score: evaluate(candidates) };
   } else {
     // Combination enumeration, deterministic order.
     const combo = [...idx];
     for (;;) {
+      const score = evaluateIdx(combo);
       const five = combo.map((i) => candidates[i]!);
-      const score = evaluate(five);
       if (!best || score > best.score) best = { five, score };
       let i = 4;
       while (i >= 0 && combo[i]! === n - 5 + i) i--;

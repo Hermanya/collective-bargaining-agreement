@@ -42,7 +42,7 @@ import {
 
 export const SERVER_INFO = {
   name: "collective-bargaining-agreement",
-  version: "0.18.0",
+  version: "0.18.1",
 } as const;
 
 export type ToolResult = {
