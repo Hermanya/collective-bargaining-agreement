@@ -9,6 +9,10 @@ import type {
 import { fmt, incomingSalaryOf, validateTrade } from "./validate.ts";
 import { lineupFit, type LineupFitResult } from "./lineup.ts";
 import { tradeRationale, type TradeRationale } from "./rationale.ts";
+import {
+  blockedTradeSignal,
+  type BlockedTradeSignal,
+} from "./blocked.ts";
 
 /**
  * Value model: surplus-value accounting for trades and completion ranking.
@@ -1309,6 +1313,10 @@ export interface TradeValueEvaluation {
    *  trade solves for each team, whose game the usage redistribution
    *  maximizes, and the honest why-not. Labelled heuristic. */
   rationale: TradeRationale;
+  /** Blocked-player / minutes-arbitrage signals per team (0.20.0):
+   *  blocked players acquired, blocked teammates freed by moving
+   *  their expensive blocker. Labelled heuristic. */
+  blocked: BlockedTradeSignal[];
   valuation: {
     dollarsPerWin: number;
     callerValuedPlayerIds: string[];
@@ -1660,6 +1668,27 @@ export function evaluateTrade(
           "Rationale skipped on this internal search path (skipRationale); call evaluateTrade/tradeRationale on the finished trade.",
       }
     : tradeRationale(state, trade, { lineup, fairnessLabel: label });
+  const blocked = trade.sides.map((side) => {
+    const teamIds = trade.sides.map((x) => x.teamId);
+    const incomingIds = trade.sides
+      .filter((x) => x.teamId !== side.teamId)
+      .flatMap((x) =>
+        x.outgoingPlayerIds.filter((id) => {
+          const dest =
+            trade.playerDestinations?.[id] ??
+            (teamIds.length === 2
+              ? teamIds.find((t) => t !== x.teamId)
+              : undefined);
+          return dest === side.teamId;
+        }),
+      );
+    return blockedTradeSignal(
+      state,
+      side.teamId,
+      incomingIds,
+      side.outgoingPlayerIds,
+    );
+  });
   const explanation = [
     validation.legal
       ? "Verdict: LEGAL under the modelled CBA rules."
@@ -1689,6 +1718,7 @@ export function evaluateTrade(
     teams,
     lineup,
     rationale,
+    blocked,
     imbalanceDollars,
     fairness: {
       label,

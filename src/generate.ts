@@ -22,6 +22,7 @@ import {
   playerRoles,
   type LineupFitResult,
 } from "./lineup.ts";
+import { blockedTradeSignal } from "./blocked.ts";
 import {
   tradeRationale,
   type TradeRationale,
@@ -366,6 +367,9 @@ export interface PlausibilityBreakdown {
   archetypeDetail: string[];
   /** Lineup-fit result for the completed trade (0.18.0), all teams. */
   lineup: LineupFitResult;
+  /** Blocked-player minutes-arbitrage nudge (0.20.0), 0..0.03,
+   *  added inside the weighted sum before archetype factor. */
+  blockedBonus: number;
 }
 
 export interface FitBreakdown {
@@ -2466,11 +2470,33 @@ export function generateTrades(
             );
           }
         }
+        // Blocked-player minutes arbitrage (0.20.0): acquiring a
+        // blocked headline or moving a blocker who frees one earns
+        // a capped plausibility nudge (max +3 points).
+        const destSideForBlocked = completion.trade.sides.find(
+          (x) => x.teamId === seed.toTeamId,
+        );
+        const blockedSignal = blockedTradeSignal(
+          state,
+          seed.toTeamId,
+          [seed.headlinePlayer.id],
+          destSideForBlocked?.outgoingPlayerIds ?? [],
+        );
+        // Acquiring a blocked headline always counts; freeing a
+        // blocked teammate counts when the destination is the focus
+        // team (a partner's internal unlock does not make Toronto's
+        // feed deal more plausible).
+        const blockedBonus =
+          blockedSignal.acquiredBlocked.length > 0 ||
+          seed.toTeamId === focusTeamId
+            ? blockedSignal.bonus
+            : 0;
         const score =
           Math.round(
             1000 *
               archetypeFactor *
-              (GENERATION_WEIGHTS.fairness * components.fairness +
+              (blockedBonus +
+                GENERATION_WEIGHTS.fairness * components.fairness +
                 GENERATION_WEIGHTS.pressureFit * components.pressureFit +
                 GENERATION_WEIGHTS.movability * components.movability +
                 GENERATION_WEIGHTS.fit * components.fit +
@@ -2561,6 +2587,7 @@ export function generateTrades(
             archetypeFactor,
             archetypeDetail,
             lineup,
+            blockedBonus,
           },
           rationale: [
             ...rationaleFor(seed, completion, archetypeDetail),

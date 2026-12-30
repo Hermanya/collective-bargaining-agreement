@@ -1,4 +1,5 @@
 import { classifyArchetype, positionGroupOf } from "./archetype.ts";
+import { blockedTradeSignal, type BlockedTradeSignal } from "./blocked.ts";
 import {
   lineupFit,
   playerRoles,
@@ -121,6 +122,8 @@ export interface TeamProblemSolved {
   /** Net ledger range, $M: solved minus created (low uses created
    *  high, high uses created low). Midpoint sign is the read. */
   netValueMillions: [number, number];
+  /** Blocked-player / minutes-arbitrage signal (0.20.0). */
+  blocked: BlockedTradeSignal;
 }
 
 export interface TradeRationale {
@@ -708,6 +711,12 @@ export function tradeRationale(
             ? `Net ledger for ${teamId}: solved ~${fmtRange(solvedValue)} vs created ~${fmtRange(createdCost)} — net ~${fmtRange(netValue)}; ${teamId} is buying a bigger problem than it sells on these anchors.`
             : `Net ledger for ${teamId}: solved ~${fmtRange(solvedValue)} vs created ~${fmtRange(createdCost)} — net ~${fmtRange(netValue)}; swapping problems of comparable price, the deal lives or dies on which problem ${teamId} would rather have.`;
 
+    const blocked = blockedTradeSignal(
+      state,
+      teamId,
+      incoming.map((p) => p.id),
+      outgoing.map((p) => p.id),
+    );
     teams.push({
       teamId,
       direction,
@@ -731,6 +740,7 @@ export function tradeRationale(
       solvedValueMillions: solvedValue,
       createdCostMillions: createdCost,
       netValueMillions: netValue,
+      blocked,
     });
 
     // --- Why-not candidates (honest cost side) ---
@@ -837,6 +847,7 @@ export function tradeRationale(
           ]
         : []),
       t.netAssessment,
+      ...t.blocked.detail,
     ]),
     `Why it might not: ${whyNot}`,
   ];

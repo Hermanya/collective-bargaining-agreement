@@ -100,6 +100,13 @@ export type {
   TeamLineupFit,
 } from "./lineup.ts";
 export { PROBLEM_VALUE_ANCHORS, tradeRationale } from "./rationale.ts";
+export {
+  BLOCKED_CONSTANTS,
+  blockedPlayer,
+  blockedPlayers,
+  blockedTradeSignal,
+} from "./blocked.ts";
+export type { BlockedPlayer, BlockedTradeSignal } from "./blocked.ts";
 export type {
   ProblemCreated,
   TeamDirection,

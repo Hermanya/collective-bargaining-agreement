@@ -605,6 +605,27 @@ of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
   charts. Labelled heuristic over snapshot facts; direction is a
   dated signal, defence/shot location unmodelled.
 
+- **Blocked players / minutes arbitrage (0.20.0).** Salary-sorted
+  lineups suppress cheap starter production (`blockedPlayer`,
+  `blockedPlayers`, `blockedTradeSignal`, constants
+  `BLOCKED_CONSTANTS`): per-minute production (pts/36, usage,
+  TS%) vs minutes deficit vs the salary-politics gap to the
+  blocker — the expensive *non-star* teammate ahead in minutes
+  (a 28%+ usage star ahead of you is simply better, not politics).
+  Flagged on the Dec 24 snapshot: Jamison Battle (20.5 mpg, 17.2
+  pts/36, 65.0% TS, $2.3M behind Barrett's $29.6M — "Free
+  battle"), Collin Murray-Boyles behind Poeltl, Scoot Henderson
+  in Portland's four-point-guard logjam behind Morant/Holiday.
+  Wired into generation plausibility (capped nudge for acquiring
+  a blocked headline or moving a blocker who frees one),
+  rationale copy ("starter production at bench price, minutes
+  unlock" / "moving Barrett frees blocked Battle"), and
+  `evaluateTrade`/`lineup_fit` output. Rebuilding teams renting
+  unrestricted minutes to expiring high-usage players is the
+  showcase side of the same arbitrage (rationale absorption
+  framing). Production-only read — defence unmodelled, a player
+  can be benched for reasons the snapshot cannot see.
+
 Toronto feed, before/after 0.12.0: the 0.11.0 feed led with
 Barrett→MEM for Boozer + Jerome (88.3, "even") — the common-sense
 failure above. With the heuristic surplus default and cornerstone /

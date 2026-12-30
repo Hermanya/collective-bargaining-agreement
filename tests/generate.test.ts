@@ -36,7 +36,8 @@ test("generateTrades Toronto feed: legal, ranked, rationalised, disclaimer", () 
       Math.round(
         1000 *
           trade.plausibility.archetypeFactor *
-          (weights.fairness * components.fairness +
+          (trade.plausibility.blockedBonus +
+            weights.fairness * components.fairness +
             weights.pressureFit * components.pressureFit +
             weights.movability * components.movability +
             weights.fit * components.fit +
