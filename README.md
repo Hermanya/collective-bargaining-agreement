@@ -632,6 +632,43 @@ of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
   from the problems-created ledger, no fact stated twice. Copy
   only: rankings, scores and structured fields unchanged.
 
+- **Three-team facilitator deals (0.21.0).** Generation previously
+  knew only two-team shapes (acquire / sell / consolidation /
+  salary-dump / focus-player); the validator always handled
+  multi-team, but the generator never proposed it — the exact gap
+  the Dec 29 Davis-to-Golden-State expansion exposed (Washington
+  at 17 contracts as a straight deal). Now, when a two-team seed
+  fails legality (roster spots, matching, apron/hard-cap) or its
+  price is blocked (lean fairness, roster pressure), a bounded
+  facilitator route constructs three-team variants explicitly:
+  reroute a non-headline contract to a facilitator from a
+  pre-filtered pool (cap room / trade exception / open spots,
+  rebuild-leaning, apron-discounted — `FACILITATOR_CONSTANTS`),
+  who sends a smaller/expiring contract back or absorbs outright,
+  paid second-round compensation sized until its modelled net
+  surplus is sane; a facilitator netting worse than the floor
+  after compensation is dropped, however legal. Roster-overflow
+  shapes get pair reroutes (two contracts to one facilitator).
+  Labelled `kind="three-team"` with a facilitator anatomy block
+  (facilitator, absorbed players, compensation picks, trigger,
+  net surplus), a capped plausibility nudge when compensation
+  lands the facilitator near zero, and a dollarized
+  Solved/Creates/Net ledger for all three teams — the
+  facilitator's problem solved is renting absorption capacity.
+  Proactive facilitator deals never surface lopsided/theft
+  constructions when two-team alternatives exist; the
+  illegal-trigger route is exempt and labelled. Attempts are
+  capped (8/feed, one per headline) and diagnosed
+  (`threeTeamAttempts`, `threeTeamWithCompletions`,
+  `facilitatorCandidates`, `threeTeamAttemptedHeadlines`);
+  `options.threeTeam=false` disables. Toronto honestly generates
+  none on the Dec 24 snapshot under the fairness gate — Hunter
+  still leads, Scoot stays mid-pack — while e.g. New York's feed
+  surfaces Hart-to-Charlotte / Schroder-to-Boston /
+  Robinson-to-New-York (lean). Explicit construction, not blind
+  search: completion DFS cannot find these shapes within a sane
+  node budget.
+
 Toronto feed, before/after 0.12.0: the 0.11.0 feed led with
 Barrett→MEM for Boozer + Jerome (88.3, "even") — the common-sense
 failure above. With the heuristic surplus default and cornerstone /

@@ -9,7 +9,7 @@ import type {
   Trade,
   ValidationResult,
 } from "./types.ts";
-import { fmt } from "./validate.ts";
+import { fmt, validateTrade } from "./validate.ts";
 import {
   ARCHETYPE_CONSTANTS,
   archetypeSimilarityPenalty,
@@ -30,6 +30,7 @@ import {
 import {
   DEFAULT_SURPLUS_CONSTANTS,
   defaultSurplusProfile,
+  evaluateTrade,
   isUnpricedYouth,
   valuePick,
   valuePlayer,
@@ -214,6 +215,14 @@ export interface GenerateTradesOptions {
    *  team's absorption. Focus-team feed and focus player on the focus
    *  team. Default true. */
   salaryDump?: boolean;
+  /** Three-team facilitator route (0.21.0): when a two-team seed fails
+   *  legality or its price is blocked (lean-or-worse fairness, roster
+   *  pressure), retry through a bounded pool of facilitator teams
+   *  (cap room / trade exception / open spots, rebuild-leaning) who
+   *  absorb a contract for second-round compensation. Labelled
+   *  kind="three-team" with a facilitator anatomy block.
+   *  Default true. */
+  threeTeam?: boolean;
 }
 
 export interface TeamSignals {
@@ -370,6 +379,11 @@ export interface PlausibilityBreakdown {
   /** Blocked-player minutes-arbitrage nudge (0.20.0), 0..0.03,
    *  added inside the weighted sum before archetype factor. */
   blockedBonus: number;
+  /** Facilitator compensation fairness (0.21.0), 0..0.02: three-team
+   *  deals where the facilitator's net surplus after compensation
+   *  lands near zero earn a capped nudge; uncompensated absorption
+   *  earns none. 0 for two-team deals. */
+  facilitatorBonus: number;
 }
 
 export interface FitBreakdown {
@@ -389,7 +403,7 @@ export interface FitBreakdown {
 }
 
 export interface GeneratedTrade {
-  kind: "acquire" | "sell" | "focus-player" | "consolidation" | "salary-dump";
+  kind: "acquire" | "sell" | "focus-player" | "consolidation" | "salary-dump" | "three-team";
   headline: {
     playerId: string;
     playerName: string;
@@ -434,6 +448,19 @@ export interface GeneratedTrade {
     archetype: ArchetypeProfile;
   };
   partnerTeamId: string;
+  /** Three-team anatomy (0.21.0, kind="three-team" only): the
+   *  facilitator team, players rerouted to it, pick compensation it
+   *  receives, the seed kind it grew from, and what blocked the
+   *  two-team version. */
+  facilitator?: {
+    facilitatorTeamId: string;
+    absorbedPlayerIds: string[];
+    compensationPickIds: string[];
+    baseKind: string;
+    trigger: "two-team-illegal" | "blocked-price" | "roster-pressure";
+    /** Facilitator net surplus after compensation, modelled dollars. */
+    facilitatorNetSurplus: number;
+  };
   /** Consolidation package anatomy (0.13.0, kind="consolidation"
    *  only): the salary ballast, young player(s) and pick(s) seeded
    *  with the target headline. Completion may add further movements;
@@ -502,6 +529,14 @@ export interface GenerateTradesResult {
      *  (0.14.0; zero when options.salaryDump is false). */
     salaryDumpSeeds: number;
     salaryDumpSeedsWithCompletions: number;
+    /** Three-team facilitator route (0.21.0): bounded attempts,
+     *  attempts yielding a legal three-team deal, and the candidate
+     *  facilitator pool (room/spots/direction pre-filter). */
+    threeTeamAttempts: number;
+    threeTeamWithCompletions: number;
+    facilitatorCandidates: string[];
+    /** Headline player ids the facilitator route attempted, in order. */
+    threeTeamAttemptedHeadlines: string[];
     signalsUsed: string[];
     missingSignals: string[];
     disclaimer: string;
@@ -614,6 +649,36 @@ export const SALARY_DUMP_CONSTANTS = {
   maxDumpCandidates: 2,
 } as const;
 
+/** Three-team facilitator constants (0.21.0), exported for
+ *  inspection. The route is deliberately bounded: a pre-filtered
+ *  candidate pool (absorption capacity + open spots, rebuild-leaning,
+ *  apron-discounted), a capped number of attempts per feed, and a
+ *  per-attempt node budget — facilitator search is the compute-hungry
+ *  part, so it only runs when the two-team version failed legality
+ *  or its price is blocked. Compensation is second-round scale:
+ *  absorbing a contract for a first is a salary dump, not
+ *  facilitation. A facilitator netting worse than the floor after
+ *  compensation is not a plausible volunteer and the deal is
+ *  dropped, however legal. */
+export const FACILITATOR_CONSTANTS = {
+  /** Candidate pool size after pre-filtering. */
+  maxCandidates: 6,
+  /** Facilitators offered to one completion search. */
+  maxPerAttempt: 3,
+  /** Attempts per generateTrades call. */
+  maxAttempts: 8,
+  /** Completion-search node budget per attempt. */
+  nodeBudgetPerAttempt: 700,
+  /** Imbalance above which a two-team price counts as blocked. */
+  blockedImbalanceDollars: 8_000_000,
+  /** Max second-round picks attached as facilitator compensation. */
+  maxCompensationPicks: 2,
+  /** Facilitator net-surplus floor after compensation (modelled $). */
+  facilitatorNetFloor: -14_000_000,
+  /** Net within this band of zero earns the plausibility nudge. */
+  compensatedBandDollars: 8_000_000,
+} as const;
+
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -638,6 +703,7 @@ const SIGNALS_USED = [
   "player archetypes (0.15.0): labelled heuristic classification from fit facts (primary creator / secondary scorer / bench scorer / 3&D wing proxy / low-usage efficient big / young cornerstone/prospect / rotation tiers; defence and shot location unmodelled, proxy limits in labels) + expiring-ballast and salary-tier-mismatch tags; archetype similarity penalizes plausibility when the headline replicates an outgoing player's archetype without a clear efficiency/age upgrade (Ingram-for-Barrett) or duplicates the destination's remaining top-usage archetype; salary dumps exempt",
   "standings (0.11.0): record/conference rank refine buyer/seller archetypes and set team direction (contender/playoff/play-in/rebuild) for age-window fit",
   "problem-solved rationale (0.19.0): per-team problem solved, usage redistribution (usage/TS in-out, spacer coverage delta), whose game it maximizes (remaining highest-usage star named), direction-aware framing (rebuild absorption vs star maximization), honest why-not; labelled heuristic over snapshot facts",
+  "three-team facilitator route (0.21.0): when a two-team seed fails legality (roster spots, matching, apron/hard-cap) or its price is blocked (lean-or-worse fairness, roster pressure), a bounded pool of facilitator teams (cap room / trade exception / open roster spots, rebuild-leaning) absorbs a contract for second-round compensation; facilitator net surplus after compensation must clear a floor or the deal is dropped; labelled kind=three-team with facilitator anatomy and a dollarized ledger for all three teams",
   "lineup fit (0.18.0): role-slot coverage of each team's best five before/after (primary/secondary creator, spacer, connector, rim protector, switchable big, 3&D wing, point-of-attack defence — proxies labelled), complementarity vs the remaining roster rather than the outgoing player, minutes-unlock bonus when a young prospect enters the best five, and explicit versatility credit for multi-role players (Barnes shape); defence/shot location unmodelled",
 ];
 
@@ -1331,7 +1397,7 @@ export function fitScore(breakdown: FitBreakdown): number {
 }
 
 interface Seed {
-  kind: GeneratedTrade["kind"];
+  kind: Exclude<GeneratedTrade["kind"], "three-team">;
   consolidation?: NonNullable<GeneratedTrade["consolidation"]>;
   salaryDump?: NonNullable<GeneratedTrade["salaryDump"]>;
   headlinePlayer: Player;
@@ -1494,14 +1560,26 @@ export function generateTrades(
         return d !== 0 ? d : a < b ? -1 : 1;
       });
 
+  // Facilitator candidate pool (0.21.0): pre-filtered by absorption
+  // capacity and open spots, rebuild-leaning, apron-discounted.
+  // Cached once per call; the search itself is attempt-capped.
+  const facilitatorScoreOf = (id: string): number => {
+    const sig = signals.get(id)!;
+    return (
+      sig.facilitatorScore +
+      (sig.direction === "rebuild" ? 0.15 : sig.direction === "play-in" ? 0.07 : 0) +
+      0.05 * sig.openRosterSpots -
+      (sig.payroll > state.constants.firstApron ? 0.2 : 0)
+    );
+  };
   const facilitatorIds = state.teams
     .map((t) => t.id)
-    .filter((id) => id !== focusTeamId)
+    .filter((id) => id !== focusTeamId && signals.get(id)!.facilitatorScore > 0.12)
     .sort((a, b) => {
-      const d = signals.get(b)!.facilitatorScore - signals.get(a)!.facilitatorScore;
+      const d = facilitatorScoreOf(b) - facilitatorScoreOf(a);
       return d !== 0 ? d : a < b ? -1 : 1;
     })
-    .slice(0, 3);
+    .slice(0, FACILITATOR_CONSTANTS.maxCandidates);
 
   const valuationOptionsForSeeds: ValuationOptions = {
     ...(options.values ? { values: options.values } : {}),
@@ -2227,7 +2305,14 @@ export function generateTrades(
     let seedsWithCompletions = 0;
     let consolidationSeedsWithCompletions = 0;
     let salaryDumpSeedsWithCompletions = 0;
+    let threeTeamAttempts = 0;
+    const threeTeamAttemptedHeadlines: string[] = [];
+    let threeTeamWithCompletions = 0;
     let budgetExhausted = false;
+    const facilitatorMeta = new Map<
+      string,
+      NonNullable<GeneratedTrade["facilitator"]>
+    >();
     const generated: GeneratedTrade[] = [];
     const seenSignatures = new Set<string>();
     for (const seed of seeds) {
@@ -2363,33 +2448,401 @@ export function generateTrades(
         ...valuationOptions,
       });
       nodesVisited += result.diagnostics.nodesVisited;
-      if (result.completions.length === 0 && nodesVisited < nodeBudget) {
-        // Two-team failed; retry with the best facilitators (the Davis case
-        // needed three teams — generation should discover that itself).
-        const facilitators = facilitatorIds.filter((id) => !involved.has(id)).slice(0, 2);
-        if (facilitators.length > 0) {
-          const retry = completeTrade(state, partial, {
-            maxResults: 2,
-            maxAdditionalPlayers: 3,
-            allowPicks: true,
-            allowFacilitatorTeams: facilitators,
-            protectedPlayerIds: [
-              ...protectedIds,
-              ...(protectStars
-                ? facilitators.flatMap((id) => starIdsByTeam.get(id) ?? [])
-                : []),
-              ...facilitators.flatMap((id) => commonSenseProtected(id, relaxCommonSense)),
-              ...facilitators.flatMap((id) =>
-                (teamById.get(id)?.players ?? [])
-                  .filter((p) => isLongTermOut(state, p))
-                  .map((p) => p.id),
-              ),
-            ].filter((id) => !seededPlayerIds.includes(id) && id !== options.focusPlayerId),
-            maxSearchNodes: Math.min(1200, nodeBudget - nodesVisited),
-            ...valuationOptions,
-          });
-          nodesVisited += retry.diagnostics.nodesVisited;
-          if (retry.completions.length > 0) result = retry;
+      // --- Three-team facilitator route (0.21.0) -------------------------
+      // Two-team failed legality, or its price is blocked (lean-or-
+      // worse fairness / roster pressure): construct facilitator
+      // variants explicitly — reroute a non-headline contract to a
+      // facilitator who sends a smaller/expiring contract back to the
+      // original destination (or absorbs outright), paid in seconds.
+      // Explicit construction, not blind search: completion DFS
+      // cannot find these within a sane node budget (the Davis
+      // roster-overflow shape needs two reroutes at once).
+      const threeTeamEnabled = options.threeTeam ?? true;
+      const bestTwoTeam = result.completions[0];
+      const rosterPressure = bestTwoTeam?.validation.teams.some(
+        (t) => t.rosterAfter >= state.constants.maxRoster,
+      );
+      const trigger: NonNullable<GeneratedTrade["facilitator"]>["trigger"] | null =
+        !bestTwoTeam
+          ? "two-team-illegal"
+          : bestTwoTeam.value.fairness.label === "lean" ||
+              (bestTwoTeam.value.imbalanceDollars >
+                FACILITATOR_CONSTANTS.blockedImbalanceDollars &&
+                bestTwoTeam.value.imbalanceDollars <= 25_000_000)
+            ? "blocked-price"
+            : rosterPressure &&
+                bestTwoTeam.value.imbalanceDollars > 4_000_000
+              ? "roster-pressure"
+              : null;
+      if (
+        threeTeamEnabled &&
+        trigger &&
+        seed.kind !== "salary-dump" &&
+        seed.headlinePlayer.salary >= 15_000_000 &&
+        threeTeamAttempts < FACILITATOR_CONSTANTS.maxAttempts &&
+        !threeTeamAttemptedHeadlines.includes(seed.headlinePlayer.id) &&
+        nodesVisited < nodeBudget
+      ) {
+        const facilitators = facilitatorIds
+          .filter((id) => !involved.has(id))
+          .slice(0, FACILITATOR_CONSTANTS.maxPerAttempt + 1);
+        // Base trade: best two-team completion, or a naive matching
+        // construction when two-team found nothing (destination sends
+        // its largest unprotected salaries until the headline is
+        // matched — the Davis shape: Green/Porzingis/Moody money,
+        // Washington roster overflow rerouted to a facilitator).
+        let baseTrade: Trade | null = bestTwoTeam?.trade ?? null;
+        if (!baseTrade) {
+          const destTeam = teamById.get(seed.toTeamId)!;
+          const seeded = [...(seed.seededOutgoingIds ?? [])];
+          const seededSalary = seeded.reduce(
+            (sum, id) => sum + (playerHome.get(id)?.player.salary ?? 0),
+            0,
+          );
+          const greedy = destTeam.players
+            .filter(
+              (pl) =>
+                pl.id !== seed.headlinePlayer.id &&
+                !seeded.includes(pl.id) &&
+                !protectedIds.includes(pl.id) &&
+                !callerProtected.has(pl.id),
+            )
+            .sort((a, b) => b.salary - a.salary);
+          const outgoing = [...seeded];
+          let outgoingSalary = seededSalary;
+          for (const pl of greedy) {
+            if (outgoingSalary >= seed.headlinePlayer.salary) break;
+            if (outgoing.length >= 4) break;
+            outgoing.push(pl.id);
+            outgoingSalary += pl.salary;
+          }
+          if (outgoingSalary >= seed.headlinePlayer.salary * 0.75) {
+            baseTrade = {
+              sides: [
+                { teamId: seed.fromTeamId, outgoingPlayerIds: [seed.headlinePlayer.id] },
+                { teamId: seed.toTeamId, outgoingPlayerIds: outgoing },
+              ],
+              playerDestinations: Object.fromEntries([
+                [seed.headlinePlayer.id, seed.toTeamId],
+                ...outgoing.map((id) => [id, seed.fromTeamId] as const),
+              ]),
+            };
+          }
+        }
+        if (facilitators.length > 0 && baseTrade) {
+          threeTeamAttempts += 1;
+          threeTeamAttemptedHeadlines.push(seed.headlinePlayer.id);
+          const destOf = (trade: Trade, playerId: string, fromTeamId: string) =>
+            trade.playerDestinations?.[playerId] ??
+            trade.sides.find((x) => x.teamId !== fromTeamId)?.teamId;
+          const rerouteCandidates = baseTrade.sides
+            .flatMap((side) =>
+              side.outgoingPlayerIds
+                .filter((id) => id !== seed.headlinePlayer.id)
+                .map((id) => ({
+                  playerId: id,
+                  fromTeamId: side.teamId,
+                  toTeamId: destOf(baseTrade!, id, side.teamId)!,
+                  salary: playerHome.get(id)?.player.salary ?? 0,
+                })),
+            )
+            .filter((m) => m.salary >= 8_000_000 && m.toTeamId)
+            .sort((a, b) => b.salary - a.salary)
+            .slice(0, 3);
+          interface Variant {
+            trade: Trade;
+            facilitatorTeamId: string;
+            absorbedPlayerIds: string[];
+            closeness: number;
+          }
+          const variants: Variant[] = [];
+          for (const reroute of rerouteCandidates) {
+            for (const facilitatorTeamId of facilitators) {
+              if ((playerHome.get(reroute.playerId)?.player.restrictedDestinations ?? []).includes(facilitatorTeamId)) continue;
+              const facTeam = teamById.get(facilitatorTeamId)!;
+              const facProtected = new Set([
+                ...callerProtected,
+                ...(protectStars ? starIdsByTeam.get(facilitatorTeamId) ?? [] : []),
+                ...commonSenseProtected(facilitatorTeamId, relaxCommonSense),
+                ...facTeam.players
+                  .filter((pl) => isLongTermOut(state, pl))
+                  .map((pl) => pl.id),
+              ]);
+              const replacements = facTeam.players
+                .filter(
+                  (pl) =>
+                    !facProtected.has(pl.id) &&
+                    // Young rotation players are not facilitator
+                    // throw-ins (Edey shape).
+                    !(
+                      (pl.fit?.age ?? 99) <= 24 &&
+                      pl.salary <= 12_000_000 &&
+                      (pl.fit?.minutesPerGame ?? 0) >= 15
+                    ) &&
+                    pl.salary <= reroute.salary * 1.05 &&
+                    pl.salary >= reroute.salary * 0.3 &&
+                    !(pl.restrictedDestinations ?? []).includes(reroute.toTeamId),
+                )
+                .sort((a, b) => {
+                  const expA = a.contract && a.contract.yearsRemaining <= 1 ? 0 : 1;
+                  const expB = b.contract && b.contract.yearsRemaining <= 1 ? 0 : 1;
+                  if (expA !== expB) return expA - expB;
+                  return Math.abs(a.salary - reroute.salary) - Math.abs(b.salary - reroute.salary) || (a.id < b.id ? -1 : 1);
+                })
+                .slice(0, 4);
+              const replacementDests = [
+                reroute.toTeamId,
+                ...[...involved].filter((id) => id !== reroute.toTeamId),
+              ];
+              for (const replacement of [null, ...replacements]) {
+               for (const replacementDest of replacement ? replacementDests : [reroute.toTeamId]) {
+                const sides = baseTrade.sides.map((side) => ({
+                  ...side,
+                  outgoingPlayerIds: [...side.outgoingPlayerIds],
+                  ...(side.outgoingPickIds
+                    ? { outgoingPickIds: [...side.outgoingPickIds] }
+                    : {}),
+                }));
+                sides.push({
+                  teamId: facilitatorTeamId,
+                  outgoingPlayerIds: replacement ? [replacement.id] : [],
+                });
+                const destinations: Record<string, string> = {};
+                for (const side of baseTrade.sides) {
+                  for (const id of side.outgoingPlayerIds) {
+                    destinations[id] = destOf(baseTrade, id, side.teamId)!;
+                  }
+                }
+                destinations[reroute.playerId] = facilitatorTeamId;
+                if (replacement) destinations[replacement.id] = replacementDest;
+                variants.push({
+                  trade: {
+                    ...baseTrade,
+                    sides,
+                    playerDestinations: destinations,
+                  },
+                  facilitatorTeamId,
+                  absorbedPlayerIds: [reroute.playerId],
+                  closeness: replacement
+                    ? Math.abs(replacement.salary - reroute.salary)
+                    : reroute.salary,
+                });
+               }
+              }
+            }
+          }
+          // Roster-overflow shapes need two reroutes at once (Davis:
+          // Washington at 17 as a straight deal — rerouting one
+          // contract still leaves 16). Pair variants, absorb-only or
+          // one replacement back.
+          if (trigger === "two-team-illegal" && rerouteCandidates.length >= 2) {
+            for (let i = 0; i < rerouteCandidates.length; i++) {
+              for (let j = i + 1; j < rerouteCandidates.length; j++) {
+                const pair = [rerouteCandidates[i]!, rerouteCandidates[j]!];
+                if (pair[0]!.toTeamId !== pair[1]!.toTeamId) continue;
+                for (const facilitatorTeamId of facilitators) {
+                  const sides = baseTrade.sides.map((side) => ({
+                    ...side,
+                    outgoingPlayerIds: [...side.outgoingPlayerIds],
+                    ...(side.outgoingPickIds
+                      ? { outgoingPickIds: [...side.outgoingPickIds] }
+                      : {}),
+                  }));
+                  sides.push({ teamId: facilitatorTeamId, outgoingPlayerIds: [] });
+                  const destinations: Record<string, string> = {};
+                  for (const side of baseTrade.sides) {
+                    for (const id of side.outgoingPlayerIds) {
+                      destinations[id] = destOf(baseTrade, id, side.teamId)!;
+                    }
+                  }
+                  for (const m of pair) destinations[m.playerId] = facilitatorTeamId;
+                  variants.push({
+                    trade: { ...baseTrade, sides, playerDestinations: destinations },
+                    facilitatorTeamId,
+                    absorbedPlayerIds: pair.map((m) => m.playerId),
+                    closeness: pair.reduce((sum, m) => sum + m.salary, 0) / 2,
+                  });
+                }
+              }
+            }
+          }
+          variants.sort((a, b) => a.closeness - b.closeness);
+          const threeTeamCompletions: TradeCompletion[] = [];
+          let evaluated = 0;
+          for (const variant of variants) {
+            if (threeTeamCompletions.length >= 2 || evaluated >= 14) break;
+            if (nodesVisited >= nodeBudget) break;
+            nodesVisited += 1;
+            const validation0 = validateTrade(state, variant.trade);
+            if (!validation0.legal) continue;
+            evaluated += 1;
+            let trade = variant.trade;
+            let validation = validation0;
+            let value = evaluateTrade(state, trade, {
+              ...valuationOptions,
+              skipRationale: true,
+            });
+            const facilitatorTeamId = variant.facilitatorTeamId;
+            const compensationPickIds: string[] = [];
+            const netOf = () =>
+              value.teams.find((t) => t.teamId === facilitatorTeamId)?.netSurplus ?? 0;
+            while (
+              netOf() < -2_000_000 &&
+              compensationPickIds.length < FACILITATOR_CONSTANTS.maxCompensationPicks
+            ) {
+              const movingPickIds = new Set([
+                ...(trade.pickMovements ?? []).map((m) => m.pickId),
+                ...trade.sides.flatMap((x) => x.outgoingPickIds ?? []),
+              ]);
+              const candidates = [...involved]
+                .flatMap((teamId) =>
+                  (teamById.get(teamId)?.picks ?? [])
+                    .filter(
+                      (pk) =>
+                        pk.round === 2 && !pk.frozen && !movingPickIds.has(pk.id),
+                    )
+                    .map((pk) => ({
+                      pk,
+                      teamId,
+                      value: valuePick(state, pk, valuationOptions, teamId).value,
+                    })),
+                )
+                .sort((a, b) => a.value - b.value || (a.pk.id < b.pk.id ? -1 : 1));
+              let attached = false;
+              for (const cand of candidates.slice(0, 6)) {
+                const trial: Trade = {
+                  ...trade,
+                  pickMovements: [
+                    ...(trade.pickMovements ?? []),
+                    {
+                      pickId: cand.pk.id,
+                      fromTeamId: cand.teamId,
+                      toTeamId: facilitatorTeamId,
+                    },
+                  ],
+                };
+                nodesVisited += 1;
+                const trialValidation = validateTrade(state, trial);
+                if (!trialValidation.legal) continue;
+                const trialValue = evaluateTrade(state, trial, {
+                  ...valuationOptions,
+                  skipRationale: true,
+                });
+                const trialNet =
+                  trialValue.teams.find((t) => t.teamId === facilitatorTeamId)
+                    ?.netSurplus ?? 0;
+                if (trialNet <= netOf()) continue;
+                trade = trial;
+                value = trialValue;
+                validation = trialValidation;
+                compensationPickIds.push(cand.pk.id);
+                attached = true;
+                break;
+              }
+              if (!attached) break;
+            }
+            if (netOf() < FACILITATOR_CONSTANTS.facilitatorNetFloor) continue;
+            // Proactive facilitator deals must not surface lopsided/
+            // theft constructions when two-team alternatives exist;
+            // the illegal-trigger route is exempt (it is the only
+            // legal shape, and the label says what it is).
+            if (
+              bestTwoTeam &&
+              (value.fairness.label === "lopsided" ||
+                value.fairness.label === "theft")
+            )
+              continue;
+            if (bestTwoTeam && trigger !== "two-team-illegal") {
+              // Facilitation buys legality/roster/payroll shape, not
+              // surplus: imbalance may drift slightly, not blow up.
+              const improvesImbalance =
+                value.imbalanceDollars <=
+                bestTwoTeam.value.imbalanceDollars + 2_000_000;
+              const relievesRoster =
+                Math.max(...validation.teams.map((t) => t.rosterAfter)) <
+                Math.max(
+                  ...bestTwoTeam.validation.teams.map((t) => t.rosterAfter),
+                );
+              if (!improvesImbalance && !relievesRoster) continue;
+            }
+            const addedMovements = trade.sides.flatMap((side) =>
+              side.outgoingPlayerIds
+                .filter(
+                  (id) =>
+                    id !== seed.headlinePlayer.id &&
+                    !(seed.seededOutgoingIds ?? []).includes(id),
+                )
+                .map((id) => ({
+                  playerId: id,
+                  playerName: playerHome.get(id)?.player.name ?? id,
+                  fromTeamId: side.teamId,
+                  toTeamId: trade.playerDestinations?.[id] ?? facilitatorTeamId,
+                  salary: playerHome.get(id)?.player.salary ?? 0,
+                })),
+            );
+            facilitatorMeta.set(canonicalTradeKey(trade), {
+              facilitatorTeamId,
+              absorbedPlayerIds: variant.absorbedPlayerIds,
+              compensationPickIds,
+              baseKind: seed.kind,
+              trigger,
+              facilitatorNetSurplus: Math.round(netOf()),
+            });
+            threeTeamCompletions.push({
+              trade,
+              validation,
+              value,
+              addedMovements,
+              addedPickMovements: compensationPickIds.map((pickId) => {
+                const movement = (trade.pickMovements ?? []).find(
+                  (m) => m.pickId === pickId,
+                )!;
+                const pick = [...involved]
+                  .flatMap((id) => teamById.get(id)?.picks ?? [])
+                  .find((pk) => pk.id === pickId)!;
+                return {
+                  ...movement,
+                  year: pick.year,
+                  round: pick.round,
+                  conditional: pick.conditional ?? false,
+                  points: 0,
+                  ...(pick.description ? { description: pick.description } : {}),
+                };
+              }),
+              addedDraftRightMovements: [],
+              score: 0,
+              scoreBreakdown: bestTwoTeam?.scoreBreakdown ?? {
+                addedPlayers: { count: addedMovements.length, points: 0 },
+                salaryMoved: { dollars: 0, points: 0 },
+                facilitatorTeams: { count: 1, teamIds: [facilitatorTeamId], points: 25 },
+                warnings: { count: validation.warnings.length, points: 0 },
+                rosterPressure: { spots: 0, points: 0 },
+                picks: { count: compensationPickIds.length, points: 0 },
+                draftRights: { count: 0, points: 0 },
+                tradeExceptions: { createdDollars: 0, points: 0 },
+                value: {
+                  imbalanceDollars: value.imbalanceDollars,
+                  weightPerMillion: 2,
+                  points: 0,
+                  netSurplusByTeam: Object.fromEntries(
+                    value.teams.map((t) => [t.teamId, t.netSurplus]),
+                  ),
+                  fairnessLabel: value.fairness.label,
+                  usedDefaultValuation: value.valuation.usedDefaultValuation,
+                },
+              },
+              explanation: [
+                `Three-team facilitator construction (0.21.0): ${facilitatorTeamId} absorbs ${variant.absorbedPlayerIds.join(", ")}.`,
+              ],
+            });
+          }
+          if (threeTeamCompletions.length > 0) {
+            threeTeamWithCompletions += 1;
+            result = {
+              ...result,
+              completions: [...result.completions, ...threeTeamCompletions],
+            };
+          }
         }
       }
       if (result.completions.length === 0) continue;
@@ -2491,11 +2944,19 @@ export function generateTrades(
           seed.toTeamId === focusTeamId
             ? blockedSignal.bonus
             : 0;
+        const facilitator = facilitatorMeta.get(signature);
+        const facilitatorBonus =
+          facilitator &&
+          Math.abs(facilitator.facilitatorNetSurplus) <=
+            FACILITATOR_CONSTANTS.compensatedBandDollars
+            ? 0.02
+            : 0;
         const score =
           Math.round(
             1000 *
               archetypeFactor *
               (blockedBonus +
+                facilitatorBonus +
                 GENERATION_WEIGHTS.fairness * components.fairness +
                 GENERATION_WEIGHTS.pressureFit * components.pressureFit +
                 GENERATION_WEIGHTS.movability * components.movability +
@@ -2504,7 +2965,7 @@ export function generateTrades(
                 GENERATION_WEIGHTS.simplicity * components.simplicity),
           ) / 10;
         generated.push({
-          kind: seed.kind,
+          kind: facilitator ? "three-team" : seed.kind,
           headline: {
             playerId: seed.headlinePlayer.id,
             playerName: seed.headlinePlayer.name,
@@ -2574,6 +3035,7 @@ export function generateTrades(
             archetype: classifyArchetype(seed.headlinePlayer),
           },
           partnerTeamId: seed.partnerTeamId,
+          ...(facilitator ? { facilitator } : {}),
           ...(seed.consolidation ? { consolidation: seed.consolidation } : {}),
           ...(seed.salaryDump ? { salaryDump: seed.salaryDump } : {}),
           trade: completion.trade,
@@ -2588,8 +3050,18 @@ export function generateTrades(
             archetypeDetail,
             lineup,
             blockedBonus,
+            facilitatorBonus,
           },
           rationale: [
+            ...(facilitator
+              ? [
+                  `Three-team facilitator deal (0.21.0): ${facilitator.facilitatorTeamId} absorbs ${facilitator.absorbedPlayerIds.map((id) => playerHome.get(id)?.player.name ?? id).join(", ")}` +
+                    (facilitator.compensationPickIds.length
+                      ? ` for second-round compensation (${facilitator.compensationPickIds.join(", ")})`
+                      : " with no pick compensation attached") +
+                    `; trigger: ${facilitator.trigger}; facilitator modelled net surplus ${fmt(facilitator.facilitatorNetSurplus)} after compensation.`,
+                ]
+              : []),
             ...rationaleFor(seed, completion, archetypeDetail),
             ...(destLineup?.detail.map((d) => `Lineup: ${d}`) ?? []),
           ],
@@ -2614,6 +3086,9 @@ export function generateTrades(
       seedsWithCompletions,
       consolidationSeedsWithCompletions,
       salaryDumpSeedsWithCompletions,
+      threeTeamAttempts,
+      threeTeamWithCompletions,
+      threeTeamAttemptedHeadlines,
       budgetExhausted,
     };
   };
@@ -2642,6 +3117,9 @@ export function generateTrades(
     seedsWithCompletions,
     consolidationSeedsWithCompletions,
     salaryDumpSeedsWithCompletions,
+    threeTeamAttempts,
+    threeTeamWithCompletions,
+    threeTeamAttemptedHeadlines,
     budgetExhausted,
   } = run;
 
@@ -2682,11 +3160,21 @@ export function generateTrades(
   const perPartner = new Map<string, number>();
   const trades: GeneratedTrade[] = [];
   for (const trade of deduped) {
-    const headlineCount = perHeadline.get(trade.headline.playerId) ?? 0;
-    const partnerCount = perPartner.get(trade.partnerTeamId) ?? 0;
+    // Three-team variants get their own diversity bucket: they are a
+    // different route class, not a filler variant of the two-team deal.
+    const headlineKey =
+      trade.kind === "three-team"
+        ? `${trade.headline.playerId}:three-team`
+        : trade.headline.playerId;
+    const partnerKey =
+      trade.kind === "three-team"
+        ? `${trade.partnerTeamId}:three-team`
+        : trade.partnerTeamId;
+    const headlineCount = perHeadline.get(headlineKey) ?? 0;
+    const partnerCount = perPartner.get(partnerKey) ?? 0;
     if (headlineCount >= 2 || partnerCount >= 2) continue;
-    perHeadline.set(trade.headline.playerId, headlineCount + 1);
-    perPartner.set(trade.partnerTeamId, partnerCount + 1);
+    perHeadline.set(headlineKey, headlineCount + 1);
+    perPartner.set(partnerKey, partnerCount + 1);
     trades.push(trade);
     if (trades.length >= maxResults) break;
   }
@@ -2696,6 +3184,9 @@ export function generateTrades(
       lineup: trade.plausibility.lineup,
       fairnessLabel: trade.value.fairness.label,
       kind: trade.kind,
+      ...(trade.facilitator
+        ? { facilitatorTeamId: trade.facilitator.facilitatorTeamId }
+        : {}),
     });
     trade.rationale = [...trade.problemSolved.lines, ...trade.rationale];
     // The completion's embedded value evaluation skipped rationale
@@ -2719,7 +3210,14 @@ export function generateTrades(
     focus: { teamId: focusTeamId, playerId: options.focusPlayerId ?? null },
     focusSignals,
     partnerSignals: Object.fromEntries(
-      [...new Set(trades.map((t) => t.partnerTeamId))].map((id) => [id, signals.get(id)!]),
+      [
+        ...new Set(
+          trades.flatMap((t) => [
+            t.partnerTeamId,
+            ...(t.facilitator ? [t.facilitator.facilitatorTeamId] : []),
+          ]),
+        ),
+      ].map((id) => [id, signals.get(id)!]),
     ),
     diagnostics: {
       seedsTried,
@@ -2735,6 +3233,10 @@ export function generateTrades(
       consolidationSeedsWithCompletions,
       salaryDumpSeeds: salaryDumpSeedCount,
       salaryDumpSeedsWithCompletions,
+      threeTeamAttempts,
+      threeTeamWithCompletions,
+      facilitatorCandidates: facilitatorIds,
+      threeTeamAttemptedHeadlines,
       signalsUsed: SIGNALS_USED,
       missingSignals: MISSING_SIGNALS,
       disclaimer: DISCLAIMER,

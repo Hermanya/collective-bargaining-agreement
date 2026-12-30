@@ -141,6 +141,10 @@ export interface TradeRationaleOptions {
   fairnessLabel?: "even" | "lean" | "lopsided" | "theft";
   /** Generation seed kind, when known (salary-dump framing). */
   kind?: string;
+  /** Facilitator team id (0.21.0): that team's ledger is framed as
+   *  renting absorption capacity for pick compensation, not as a
+   *  basketball acquisition. */
+  facilitatorTeamId?: string;
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -345,7 +349,25 @@ export function tradeRationale(
       ...PROBLEM_VALUE_ANCHORS.genericMillions,
     ];
 
-    if (creatorIn && !remainingGuardCreator) {
+    if (options.facilitatorTeamId === teamId) {
+      // Facilitator ledger (0.21.0): the problem solved is the other
+      // teams' — this team rents cap/roster room and is paid in picks
+      // (plus whatever flip value the absorbed contract carries).
+      solvedSeverity = 2;
+      solvedValue = picksIn >= 2 ? [5, 10] : picksIn === 1 ? [3, 7] : [1, 4];
+      const absorbed = incoming
+        .map((pl) => `${pl.name} ($${Math.round(pl.salary / 1_000_000)}M${pl.contract && pl.contract.yearsRemaining <= 1 ? ", expiring" : ""})`)
+        .join(", ");
+      problemSolved =
+        `${teamId} facilitates: absorbs ${absorbed || "salary"} so the other two teams can match money/roster spots` +
+        (picksIn > 0
+          ? `, paid ${picksIn} pick(s) for the room`
+          : `, with no pick compensation attached — the absorbed contract itself has to be the payment`) +
+        (expiringIn
+          ? `; expiring money is a flip candidate or clean books in July`
+          : ``) +
+        `. Direction ${direction} is what makes renting the room coherent.`;
+    } else if (creatorIn && !remainingGuardCreator) {
       solvedSeverity = 3; // creator slot is the scarcest problem
       solvedValue = [...PROBLEM_VALUE_ANCHORS.primaryCreatorHoleMillions];
       problemSolved =
@@ -616,7 +638,12 @@ export function tradeRationale(
         );
       }
     }
-    if (expiringIn && inHead && !absorptionBranch) {
+    if (
+      expiringIn &&
+      inHead &&
+      !absorptionBranch &&
+      options.facilitatorTeamId !== teamId
+    ) {
       const youngExpiring = (inHead.fit?.age ?? 99) <= 24;
       const share = youngExpiring
         ? PROBLEM_VALUE_ANCHORS.rfaResignShareOfSalary
@@ -862,6 +889,6 @@ export function tradeRationale(
     whyNot,
     lines,
     disclaimer:
-      "Problem-solved rationale (0.19.0) is a labelled heuristic over snapshot facts (usage/efficiency/contract/standings/lineup role coverage): it names the basketball problem each side solves, whose game the redistribution maximizes, and a problem ledger of what each side creates (spacing, crowding, re-sign cost, roster/apron pressure) dollarized by replacement cost (exception-scale anchors in PROBLEM_VALUE_ANCHORS: MLE ~$14M, taxpayer MLE ~$6M, BAE ~$5M, minimum ~$2-3M; creator hole $22-30M because no exception fills it) — ranges, not false precision; a deal is good when the solved problem costs more to fix than the created ones. Direction is a dated signal from the record, not reported intent; defence and shot location are unmodelled, so 3&D/spacer claims are proxies.",
+      "Problem-solved rationale (0.19.0; facilitator ledger 0.21.0) is a labelled heuristic over snapshot facts (usage/efficiency/contract/standings/lineup role coverage): it names the basketball problem each side solves, whose game the redistribution maximizes, and a problem ledger of what each side creates (spacing, crowding, re-sign cost, roster/apron pressure) dollarized by replacement cost (exception-scale anchors in PROBLEM_VALUE_ANCHORS: MLE ~$14M, taxpayer MLE ~$6M, BAE ~$5M, minimum ~$2-3M; creator hole $22-30M because no exception fills it) — ranges, not false precision; a deal is good when the solved problem costs more to fix than the created ones. Direction is a dated signal from the record, not reported intent; defence and shot location are unmodelled, so 3&D/spacer claims are proxies.",
   };
 }
