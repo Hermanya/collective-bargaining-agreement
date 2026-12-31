@@ -33,23 +33,35 @@ safe; the safe subset below is what ships.
 
 A daily morning cron (goal-owned, cba goal workspace) runs:
 
-1. **Staleness gate**: `node tools/check-snapshot-staleness.mjs` —
+1. **Shams trigger check** (Herman, Dec 30, 2026: "I like the
+   bluesky shams idea"): `node tools/poll-shams-bluesky.mjs` polls
+   the Bluesky mirror @shamsbot.bsky.social (did:plc:sa73fbx3vxzh2fw5pu5wmief,
+   bot-labelled, ~96k followers; verified Dec 30 — Davis trade post
+   created 2026-12-29T18:23Z, indexed ~3 min later) via the public
+   AT Protocol API, no auth. It classifies posts since the persisted
+   cursor (`~/workspace/goals/cba-lib-publish-hosted-mcp-deploy/hidden_files/shams-bluesky-cursor.json`)
+   as material (trade/signing/extension/release/major injury) vs
+   noise (promo/repost/rumour/one-game absence) and emits JSON.
+   **A material post is a trigger, never data**: verify against
+   official/public sources and reconcile before any snapshot change;
+   a Shams post alone never auto-applies. Poller fails soft (ok:false,
+   cursor not advanced) and caches checks <5 min apart.
+2. **Staleness gate**: `node tools/check-snapshot-staleness.mjs` —
    layer ages vs budgets (payrolls/rosters 3d, health 3d, standings
    3d, restrictions 7d, fit 7d, picks 14d). Non-zero exit = refresh.
-2. **Transaction diff check**: check reported transactions since the
-   payroll layer date (trades, signings, waivers, extensions, major
-   injuries) from reputable reporting. Any material move not in the
-   snapshot triggers a refresh even inside budget.
-3. **Refresh (only when triggered)**: re-transcribe the affected
+3. **Transaction diff check**: material Shams posts plus reported
+   transactions since the payroll layer date. Any verified material
+   move not in the snapshot triggers a refresh even inside budget.
+4. **Refresh (only when triggered)**: re-transcribe the affected
    layers into `data-raw/`, rebuild, full tests + typecheck.
    Validation gates: build-snapshot consistency checks, payroll
    reconciliation (salary sums vs payroll per team, unmodelled gap
    reported), roster counts, Toronto/Washington fixture cross-check,
    generation sanity scan (top deals read, no theft on top).
-4. **Ship only on material change**: patch version bump, npm publish
+5. **Ship only on material change**: patch version bump, npm publish
    (approval waived), MCP redeploy, tradehim regen, verify live.
    No material change = no commit, no publish, no ping.
-5. **Ping only on material change**: trade, signing, extension, or
+6. **Ping only on material change**: trade, signing, extension, or
    major injury applied — one short message naming what moved.
    Silence otherwise. Source unreachable/structure changed = report
    plainly, never force numbers.
@@ -63,6 +75,12 @@ Pace all source requests; stop on blocks/429s and report.
 - Transcription is single-source per layer (accuracy tier B);
   cross-checks catch arithmetic, not a source's own error.
 - A trade reported after the morning check waits for the next run —
-  daily, not live. Trade-deadline week may justify a second run;
-  Herman's call.
+  daily, not live. The Shams mirror is unofficial (third-party bot
+  reposting X; observed lag ~1-5 min, but X-only posts, deletions,
+  or bot downtime can miss/delay items) — hence trigger-only.
+- Deadline week (Feb 2027, deadline Feb 11): hourly Shams polls are
+  cheap (one public API call, cached, zero credits) but each hourly
+  cron run is an agent run; proposed, not scheduled — Herman's call.
+  A sane shape: hourly Feb 9-11, ping only on verified material
+  change, snapshot refresh still gated by reconciliation.
 - After the Feb 11, 2027 deadline, cadence can drop back to weekly.
