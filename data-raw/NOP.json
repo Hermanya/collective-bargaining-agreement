@@ -1,7 +1,7 @@
 {
   "teamId": "NOP",
   "name": "New Orleans Pelicans",
-  "payroll": 204318776,
+  "payroll": 199580284,
   "hardCap": "first",
   "rosterCount": 15,
   "players": [
@@ -10,16 +10,16 @@
       "salary": 42166510
     },
     {
+      "name": "Michael Porter Jr.",
+      "salary": 40806150
+    },
+    {
       "name": "Jalen Green",
       "salary": 36251166
     },
     {
-      "name": "Jordan Poole",
-      "salary": 34044642
-    },
-    {
-      "name": "Trey Murphy III",
-      "salary": 27000000
+      "name": "Terance Mann",
+      "salary": 15500000
     },
     {
       "name": "Herbert Jones",
@@ -87,5 +87,5 @@
     }
   ],
   "sourceUrl": "https://sportsbugle.com/nba/salary-cap/pelicans",
-  "asOf": "2026-12-06"
+  "asOf": "2026-12-31"
 }

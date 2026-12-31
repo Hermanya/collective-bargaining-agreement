@@ -34,10 +34,11 @@ test("snapshot: 30 teams, plausible payrolls, roster counts match players", () =
     }
   }
   assert.equal(players, 436);
-  // Apron census as reported Dec 6, 2026: 7 over first apron, 1 over second,
-  // 2 under the cap, 25 hard-capped.
+  // Apron census Dec 31, 2026 (Dec 6 base + verified transactions):
+  // 7 over first apron, 0 over second (Denver dropped below it in the
+  // Dec 16 Gordon trade), 2 under the cap, 25 hard-capped.
   assert.equal(teams.filter((t) => t.payroll > c.firstApron).length, 7);
-  assert.equal(teams.filter((t) => t.payroll > c.secondApron).length, 1);
+  assert.equal(teams.filter((t) => t.payroll > c.secondApron).length, 0);
   assert.equal(teams.filter((t) => t.payroll < c.salaryCap).length, 2);
   assert.equal(teams.filter((t) => t.hardCap !== null).length, 25);
 });
@@ -84,15 +85,19 @@ test("snapshot: restrictions overlay landed", () => {
   assert.equal(find("GSW", "stephen-curry").tradeEligibleDate, "2027-03-25");
   assert.equal(find("SAS", "victor-wembanyama").poisonPillIncomingSalary, 44_470_841);
   assert.equal(find("NOP", "jalen-green").aggregationLockedUntil, "2027-02-03");
-  // Dec 27, 2026 JJNBA refresh: aggregation locks end before the deadline,
-  // extension restrictions landed, precise dates beat coarse cap-sheet notes.
-  // The Feb 10 aggregation locks sit on players who moved after the Dec 6
-  // payrolls, so they are unapplied and named in metadata, not forced.
+  // Dec 31, 2026 refresh: December trades applied to rosters, so the
+  // Feb 10 aggregation locks and Trent/Wesley eligibility dates now sit
+  // on the players' current teams. The Davis trade was agreed Dec 29
+  // but not yet official, so Davis is still in Washington and the
+  // pending deal is named in metadata, not applied.
+  assert.equal(find("BKN", "jordan-poole").aggregationLockedUntil, "2027-02-10");
+  assert.equal(find("NOP", "michael-porter-jr").aggregationLockedUntil, "2027-02-10");
+  assert.equal(find("LAC", "aaron-gordon").aggregationLockedUntil, "2027-02-10");
+  assert.equal(find("POR", "gary-trent-jr").tradeEligibleDate, "2027-03-25");
+  assert.equal(find("IND", "blake-wesley").tradeEligibleDate, "2027-03-20");
+  assert.equal(find("WAS", "anthony-davis").salary, 58_456_566);
   assert.ok(
-    LEAGUE_2026_27_SNAPSHOT_META.notes.some((n) => n.includes("Jordan Poole") && n.includes("restriction not applied")),
-  );
-  assert.ok(
-    LEAGUE_2026_27_SNAPSHOT_META.notes.some((n) => n.includes("Gary Trent Jr.") && n.includes("restriction not applied")),
+    LEAGUE_2026_27_SNAPSHOT_META.notes.some((n) => n.includes("PENDING, not applied")),
   );
   assert.equal(find("CLE", "donovan-mitchell").tradeEligibleDate, "2027-01-08");
   assert.equal(find("NYK", "karl-anthony-towns").tradeEligibleDate, "2027-06-24");
@@ -108,9 +113,9 @@ test("snapshot: restrictions overlay landed", () => {
 
 test("snapshot: metadata carries provenance and coverage", () => {
   const meta = LEAGUE_2026_27_SNAPSHOT_META;
-  assert.equal(meta.asOf, "2026-12-28");
-  assert.equal(meta.restrictionsAsOf, "2026-12-27");
-  assert.equal(meta.payrollsAsOf, "2026-12-06");
+  assert.equal(meta.asOf, "2026-12-31");
+  assert.equal(meta.restrictionsAsOf, "2026-12-31");
+  assert.equal(meta.payrollsAsOf, "2026-12-31");
   assert.ok(meta.sources.length >= 4);
   assert.equal(meta.picksAsOf, "2026-12-28");
   assert.equal(meta.coverage.teams, 30);
@@ -123,5 +128,5 @@ test("snapshot: leagueSnapshot2026_27 returns a fresh copy", () => {
   const a = leagueSnapshot2026_27();
   a.teams[0]!.payroll = 1;
   assert.notEqual(leagueSnapshot2026_27().teams[0]!.payroll, 1);
-  assert.equal(a.date, "2026-12-28");
+  assert.equal(a.date, "2026-12-31");
 });

@@ -110,9 +110,10 @@ test("teamSignals: Washington concentration, Charlotte buyer inventory", () => {
   assert.equal(was.heldFirstRoundPicks, 8);
   const cha = teamSignals(state, "CHA");
   // 0.11.0 standings refinement: Charlotte's pick/absorption inventory
-  // is buyer-grade but an 11-18 rebuild record tempers the score.
+  // is buyer-grade; at 14-18 (10th East, Dec 30, 2026) the record now
+  // reads play-in rather than rebuild.
   assert.ok(cha.buyerScore > 0.7, `CHA buyerScore ${cha.buyerScore}`);
-  assert.equal(cha.direction, "rebuild");
+  assert.equal(cha.direction, "play-in");
   assert.ok(cha.largestTradeException > 40_000_000);
   assert.throws(() => teamSignals(state, "XXX"), /Unknown team/);
 });
@@ -227,7 +228,9 @@ test("consolidation can be disabled and Toronto feed gains routes (0.13.0)", () 
   assert.equal(off.diagnostics.consolidationSeeds, 0);
   assert.ok(off.trades.every((t) => t.kind !== "consolidation"));
 
-  const toronto = generateTrades(state, { focusTeamId: "TOR", maxResults: 10 });
+  // Dec 31, 2026 snapshot: the first consolidation package (Garland)
+  // sits at #16 in Toronto's feed, outside the old top-10 window.
+  const toronto = generateTrades(state, { focusTeamId: "TOR", maxResults: 20 });
   assert.ok(toronto.diagnostics.consolidationSeeds > 0);
   assert.ok(
     toronto.trades.some((t) => t.kind === "consolidation"),

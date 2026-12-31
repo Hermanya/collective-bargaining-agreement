@@ -1,9 +1,9 @@
 {
   "teamId": "LAC",
   "name": "Los Angeles Clippers",
-  "payroll": 183207324,
+  "payroll": 192491038,
   "hardCap": "first",
-  "rosterCount": 15,
+  "rosterCount": 14,
   "twoWayCount": 3,
   "players": [
     {
@@ -15,17 +15,13 @@
       "salary": 40000000
     },
     {
+      "name": "Aaron Gordon",
+      "salary": 31978037,
+      "tradeKickerPct": 0.03
+    },
+    {
       "name": "Max Strus",
       "salary": 16660836
-    },
-    {
-      "name": "Rui Hachimura",
-      "salary": 14000000
-    },
-    {
-      "name": "Derrick Jones Jr.",
-      "salary": 10476190,
-      "tradeKickerPct": 0.05
     },
     {
       "name": "Keaton Wagler",
@@ -34,6 +30,10 @@
     {
       "name": "Brook Lopez",
       "salary": 9187500
+    },
+    {
+      "name": "Zeke Nnaji",
+      "salary": 7466667
     },
     {
       "name": "Gradey Dick",
@@ -48,10 +48,6 @@
       "salary": 6424800,
       "tradeKickerPct": 0.15,
       "notes": "Can block a trade"
-    },
-    {
-      "name": "Kris Dunn",
-      "salary": 5684800
     },
     {
       "name": "Jordan Miller",
@@ -105,5 +101,5 @@
     }
   ],
   "sourceUrl": "https://sportsbugle.com/nba/salary-cap/clippers",
-  "asOf": "2026-12-06"
+  "asOf": "2026-12-31"
 }

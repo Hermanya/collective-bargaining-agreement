@@ -25,7 +25,7 @@ const player = (teamId: string, playerId: string) =>
 
 test("archetype classification: known profiles", () => {
   assert.equal(classifyArchetype(player("MEM", "cameron-boozer")).archetype, "young-cornerstone");
-  assert.equal(classifyArchetype(player("DEN", "demar-derozan")).archetype, "secondary-scorer");
+  assert.equal(classifyArchetype(player("MIA", "klay-thompson")).archetype, "secondary-scorer");
   const bridges = classifyArchetype(player("NYK", "mikal-bridges"));
   assert.equal(bridges.archetype, "three-and-d-wing");
   assert.ok(bridges.tags.includes("salary-tier-mismatch"), "Bridges paid above role tier");

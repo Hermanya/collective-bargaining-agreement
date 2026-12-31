@@ -41,13 +41,13 @@ test("cap sheet: Toronto 2027-28 reproduces Rob's Ep.53 math", () => {
   assert.ok(cs.unmodelledPayroll > 0);
 });
 
-test("cap sheet: Brooklyn 2027-28 after Porter Jr. expires", () => {
+test("cap sheet: Brooklyn 2027-28 after Poole expires (Porter Jr. traded to NOP Dec 11, 2026)", () => {
   const cs = capSheet(state, "BKN");
   assert.ok(
-    cs.seasons[0].expirings.some((e) => e.playerId === "michael-porter-jr"),
+    cs.seasons[0].expirings.some((e) => e.playerId === "jordan-poole"),
   );
   const y = cs.seasons[1];
-  assert.ok(Math.abs(y.committed - 119.3 * M) < 0.1 * M, `${y.committed}`);
+  assert.ok(Math.abs(y.committed - 132.3 * M) < 0.1 * M, `${y.committed}`);
   assert.equal(y.playerCount, 13);
 });
 

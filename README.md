@@ -746,7 +746,7 @@ dated snapshot of the 2026-27 NBA — all 30 teams with Apron Team Salary,
 hard-cap status, standard-contract rosters (436 players, current-season
 salaries), contract years for 433 of them (years remaining, salaries by
 year, future option years, signed extensions, free-agency year),
-reported health (current status for 97 players as of Dec 24, 2026, plus
+reported health (current status for 101 players as of Dec 31, 2026, plus
 3-season games-missed history for the top 100 salaries),
 basketball-fit facts for 416 of 436 players (primary position, age,
 games, minutes, usage rate, points, true shooting) and standings for
@@ -763,16 +763,27 @@ in code:
 import { leagueSnapshot2026_27, LEAGUE_2026_27_SNAPSHOT_META } from "collective-bargaining-agreement";
 // or: from "collective-bargaining-agreement/data"
 const state = leagueSnapshot2026_27(); // fresh copy, safe to mutate
-LEAGUE_2026_27_SNAPSHOT_META.asOf;     // "2026-12-24"
+LEAGUE_2026_27_SNAPSHOT_META.asOf;     // "2026-12-31"
 ```
 
 Provenance and limits, plainly:
 
-- **Payrolls and rosters as of Dec 6, 2026**, transcribed from Sports Bugle's
-  published cap sheets (sportsbugle.com/nba/salary-cap, one page per team).
-  **Restrictions as of Dec 24, 2026** from JJNBA's trade restriction tracker,
+- **Payrolls and rosters as of Dec 31, 2026, derived**: Sports Bugle's
+  published cap sheets (sportsbugle.com/nba/salary-cap, one page per team)
+  still carry Dec 6, 2026 figures, so verified official transactions since
+  then are applied over that base — the Dec 11 BKN/NOP and Dec 16 DEN/LAC
+  trades, Blake Wesley to Indiana (Dec 20), Gary Trent Jr. Milwaukee
+  termination + Portland minimum (Dec 25), DeMar DeRozan's Denver buyout
+  (Dec 28, dead money $1,604,081), and two-way swaps in Toronto and Utah.
+  Payroll deltas are in the snapshot metadata notes; trade-kicker
+  revaluation and new trade exceptions from the December trades are
+  unmodelled. **Pending, not applied:** Anthony Davis WAS→GSW agreed
+  Dec 29, 2026 (Green, Porzingis, Moody and an unprotected 2032 first to
+  Washington) was not yet official on Dec 31 — Washington must waive two
+  players or expand the deal — so Davis is still modelled in Washington.
+  **Restrictions as of Dec 31, 2026** from JJNBA's trade restriction tracker,
   cross-checked against Hoops Rumors (poison-pill table, veto rights).
-  **Draft picks as of Dec 24, 2026** from RealGM's future-drafts-by-team
+  **Draft picks as of Dec 28, 2026** from RealGM's future-drafts-by-team
   table: held + conditional counts per team/year/round with the
   encumbrance prose (protections, swaps, via chains) kept in each pick's
   `description`. **Draft rights as of Dec 24, 2026** from
@@ -784,29 +795,34 @@ Provenance and limits, plainly:
   contracts table (390 of 433 modelled players match the snapshot salary
   exactly; the rest differ by apron-vs-base bonuses and are listed in the
   metadata notes), future option markers from Massiveball, signed
-  extensions (2025/26 + 2026/27 league years, 50 players) and the
+  extensions (2025/26 + 2026/27 league years, 51 players) and the
   unsigned rookie-scale extension-eligible list (14 players) from Hoops
   Rumors' extension trackers. Three players have no matched contract row
   (Quenton Jackson, Dylan Cardwell, Tristan Vukcevic) and carry no
-  `contract` — gaps are listed, never invented. **Health as of Dec 24,
-  2026**: current reported status for 97 of 436 players (6 questionable,
-  86 out, 5 season-ending) from the ESPN/CBS injury lists via FantasyEdge,
-  cross-checked against the WiseguyTeam ESPN list — day-to-day listings
+  `contract` — gaps are listed, never invented. Karl-Anthony Towns'
+  extension (agreed Dec 24, official Dec 25, 2026; 4 years/$220M from
+  2027-28 through 2030-31, player option final year) is included as
+  reported via RealGM/The Athletic, not team-disclosed. **Health as of
+  Dec 31, 2026**: current reported status for 101 of 436 players
+  (24 questionable, 72 out, 5 season-ending) from the ESPN/CBS injury
+  lists via FantasyEdge — day-to-day listings
   map to `questionable`, out-for-season to `season-ending`, and return
   dates are the sources' estimated/earliest dates, not promises.
   Notable cases use team/reporter language: Kawhi Leonard (arthroscopic
   left-knee surgery announced Dec 17, next update after the All-Star
   break, expected back before season's end — modelled `out`, not
   season-ending), Scottie Barnes (right knee hyperextension/strain, no
-  structural damage reported, earliest return Dec 28), Jakob Poeltl
-  (right oblique strain; questionable Dec 23, then ruled out that
-  evening, so modelled `out`). Games-missed history covers the top 100
+  structural damage reported, ESPN return estimate Jan 5), Stephen Curry
+  (questionable, right knee bone bruise). Damian Lillard returned Dec 29
+  and Jakob Poeltl Dec 26; neither is listed. Goga Bitadze is
+  season-ending (ruptured left pectoral tendon); Orlando's $3,804,348
+  disabled player exception (granted Dec 29) is noted, not modelled. Games-missed history covers the top 100
   snapshot salaries only: games played per completed season
   (2023-24/2024-25/2025-26) from Basketball-Reference season tables,
   `gamesMissed = 82 − gamesPlayed` counting absences for **any** reason
   (injury, rest, coach's decision, suspension) — appearances, not an
   injury count. A player with no health entry is unknown, never asserted
-  healthy; 10 injury listings matched no standard-contract player
+  healthy; 8 injury listings matched no standard-contract player
   (two-way/not rostered) and are named in the metadata. **Fit and
   standings as of Dec 24, 2026**: position/age/games/minutes/points from
   Basketball-Reference's 2026-27 per-game table and usage rate / true
@@ -816,15 +832,12 @@ Provenance and limits, plainly:
   including Jimmy Butler, Kristaps Porzingis, Dereck Lively II and
   Jonathan Isaac) have no stat row, i.e. had not played; they are gaps,
   never zeroes. Standings (wins/losses/conference rank, all 30 teams)
-  from Basketball-Reference's standings as of Dec 24, 2026. Statistics
+  from Basketball-Reference's standings through Dec 30, 2026. Statistics
   are facts, not ratings: no composite player value is bundled.
-  Karl-Anthony Towns' extension reported Dec 24, 2026 (4 years/$220M
-  through 2030-31) is **not** in this snapshot — the contract tables
-  predate it, so Towns still shows his pre-extension years; the weekly
-  refresh picks it up. It is noted in the metadata, not hand-edited.
-  Moves between those dates are not reflected in rosters;
-  11 restriction entries for players who changed teams after Dec 6 are
-  listed in the metadata notes as unapplied rather than silently dropped.
+  Standings run through Dec 30, 2026 games (Toronto 14–19, 11th East).
+  Two restriction entries (Chucky Hepburn, Cam Thomas — two-way/not on a
+  standard roster) are listed in the metadata notes as unapplied rather
+  than silently dropped.
 - **Accuracy tier B** (picks B−): single-source transcription, internally
   cross-checked (salary sums vs payroll per team; Toronto/Washington match
   the hand-built fixture exactly; the 436-player count matches ESPN's

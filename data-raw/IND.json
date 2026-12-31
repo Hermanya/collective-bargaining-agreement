@@ -1,9 +1,9 @@
 {
   "teamId": "IND",
   "name": "Indiana Pacers",
-  "payroll": 206779934,
+  "payroll": 208384727,
   "hardCap": "first",
-  "rosterCount": 14,
+  "rosterCount": 15,
   "players": [
     {
       "name": "Tyrese Haliburton",
@@ -63,6 +63,12 @@
     {
       "name": "Johnny Furphy",
       "salary": 2296271
+    },
+    {
+      "name": "Blake Wesley",
+      "salary": 1604793,
+      "isMinimum": true,
+      "notes": "Rest-of-season non-guaranteed veteran minimum signed Dec 20, 2026"
     }
   ],
   "twoWays": [
@@ -78,5 +84,5 @@
     }
   ],
   "sourceUrl": "https://sportsbugle.com/nba/salary-cap/pacers",
-  "asOf": "2026-12-06"
+  "asOf": "2026-12-31"
 }

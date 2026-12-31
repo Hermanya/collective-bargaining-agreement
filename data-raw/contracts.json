@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-24",
-  "notes": "Salaries by season transcribed from Basketball-Reference 2026-27 player contracts table (site updated Dec 24, 2026), keyed Name|BRefTeam; arrays start 2026-27. Option markers (future seasons only, 2027-28 onward; current-season options already exercised/declined are omitted) transcribed from Massiveball contracts page (updated Dec 24, 2026), plus 2030-31/2031-32 options from Hoops Rumors extension trackers. Extensions from Hoops Rumors 2025/26 + 2026/27 extension trackers. Where BRef carries dead-money duplicate rows (waived/stretched), the row matching the snapshot salary is the live contract; a few live contracts BRef lists only as dead money are entered from Massiveball and marked in overrides.",
+  "notes": "Salaries by season transcribed from Basketball-Reference 2026-27 player contracts table (site updated Dec 24, 2026), keyed Name|BRefTeam; arrays start 2026-27. Option markers (future seasons only, 2027-28 onward; current-season options already exercised/declined are omitted) transcribed from Massiveball contracts page (updated Dec 24, 2026), plus 2030-31/2031-32 options from Hoops Rumors extension trackers. Extensions from Hoops Rumors 2025/26 + 2026/27 extension trackers. Where BRef carries dead-money duplicate rows (waived/stretched), the row matching the snapshot salary is the live contract; a few live contracts BRef lists only as dead money are entered from Massiveball and marked in overrides. Dec 31, 2026 update: Karl-Anthony Towns extension (agreed Dec 24, official Dec 25, 2026; 4 years/$220M from 2027-28 through 2030-31, player option final year; year-by-year as reported via RealGM/The Athletic, not team-disclosed) replaces his 2027-28 player option. Gary Trent Jr. Portland rest-of-season minimum cap hit $1,520,330 added; Milwaukee row retained as dead-cap schedule ($15.2M/$16.4M/$16.4M/$16.0M counts on MIL cap through 2029-30).",
   "salaries": {
     "Stephen Curry|GSW": [
       62587158,
@@ -43,7 +43,10 @@
     ],
     "Karl-Anthony Towns|NYK": [
       57078728,
-      61015192
+      49107145,
+      53035714,
+      56964285,
+      60892856
     ],
     "Jimmy Butler|GSW": [
       56832773
@@ -2015,6 +2018,9 @@
     ],
     "Lawson Lovering|MEM": [
       125581
+    ],
+    "Gary Trent Jr.|POR": [
+      1520330
     ]
   },
   "options": {
@@ -3280,7 +3286,7 @@
     ],
     "Karl-Anthony Towns": [
       [
-        2027,
+        2030,
         "player"
       ]
     ],
@@ -3814,6 +3820,11 @@
       "startsYear": 2027,
       "years": 3,
       "totalValue": 15750000
+    },
+    "Karl-Anthony Towns": {
+      "startsYear": 2027,
+      "years": 4,
+      "totalValue": 220000000
     }
   },
   "extensionEligibleUnsignedRookieScale": [

@@ -35,9 +35,9 @@ test("snapshot contract coverage: 433 of 436, gaps named, Poeltl terms", () => {
   const gaps = all.filter((p) => !p.contract).map((p) => p.name).sort();
   assert.deepEqual(gaps, ["Dylan Cardwell", "Quenton Jackson", "Tristan Vukcevic"]);
   assert.equal(modelled.filter((p) => p.contract!.options?.length).length, 214);
-  assert.equal(modelled.filter((p) => p.contract!.extension).length, 50);
+  assert.equal(modelled.filter((p) => p.contract!.extension).length, 51);
   assert.equal(modelled.filter((p) => p.contract!.extensionEligible).length, 14);
-  assert.equal(modelled.filter((p) => p.contract!.yearsRemaining <= 1).length, 112);
+  assert.equal(modelled.filter((p) => p.contract!.yearsRemaining <= 1).length, 113);
   for (const p of modelled) {
     assert.equal(p.contract!.salariesByYear!.length, p.contract!.yearsRemaining, p.id);
     assert.equal(p.contract!.freeAgencyYear, 2026 + p.contract!.yearsRemaining, p.id);
@@ -244,8 +244,10 @@ test("generation: Poeltl extension discount drops him down Toronto's feed", () =
     (t) => t.headline.playerId === "jakob-poeltl" && t.partnerTeamId === "MEM",
   );
   // 0.23.0 defence repricing + fairness demotion: Poeltl->MEM reads
-  // theft and sorts below even/lean, out of the top 15.
-  assert.equal(poeltlMem, 15, `Poeltl->MEM at #${poeltlMem + 1}, expected #16`);
+  // theft and sorts below even/lean, out of the top 15. Dec 31, 2026
+  // snapshot refresh (Poeltl returned Dec 26, December trades applied,
+  // standings through Dec 30): Poeltl->MEM is #17.
+  assert.equal(poeltlMem, 16, `Poeltl->MEM at #${poeltlMem + 1}, expected #17`);
   const poeltl = feed.trades.find((t) => t.headline.playerId === "jakob-poeltl")!;
   assert.deepEqual(poeltl.headline.contract, {
     yearsRemaining: 4,

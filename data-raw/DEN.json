@@ -1,7 +1,7 @@
 {
   "teamId": "DEN",
   "name": "Denver Nuggets",
-  "payroll": 224836337,
+  "payroll": 214707283,
   "hardCap": null,
   "rosterCount": 14,
   "players": [
@@ -15,11 +15,6 @@
       "salary": 50105628
     },
     {
-      "name": "Aaron Gordon",
-      "salary": 31978037,
-      "tradeKickerPct": 0.03
-    },
-    {
       "name": "Cameron Johnson",
       "salary": 23062500
     },
@@ -28,13 +23,22 @@
       "salary": 21551726
     },
     {
-      "name": "Zeke Nnaji",
-      "salary": 7466667
+      "name": "Rui Hachimura",
+      "salary": 14000000
+    },
+    {
+      "name": "Derrick Jones Jr.",
+      "salary": 10476190,
+      "tradeKickerPct": 0.05
     },
     {
       "name": "Spencer Jones",
       "salary": 6000000,
-      "notes": "Cannot be traded before Jan. 15, 2027 \u00b7 Can block a trade \u00b7 Cannot be traded to the Thunder"
+      "notes": "Cannot be traded before Jan. 15, 2027 · Can block a trade · Cannot be traded to the Thunder"
+    },
+    {
+      "name": "Kris Dunn",
+      "salary": 5684800
     },
     {
       "name": "Julian Strawther",
@@ -43,11 +47,6 @@
     {
       "name": "DaRon Holmes II",
       "salary": 3372120
-    },
-    {
-      "name": "DeMar DeRozan",
-      "salary": 2449421,
-      "isMinimum": true
     },
     {
       "name": "Marvin Bagley III",
@@ -87,5 +86,5 @@
     }
   ],
   "sourceUrl": "https://sportsbugle.com/nba/salary-cap/nuggets",
-  "asOf": "2026-12-06"
+  "asOf": "2026-12-31"
 }

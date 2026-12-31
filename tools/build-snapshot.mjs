@@ -131,7 +131,7 @@ function contractFor(teamId, player) {
   }
   if (row.team !== teamId) {
     contractCoverage.teamMismatch.push(
-      `${player.name}: ${teamId} on Dec 6 payrolls, ${row.team} in Dec 24 contract tables`,
+      `${player.name}: ${teamId} on Dec 31 payrolls, ${row.team} in Dec 24 contract tables`,
     );
   }
   const yearsRemaining = row.salaries.length;
@@ -191,7 +191,7 @@ function healthFor(teamId, player) {
     if (byName.length === 1) {
       entry = byName[0];
       healthCoverage.teamMismatch.push(
-        `${player.name}: ${teamId} on Dec 6 payrolls, ${entry.teamId} on Dec 24 injury list`,
+        `${player.name}: ${teamId} on Dec 31 payrolls, ${entry.teamId} on Dec 24 injury list`,
       );
     }
   }
@@ -285,7 +285,7 @@ function fitFor(teamId, player) {
   const sourceTeam = pg?.teamId ?? adv?.teamId;
   if (sourceTeam && sourceTeam !== teamId) {
     fitCoverage.teamMismatch.push(
-      `${player.name}: ${teamId} on Dec 6 payrolls, ${sourceTeam} in Dec 24 stat tables`,
+      `${player.name}: ${teamId} on Dec 31 payrolls, ${sourceTeam} in Dec 24 stat tables`,
     );
   }
   return {
@@ -386,7 +386,7 @@ for (const team of teams) {
 const unmatched = [...overlay.keys()].filter((k) => !usedOverlay.has(k));
 const unappliedRestrictions = unmatched.map((k) => {
   const r = overlay.get(k);
-  return `${r.name} (${r.teamId} per ${restrictions.asOf} tracker; not on that team's Dec 6 roster — moved or signed after the payroll snapshot, restriction not applied)`;
+  return `${r.name} (${r.teamId} per ${restrictions.asOf} tracker; not on that team's standard-contract roster — two-way or moved after the payroll snapshot, restriction not applied)`;
 });
 if (unmatched.length) console.warn("Unapplied restrictions:\n  " + unappliedRestrictions.join("\n  "));
 healthCoverage.unmatched = healthData.status
@@ -624,8 +624,8 @@ const tpes = teams.reduce((s, t) => s + (t.tradeExceptions?.length ?? 0), 0);
 const twoWayTotal = teams.reduce((s, t) => s + (t.twoWays?.length ?? 0), 0);
 
 const meta = {
-  asOf: "2026-12-28",
-  payrollsAsOf: "2026-12-06",
+  asOf: "2026-12-31",
+  payrollsAsOf: "2026-12-31",
   restrictionsAsOf: restrictions.asOf,
   picksAsOf,
   healthAsOf: healthData.asOf,
@@ -637,8 +637,14 @@ const meta = {
     {
       name: "Sports Bugle NBA salary cap pages",
       url: "https://sportsbugle.com/nba/salary-cap",
-      provides: "All 30 teams: Apron Team Salary (payroll), hard-cap status, standard-contract roster with current-season salaries, trade-bonus and minimum-contract flags, trade exceptions.",
-      figuresAsOf: "2026-12-06",
+      provides: "All 30 teams: Apron Team Salary (payroll), hard-cap status, standard-contract roster with current-season salaries, trade-bonus and minimum-contract flags, trade exceptions. Base figures Dec 6, 2026 (source still publishes Dec 6 figures, re-verified Dec 31); verified official transactions since then applied on top Dec 31 (see notes) — payrolls for moved teams are derived, tier B-.",
+      figuresAsOf: "2026-12-31",
+    },
+    {
+      name: "Hoops Rumors / ESPN transaction reporting",
+      url: "https://www.hoopsrumors.com/",
+      provides: "Official transactions applied over the Dec 6 cap-sheet base on Dec 31, 2026: Dec 11 BKN/NOP and Dec 16 DEN/LAC trades, Gary Trent Jr. Milwaukee termination + Portland minimum, Blake Wesley Indiana signing, DeMar DeRozan Denver buyout (dead money $1,604,081), Karl-Anthony Towns extension, two-way swaps (TOR, UTA). The Dec 29 Anthony Davis WAS->GSW trade was agreed but not yet official on Dec 31 and is NOT applied.",
+      figuresAsOf: "2026-12-31",
     },
     {
       name: "JJNBA Trade Restriction Tracker",
@@ -679,7 +685,7 @@ const meta = {
     {
       name: "ESPN/CBS Sports injury lists via FantasyEdge",
       url: "https://fantasyedge.co/injuries",
-      provides: "Current reported injury status league-wide (day-to-day mapped to questionable, out-for-season to season-ending), listed injury, and estimated/earliest return dates; cross-checked against the WiseguyTeam ESPN injury list. Notable cases (Kawhi Leonard, Scottie Barnes, Jakob Poeltl, Anthony Edwards) use team/reporter language instead.",
+      provides: "Current reported injury status league-wide (day-to-day mapped to questionable, out-for-season to season-ending), listed injury, and estimated/earliest return dates; Notable cases (Kawhi Leonard, Scottie Barnes, Anthony Edwards) use team/reporter language instead.",
       figuresAsOf: healthData.asOf,
     },
     {
@@ -724,7 +730,7 @@ const meta = {
     draftPicks: `${totalHeldPicks} held + ${totalConditionalPicks} conditional pick rights, 2027-2033, both rounds (RealGM held/conditional counts; descriptions carry protections/swaps; structured protection/original-team fields parsed only for simple cells)`,
     frozenPicks: frozenPicks.join("; ") || "none",
     draftRights: `${totalDraftRights} unsigned draft rights across ${draftRightTeams} teams (Basketball-Reference active list; retired/longtime-inactive rights omitted by source, so historical rights beyond this list are not modelled)`,
-    twoWayContracts: `${twoWayTotal} two-way players itemised by name (salary $0 for matching; from Dec 6 cap sheets)`,
+    twoWayContracts: `${twoWayTotal} two-way players itemised by name (salary $0 for matching; Dec 6 cap sheets plus verified Dec 19-26 two-way swaps)`,
     health: `${healthCoverage.statusModelled} of ${totalPlayers} players with a current reported status as of ${healthData.asOf} (${healthCoverage.questionable} questionable, ${healthCoverage.out} out, ${healthCoverage.seasonEnding} season-ending); ${healthCoverage.historyModelled} with 3-season games-missed history (top 100 by snapshot salary); ${healthCoverage.unmatched.length} injury listings matched no standard-contract player (two-way/not rostered): ${healthCoverage.unmatched.join(", ") || "none"}. Players with no health entry are unknown, not asserted healthy`,
     fit: `${fitCoverage.modelled} of ${totalPlayers} players with position/age/season-to-date minutes, usage, scoring and efficiency facts (${fitCoverage.withUsage} with usage rate) as of ${fitPergame.asOf}; gaps: ${fitCoverage.gaps.join(", ") || "none"}. Statistics, not ratings`,
     standings: `all 30 teams with record + conference rank as of ${fitStandings.asOf}`,
@@ -734,25 +740,26 @@ const meta = {
   accuracyTier:
     "B — contract years are tier B (Basketball-Reference salaries by season cross-checked against Massiveball option markers and the snapshot's current salaries: " +
     `${contractCoverage.exactSalaryMatch} exact current-salary matches, ${contractCoverage.salaryMismatch.length} apron-vs-base differences listed in notes, ${contractCoverage.gaps.length} gaps). ` +
-    "Health is tier B-: current status is a Dec 24, 2026 snapshot of reported ESPN/CBS listings (return dates are the sources' estimates/earliest dates, not promises; day-to-day listings move fast), and history is games not played for any reason (injury, rest, coach's decision, suspension), not an injury count. " +
-    "Fit/standings are tier B: Basketball-Reference published tables through Dec 24, 2026, transcribed as-is (position is primary position only; usage/TS% are season-to-date and move nightly; standings are a Dec 24 snapshot). " +
+    "Health is tier B-: current status is a Dec 31, 2026 snapshot of reported ESPN/CBS listings (return dates are the sources' estimates/earliest dates, not promises; day-to-day listings move fast), and history is games not played for any reason (injury, rest, coach's decision, suspension), not an injury count. " +
+    "Fit is tier B: Basketball-Reference published tables through Dec 24, 2026, transcribed as-is (position is primary position only; usage/TS% are season-to-date and move nightly). Standings are tier B through Dec 30, 2026 games. Payrolls/rosters are tier B-: Dec 6, 2026 cap sheets with verified official transactions applied Dec 31; trade-kicker revaluation on the December trades and any new trade exceptions from them are unmodelled. " +
     "Overall B — single-source transcription of published cap sheets and pick tables, cross-checked for internal consistency (salary sums vs payroll, Toronto vs hand-built fixture, pick census per year/round). Payroll is Apron Team Salary (Art. VII §2(e)(1)) and exceeds the sum of modelled apron salaries (salary + modelled unlikely bonuses) by each team's dead money plus unmodelled unlikely bonuses; that gap is reported per team in teamNotes.unmodelledPayroll and is not itemised. Picks are tier B-: held/conditional counts and prose encumbrances from RealGM; complex conditional-conveyance chains (rollovers, least/most-favourable webs) are described, not executed, and structured protection/original-team fields are parsed only where the cell is simple.",
   notes: [
-    "Payrolls/rosters are as of Dec 6, 2026 (Sports Bugle pages re-verified unchanged Dec 28, 2026 — the source still publishes Dec 6 figures); restrictions overlay is as of Dec 27, 2026 (JJNBA); draft-pick holdings and draft rights re-verified unchanged Dec 28, 2026. Contract/health/fit/standings overlays remain as of Dec 24, 2026. In-season moves after Dec 6 may not be reflected in rosters — e.g. Gary Trent Jr. was released by Milwaukee Dec 25 and signed a Portland minimum, but the Dec 6 payrolls still carry him in Milwaukee (barred from trade there) and not in Portland; his Portland restriction is listed unapplied below.",
+    "Payrolls/rosters as of Dec 31, 2026, derived: Sports Bugle still publishes Dec 6, 2026 figures (re-verified Dec 31), so verified official transactions since Dec 6 were applied over that base — Dec 11: Trey Murphy III + Jordan Poole to Brooklyn, Michael Porter Jr. + Terance Mann to New Orleans (BKN payroll +$4,738,492 to $164,794,850; NOP -$4,738,492 to $199,580,284); Dec 16: Aaron Gordon + Zeke Nnaji to the Clippers, Rui Hachimura + Derrick Jones Jr. + Kris Dunn to Denver (DEN -$9,283,714 before the DeRozan buyout; LAC +$9,283,714 to $192,491,038, 14 players); Dec 20: Blake Wesley signed Indiana rest-of-season minimum $1,604,793 (IND $208,384,727, 15 players, $630,273 under its first-apron hard cap); Dec 25: Gary Trent Jr. terminated by Milwaukee ($15.2M dead cap stays on MIL payroll, 14 players) and signed a Portland rest-of-season minimum, cap hit $1,520,330 (POR $193,613,803, 15 players); Dec 28: DeMar DeRozan waived by Denver via buyout, dead money $1,604,081 vs $2,449,421 cap hit (DEN $214,707,283, 14 players). Two-way swaps: Tyreke Key for Kevin McCullar Jr. (TOR, Dec 19), Chucky Hepburn for Kobe Bufkin (UTA, Dec 26). Drew Peterson (CHI Dec 13-24) and John Ukomadu (WAS 10-day Dec 8) net to no roster change. Trade-kicker revaluation for Gordon (3%) and Derrick Jones Jr. (5%) and any trade exceptions created by the December trades are unmodelled — salaries carried at snapshot values. Restrictions overlay Dec 31, 2026 (JJNBA); picks Dec 28, 2026 (RealGM, already reflecting the Dec 11/16 pick moves); health Dec 31, 2026; standings through Dec 30, 2026; fit stats Dec 24, 2026; contracts Dec 24, 2026 plus the Towns extension and Trent Portland row.",
+    "PENDING, not applied: Anthony Davis WAS->GSW agreed Dec 29, 2026 (Draymond Green, Kristaps Porzingis, Moses Moody and an unprotected 2032 Golden State first to Washington) was not yet official on Dec 31 — Washington must waive two players or expand the deal, and Green/Porzingis could be rerouted. Rosters, payrolls, picks and restrictions therefore still show Davis in Washington and Green/Porzingis/Moody in Golden State. Green's 15% trade kicker is reported triggered (bonus ~$2.5M on remaining base, exact amount depends on completion date). Apply on official announcement, with two-month aggregation locks for all four (past the Feb 11 deadline; Dec 29 is after the Dec 16 carve-out).",
     "Pick model: held rights (including swap rights and protected picks the holder controls) are tradable and satisfy Stepien; conditional rights may not convey and do not. Held counts can exceed 30 in a round/year because protected own picks count held while the conveyance right sits elsewhere as conditional, and unsettled obligations can appear in two years (e.g. Miami 2027/2028).",
     "Implicit one-year veto rights are modelled as noTradeClause (consent required), same as a formal no-trade clause. Spencer Jones (DEN) also carries restrictedDestinations [OKC]: a matched offer sheet bars a trade to the tendering team for one year.",
     "Draft rights are the Basketball-Reference active stash list, transcribed Dec 24, 2026 and re-verified unchanged Dec 28, 2026; the source omits retired/longtime-inactive players, so teams may hold additional historical rights not modelled here.",
     "\"Cannot be traded this season\" is modelled as tradeEligibleDate 2027-07-01 (next league year) only where no precise JJNBA date exists; a precise tracker date wins over the coarse cap-sheet note.",
-    "Restrictions refresh Dec 27, 2026 (JJNBA): aggregation locks for the December trades (Poole, Murphy, Gordon, Derrick Jones Jr., Dunn, Hachimura, Nnaji, Porter Jr., Mann) now end Feb 10, 2027 — before the Feb 11 deadline — and Gordon/Jones/Dunn/Hachimura/Nnaji carry no solo trade-eligibility date. Added: Donovan Mitchell (Jan 8, 2027), Pelle Larsson (Mar 22, 2027), Jaden McDaniels (Apr 19, 2027), Karl-Anthony Towns (Jun 24, 2027). Naji Marshall dropped off the JJNBA list; his Feb 2, 2027 date remains modelled from the Sports Bugle cap-sheet note (extension signed Aug 2, 2026) — sources disagree and the more restrictive reading is kept.",
+    "Restrictions refresh Dec 27, 2026 (JJNBA), re-checked Dec 31, 2026 (59 players; Daeqwon Plowden 1-year veto added; no Davis-trade entries yet): aggregation locks for the December trades (Poole, Murphy, Gordon, Derrick Jones Jr., Dunn, Hachimura, Nnaji, Porter Jr., Mann) now end Feb 10, 2027 — before the Feb 11 deadline — and Gordon/Jones/Dunn/Hachimura/Nnaji carry no solo trade-eligibility date. Added: Donovan Mitchell (Jan 8, 2027), Pelle Larsson (Mar 22, 2027), Jaden McDaniels (Apr 19, 2027), Karl-Anthony Towns (Jun 24, 2027). Naji Marshall dropped off the JJNBA list; his Feb 2, 2027 date remains modelled from the Sports Bugle cap-sheet note (extension signed Aug 2, 2026) — sources disagree and the more restrictive reading is kept.",
     ...unappliedRestrictions,
     `Contract years (0.9.0): yearsRemaining counts the current season; freeAgencyYear assumes option years are played out (a player option/ETO can bring free agency forward). salariesByYear is published base salary and can differ from Player.salary (snapshot salary, an apron figure for some players) — ${contractCoverage.salaryMismatch.length} such differences: ${contractCoverage.salaryMismatch.join("; ") || "none"}.`,
     `Contract gaps (no published contract row matched; contract omitted, never invented): ${contractCoverage.gaps.join(", ") || "none"}.`,
-    `Players whose team differs between the Dec 6 payroll snapshot and Dec 24 contract tables (contract still applied by salary/name match): ${contractCoverage.teamMismatch.join("; ") || "none"}.`,
+    `Players whose team differs between the Dec 31 payroll snapshot and Dec 24 contract tables (contract still applied by salary/name match): ${contractCoverage.teamMismatch.join("; ") || "none"}.`,
     "Signed extensions are modelled only for the 2025/26 and 2026/27 league years (Hoops Rumors trackers); older extensions already running are not flagged as extensions, though their years/salaries are in salariesByYear. Mutual options (e.g. Podziemski, Pritchard final years) are not modelled — the option type union has no mutual. Extension-eligible is set only for the 14 unsigned rookie-scale players Hoops Rumors names; absence means unknown, not ineligible.",
-    `Health (0.10.0): status as reported Dec 24, 2026 only — a player absent from the injury lists has no status entry and is unknown, never asserted healthy. Alex Caruso (off the injury report for Dec 25) and Andrew Wiggins (available Dec 23; Heat listed none Dec 24) are deliberately not listed. Jakob Poeltl was questionable on Dec 23 and then ruled out that evening (third straight miss), so he is modelled out, not questionable. History covers the top 100 snapshot salaries only; gamesMissed = 82 - gamesPlayed per Basketball-Reference season tables and counts absences for any reason. Haliburton, Kyrie Irving and VanVleet have no 2025-26 appearances in the season table (0 played, 82 missed). Injury listings matching no standard-contract player: ${healthCoverage.unmatched.join(", ") || "none"}. Status team mismatches vs Dec 6 payrolls: ${healthCoverage.teamMismatch.join("; ") || "none"}.`,
-    `Fit (0.11.0): position/age/games/minutes/points from Basketball-Reference per-game table and usage/true-shooting from the advanced table, games through Dec 24, 2026. Traded players' combined rows are omitted by the source transcription; the row for the player's Dec 6 snapshot team is used, else the unique/most-games row. Fit gaps (no stat row matched; fit omitted, never invented): ${fitCoverage.gaps.join(", ") || "none"}. Team mismatches vs Dec 6 payrolls: ${fitCoverage.teamMismatch.join("; ") || "none"}. Karl-Anthony Towns' four-year $220M Knicks extension agreed Dec 24, 2026: his trade restriction (not before Jun 24, 2027) is modelled from the Dec 27 JJNBA tracker, but contract years/salaries still predate the extension (Dec 24 contract tables) — not hand-edited.`,
+    `Health (0.10.0): status as reported Dec 31, 2026 only — a player absent from the injury lists has no status entry and is unknown, never asserted healthy. Damian Lillard returned Dec 29 and Jakob Poeltl Dec 26, so neither is listed. New since Dec 24 include Stephen Curry (questionable, right knee bone bruise), Cooper Flagg (questionable, right biceps contusion) and Jonathan Kuminga (out, right shoulder AC joint sprain). Goga Bitadze is season-ending (ruptured left pectoral tendon); Orlando was granted a $3,804,348 disabled player exception Dec 29, not modelled as a trade exception. Davis/Green/Porzingis/Moody carry pre-trade teams (trade pending). History covers the top 100 snapshot salaries only; gamesMissed = 82 - gamesPlayed per Basketball-Reference season tables and counts absences for any reason. Haliburton, Kyrie Irving and VanVleet have no 2025-26 appearances in the season table (0 played, 82 missed). Injury listings matching no standard-contract player: ${healthCoverage.unmatched.join(", ") || "none"}. Status team mismatches vs Dec 31 payrolls: ${healthCoverage.teamMismatch.join("; ") || "none"}.`,
+    `Fit (0.11.0): position/age/games/minutes/points from Basketball-Reference per-game table and usage/true-shooting from the advanced table, games through Dec 24, 2026. Traded players' combined rows are omitted by the source transcription; the row for the player's snapshot team is used, else the unique/most-games row. Fit gaps (no stat row matched; fit omitted, never invented): ${fitCoverage.gaps.join(", ") || "none"}. Team mismatches vs Dec 31 payrolls: ${fitCoverage.teamMismatch.join("; ") || "none"}. Karl-Anthony Towns' four-year $220M Knicks extension (agreed Dec 24, official Dec 25, 2026; from 2027-28 through 2030-31, player option final year) is now in contract years/salaries as reported via RealGM/The Athletic (not team-disclosed); his trade restriction (not before Jun 24, 2027) is modelled from the JJNBA tracker. Trendon Watford's $2,845,883 salary became fully guaranteed Dec 30, 2026 (guarantee status only, no salary change).`,
     "Unlikely bonuses (0.16.0): Player.unlikelyBonuses carries sourced current-season unlikely Performance Bonuses (Toronto: Barrett $3.6M, Quickley $2.5M, Poeltl $0.5M, Sportsnet). Per the 2023 CBA they are excluded from Salary/matching (Art. VII §3(d)(1)) but included in Apron Team Salary (§2(e)(1)(i)), so apron payroll moves by salary + unlikelyBonuses when a player is traded. Other teams' unlikely bonuses are unmodelled and remain in teamNotes.unmodelledPayroll; a trade bringing in a player with unmodelled unlikely bonuses understates the receiver's payrollAfter. Team-related bonus reclassification on a change of teams is not modelled.",
-    "Standings (0.11.0): Basketball-Reference homepage standings as of Dec 24, 2026 (site updated that evening); conference rank 1-15 each conference.",
+    "Standings (0.11.0): Basketball-Reference homepage standings through Dec 30, 2026 games (site updated Dec 31 morning); conference rank 1-15 each conference. Toronto 14-19, 11th East; Boston leads the East 25-8, San Antonio the West 29-6.",
     "Facts compiled from public sources. Not affiliated with the NBA. Verify against a second source before relying on any single figure.",
   ],
 };
@@ -779,7 +786,7 @@ const out = `/**
  * 2026-27 league snapshot: all 30 teams, Apron Team Salary, hard caps,
  * standard-contract rosters with current-season salaries, contract years
  * (years remaining, salaries by year, future options, signed extensions,
- * free-agency year), reported health (current status as of Dec 24, 2026 +
+ * free-agency year), reported health (current status as of Dec 31, 2026 +
  * 3-season games-missed history for the top 100 salaries), basketball-fit
  * facts (position, age, season-to-date minutes/usage/scoring/efficiency)
  * and team standings, trade kickers,
@@ -788,7 +795,7 @@ const out = `/**
  * draft-pick holdings 2027-2033 (held + conditional, protections/swaps in
  * descriptions, frozen picks flagged), unsigned draft rights
  * (Basketball-Reference active list), and two-way players by name.
- * Payrolls/rosters as of 2026-12-06 (Sports Bugle); restrictions as of
+ * Payrolls/rosters as of 2026-12-31 (Dec 6 Sports Bugle base + verified transactions; Davis trade pending, not applied); restrictions as of
  * ${restrictions.asOf} (JJNBA / Hoops Rumors); picks as of ${picksAsOf}
  * (RealGM). See LEAGUE_2026_27_SNAPSHOT_META
  * for provenance, coverage, and accuracy tier.

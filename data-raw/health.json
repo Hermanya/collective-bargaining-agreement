@@ -1,28 +1,21 @@
 {
- "asOf": "2026-12-24",
- "notes": "Current reported status transcribed Dec 24, 2026 from FantasyEdge injury report (ESPN + CBS Sports return dates, report as of Dec 24 5:23 PM ET), cross-checked against WiseguyTeam ESPN injury list (confirmed Dec 24 5:14 PM ET). Day-to-day listings map to questionable; out-for-season listings map to season-ending. Expected return dates are the sources' estimated/earliest return dates, not promises. Notable overrides use team/reporter language (Kawhi Leonard, Scottie Barnes, Jakob Poeltl, Anthony Edwards). Alex Caruso (off injury report for Dec 25) and Andrew Wiggins (available Dec 23; Heat none listed Dec 24) are deliberately not listed. History: games played per completed season 2023-24/2024-25/2025-26 for the top 100 snapshot salaries, transcribed from Basketball-Reference season tables; gamesMissed = 82 - gamesPlayed, counting games not played for any reason.",
- "statusSource": "ESPN/CBS Sports injury lists via FantasyEdge, Dec 24, 2026",
+ "asOf": "2026-12-31",
+ "notes": "Current reported status transcribed Dec 31, 2026 from FantasyEdge injury report (ESPN + CBS Sports return dates, report as of Dec 31 9:23 AM ET). Day-to-day listings map to questionable; out-for-season listings map to season-ending. Expected return dates are the sources' estimated/earliest return dates, not promises. Notable overrides use team/reporter language (Kawhi Leonard, Scottie Barnes, Anthony Edwards). Damian Lillard returned Dec 29 and Jakob Poeltl Dec 26; both removed. Anthony Davis, Draymond Green, Kristaps Porzingis and Moses Moody carry their pre-trade teams (WAS/GSW) because the Dec 29 Davis trade was agreed but not yet official on Dec 31. Goga Bitadze: ruptured left pectoral tendon, out for season; Orlando granted a $3,804,348 disabled player exception Dec 29 (not modelled as a trade exception). History: games played per completed season 2023-24/2024-25/2025-26 for the top 100 snapshot salaries, transcribed from Basketball-Reference season tables; gamesMissed = 82 - gamesPlayed, counting games not played for any reason.",
+ "statusSource": "ESPN/CBS Sports injury lists via FantasyEdge, Dec 31, 2026",
  "status": [
-  {
-   "name": "Luka Doncic",
-   "teamId": "LAL",
-   "status": "questionable",
-   "injury": "right quadriceps bruise",
-   "expectedReturn": "2026-12-25"
-  },
   {
    "name": "Anthony Davis",
    "teamId": "WAS",
-   "status": "out",
+   "status": "questionable",
    "injury": "back soreness",
-   "expectedReturn": "2026-12-26"
+   "expectedReturn": "2027-01-02"
   },
   {
    "name": "Scottie Barnes",
    "teamId": "TOR",
    "status": "out",
    "injury": "right knee hyperextension/strain; no structural damage reported",
-   "expectedReturn": "2026-12-28",
+   "expectedReturn": "2027-01-05",
    "since": "2026-12-16",
    "source": "Hoops Rumors Dec 20, 2026 (Darko Rajakovic / Marc Stein / Josh Lewenberg reporting); ESPN injury list Dec 24, 2026"
   },
@@ -31,14 +24,14 @@
    "teamId": "DET",
    "status": "out",
    "injury": "right knee",
-   "expectedReturn": "2026-12-27"
+   "expectedReturn": "2027-01-10"
   },
   {
    "name": "Anthony Edwards",
    "teamId": "MIN",
    "status": "out",
    "injury": "right knee arthroscopic procedure Oct 29, 2026; last played Oct 26",
-   "expectedReturn": "mid-to-late January 2027 (targeting return, per ESPN/Shams Charania Dec 24)",
+   "expectedReturn": "2027-01-18",
    "since": "2026-10-26",
    "source": "ESPN/Shams Charania Dec 24, 2026; ESPN injury list Dec 24, 2026"
   },
@@ -54,135 +47,86 @@
    "teamId": "TOR",
    "status": "out",
    "injury": "arthroscopic surgery to address swelling in left knee, announced Dec 17, 2026; sidelined since Oct 23 after playing first two games",
-   "expectedReturn": "after the All-Star break (next update); expected to return before end of regular season",
+   "expectedReturn": "2027-02-26 (ESPN estimate; team guidance: next update after the All-Star break, expected back before end of regular season)",
    "since": "2026-10-23",
    "source": "Toronto Raptors announcement Dec 17, 2026 (via ESPN/NBC Sports/Hoops Rumors); ESPN injury list Dec 24, 2026"
-  },
-  {
-   "name": "Zion Williamson",
-   "teamId": "NOP",
-   "status": "out",
-   "injury": "personal reasons",
-   "expectedReturn": "2026-12-26"
   },
   {
    "name": "Franz Wagner",
    "teamId": "ORL",
    "status": "out",
    "injury": "left ankle sprain",
-   "expectedReturn": "2026-12-29"
+   "expectedReturn": "2027-01-03"
   },
   {
    "name": "Paolo Banchero",
    "teamId": "ORL",
    "status": "out",
    "injury": "right ankle sprain",
-   "expectedReturn": "2026-12-29"
+   "expectedReturn": "2027-01-05"
   },
   {
    "name": "LeBron James",
    "teamId": "PHI",
    "status": "questionable",
    "injury": "back",
-   "expectedReturn": "2026-12-25"
+   "expectedReturn": "2027-01-01"
   },
   {
    "name": "Chet Holmgren",
    "teamId": "OKC",
    "status": "out",
    "injury": "right knee",
-   "expectedReturn": "2027-01-02"
+   "expectedReturn": "2027-01-07"
   },
   {
    "name": "Kyrie Irving",
    "teamId": "DAL",
    "status": "out",
    "injury": "left knee",
-   "expectedReturn": "2026-12-26"
+   "expectedReturn": "2027-01-01"
   },
   {
    "name": "Joel Embiid",
    "teamId": "PHI",
-   "status": "out",
-   "injury": "left ankle sprain",
-   "expectedReturn": "2026-12-29"
+   "status": "questionable",
+   "injury": "ankle",
+   "expectedReturn": "2027-01-01"
   },
   {
    "name": "Jalen Johnson",
    "teamId": "ATL",
    "status": "out",
    "injury": "left ankle sprain",
-   "expectedReturn": "2026-12-29"
-  },
-  {
-   "name": "Jabari Smith Jr.",
-   "teamId": "HOU",
-   "status": "out",
-   "injury": "right ankle sprain",
-   "expectedReturn": "2026-12-27"
+   "expectedReturn": "2027-01-07"
   },
   {
    "name": "Ty Jerome",
    "teamId": "MEM",
    "status": "out",
    "injury": "right hamstring strain",
-   "expectedReturn": "2027-01-03"
-  },
-  {
-   "name": "Moussa Diabate",
-   "teamId": "CHA",
-   "status": "out",
-   "injury": "concussion",
-   "expectedReturn": "2026-12-26"
+   "expectedReturn": "2027-01-05"
   },
   {
    "name": "P.J. Washington",
    "teamId": "DAL",
    "status": "out",
    "injury": "left finger sprain",
-   "expectedReturn": "2026-12-29"
+   "expectedReturn": "2027-01-04"
   },
   {
    "name": "Darryn Peterson",
    "teamId": "UTA",
    "status": "out",
    "injury": "right groin strain",
-   "expectedReturn": "2026-12-30"
-  },
-  {
-   "name": "Tyler Herro",
-   "teamId": "MIL",
-   "status": "out",
-   "injury": "back spasms",
-   "expectedReturn": "2026-12-27"
+   "expectedReturn": "2027-01-04"
   },
   {
    "name": "Jalen Smith",
    "teamId": "CHI",
    "status": "out",
    "injury": "left calf strain",
-   "expectedReturn": "2026-12-26"
-  },
-  {
-   "name": "Caleb Wilson",
-   "teamId": "CHI",
-   "status": "out",
-   "injury": "right hand",
-   "expectedReturn": "2026-12-26"
-  },
-  {
-   "name": "Jalen Duren",
-   "teamId": "DET",
-   "status": "out",
-   "injury": "right hamstring",
-   "expectedReturn": "2026-12-26"
-  },
-  {
-   "name": "Damian Lillard",
-   "teamId": "POR",
-   "status": "out",
-   "injury": "right calf soreness",
-   "expectedReturn": "2027-01-02"
+   "expectedReturn": "2027-01-04"
   },
   {
    "name": "Ajay Mitchell",
@@ -195,21 +139,7 @@
    "teamId": "GSW",
    "status": "out",
    "injury": "left knee soreness",
-   "expectedReturn": "2026-12-25"
-  },
-  {
-   "name": "CJ McCollum",
-   "teamId": "ATL",
-   "status": "out",
-   "injury": "left calf strain",
-   "expectedReturn": "2026-12-29"
-  },
-  {
-   "name": "Grayson Allen",
-   "teamId": "CHA",
-   "status": "questionable",
-   "injury": "right knee",
-   "expectedReturn": "2026-12-26"
+   "expectedReturn": "2027-01-02"
   },
   {
    "name": "Justin Champagnie",
@@ -217,13 +147,6 @@
    "status": "out",
    "injury": "right foot",
    "expectedReturn": "2027-02-25"
-  },
-  {
-   "name": "Ja Morant",
-   "teamId": "POR",
-   "status": "out",
-   "injury": "nose bruise",
-   "expectedReturn": "2026-12-26"
   },
   {
    "name": "De'Aaron Fox",
@@ -244,7 +167,7 @@
    "teamId": "LAC",
    "status": "questionable",
    "injury": "ankle",
-   "expectedReturn": "2026-12-26"
+   "expectedReturn": "2026-12-31"
   },
   {
    "name": "Jalen Williams",
@@ -256,9 +179,9 @@
   {
    "name": "Coby White",
    "teamId": "CHA",
-   "status": "questionable",
+   "status": "out",
    "injury": "left groin",
-   "expectedReturn": "2026-12-26"
+   "expectedReturn": "2027-01-07"
   },
   {
    "name": "Quenton Jackson",
@@ -272,37 +195,7 @@
    "teamId": "PHX",
    "status": "out",
    "injury": "left knee tendon strain (week-to-week)",
-   "expectedReturn": "2026-12-30"
-  },
-  {
-   "name": "Jakob Poeltl",
-   "teamId": "TOR",
-   "status": "out",
-   "injury": "right oblique strain (questionable Dec 23, then ruled out for third straight game)",
-   "expectedReturn": "2026-12-26",
-   "since": "2026-12-18",
-   "source": "Raptors official site / Sportsnet Dec 23, 2026 (questionable, then ruled out); ESPN injury list Dec 24, 2026"
-  },
-  {
-   "name": "Landry Shamet",
-   "teamId": "NYK",
-   "status": "out",
-   "injury": "right calf",
-   "expectedReturn": "2026-12-27"
-  },
-  {
-   "name": "Collin Gillespie",
-   "teamId": "PHX",
-   "status": "out",
-   "injury": "right ankle sprain",
-   "expectedReturn": "2026-12-26"
-  },
-  {
-   "name": "Naji Marshall",
-   "teamId": "DAL",
-   "status": "out",
-   "injury": "right shoulder stinger",
-   "expectedReturn": "2026-12-26"
+   "expectedReturn": "2027-01-08"
   },
   {
    "name": "Nolan Traore",
@@ -316,21 +209,14 @@
    "teamId": "ATL",
    "status": "out",
    "injury": "left Achilles tendinitis",
-   "expectedReturn": "2027-01-10"
-  },
-  {
-   "name": "Jamison Battle",
-   "teamId": "TOR",
-   "status": "out",
-   "injury": "ankle",
-   "expectedReturn": "2026-12-26"
+   "expectedReturn": "2027-01-07"
   },
   {
    "name": "Jaime Jaquez Jr.",
    "teamId": "MIL",
    "status": "out",
    "injury": "left ankle inflammation",
-   "expectedReturn": "2026-12-27"
+   "expectedReturn": "2027-01-05"
   },
   {
    "name": "Cason Wallace",
@@ -340,30 +226,16 @@
    "expectedReturn": "2027-03-02"
   },
   {
-   "name": "Patrick Williams",
-   "teamId": "CHI",
-   "status": "out",
-   "injury": "right hamstring soreness",
-   "expectedReturn": "2026-12-26"
-  },
-  {
-   "name": "Isaiah Jackson",
-   "teamId": "LAC",
-   "status": "out",
-   "injury": "illness",
-   "expectedReturn": "2026-12-26"
-  },
-  {
    "name": "Joan Beringer",
    "teamId": "MIN",
    "status": "out",
    "injury": "left knee sprain",
-   "expectedReturn": "2026-12-27"
+   "expectedReturn": "2027-01-05"
   },
   {
    "name": "Keegan Murray",
    "teamId": "SAC",
-   "status": "out",
+   "status": "questionable",
    "injury": "left ankle",
    "expectedReturn": "2026-12-31"
   },
@@ -372,35 +244,35 @@
    "teamId": "SAS",
    "status": "out",
    "injury": "right hamstring strain",
-   "expectedReturn": "2027-01-01"
+   "expectedReturn": "2027-01-06"
   },
   {
    "name": "Leaky Black",
    "teamId": "SAC",
    "status": "out",
-   "injury": "left ankle soreness",
-   "expectedReturn": "2026-12-27"
+   "injury": "left foot soreness",
+   "expectedReturn": "2027-01-08"
   },
   {
    "name": "Trevon Brazile",
    "teamId": "DEN",
    "status": "out",
    "injury": "right thumb sprain",
-   "expectedReturn": "2026-12-25"
+   "expectedReturn": "2027-01-05"
   },
   {
    "name": "Terrence Shannon Jr.",
    "teamId": "MIN",
-   "status": "questionable",
+   "status": "out",
    "injury": "left wrist bruise",
-   "expectedReturn": "2026-12-25"
+   "expectedReturn": "2027-01-05"
   },
   {
    "name": "Keaton Wagler",
    "teamId": "LAC",
-   "status": "out",
-   "injury": "left groin soreness",
-   "expectedReturn": "2026-12-26"
+   "status": "questionable",
+   "injury": "shoulder",
+   "expectedReturn": "2026-12-31"
   },
   {
    "name": "Goga Bitadze",
@@ -413,77 +285,28 @@
    "teamId": "NYK",
    "status": "out",
    "injury": "left groin",
-   "expectedReturn": "2026-12-27"
+   "expectedReturn": "2027-01-09"
   },
   {
    "name": "Jaylon Tyson",
    "teamId": "CLE",
    "status": "out",
    "injury": "right ankle",
-   "expectedReturn": "2026-12-31"
-  },
-  {
-   "name": "Jase Richardson",
-   "teamId": "ORL",
-   "status": "out",
-   "injury": "concussion",
-   "expectedReturn": "2026-12-26"
+   "expectedReturn": "2027-01-07"
   },
   {
    "name": "Trayce Jackson-Davis",
    "teamId": "TOR",
    "status": "out",
    "injury": "left ankle sprain",
-   "expectedReturn": "2026-12-28"
-  },
-  {
-   "name": "Karlo Matkovic",
-   "teamId": "NOP",
-   "status": "out",
-   "injury": "left Achilles soreness",
-   "expectedReturn": "2026-12-26"
-  },
-  {
-   "name": "Nate Ament",
-   "teamId": "MIL",
-   "status": "out",
-   "injury": "back",
-   "expectedReturn": "2026-12-27"
-  },
-  {
-   "name": "Jordan Clarkson",
-   "teamId": "NYK",
-   "status": "out",
-   "injury": "right foot plantar fasciitis",
-   "expectedReturn": "2026-12-25"
-  },
-  {
-   "name": "Braden Smith",
-   "teamId": "IND",
-   "status": "out",
-   "injury": "illness",
-   "expectedReturn": "2026-12-26"
-  },
-  {
-   "name": "Noa Essengue",
-   "teamId": "CHI",
-   "status": "out",
-   "injury": "left hip bruise",
-   "expectedReturn": "2026-12-26"
-  },
-  {
-   "name": "Caris LeVert",
-   "teamId": "MIL",
-   "status": "out",
-   "injury": "left knee",
-   "expectedReturn": "2026-12-27"
+   "expectedReturn": "2027-01-05"
   },
   {
    "name": "Josh Green",
    "teamId": "UTA",
    "status": "out",
    "injury": "right ankle sprain",
-   "expectedReturn": "2026-12-30"
+   "expectedReturn": "2027-01-04"
   },
   {
    "name": "GG Jackson",
@@ -497,42 +320,35 @@
    "teamId": "MEM",
    "status": "out",
    "injury": "right hamstring strain",
-   "expectedReturn": "2026-12-29"
+   "expectedReturn": "2027-01-05"
   },
   {
    "name": "Ben Sheppard",
    "teamId": "IND",
    "status": "out",
    "injury": "left knee",
-   "expectedReturn": "2027-01-02"
+   "expectedReturn": "2027-01-04"
   },
   {
    "name": "Tobi Lawal",
    "teamId": "DAL",
    "status": "out",
    "injury": "right ankle",
-   "expectedReturn": "2026-12-26"
+   "expectedReturn": "2027-01-01"
   },
   {
    "name": "Mohamed Diawara",
    "teamId": "NYK",
    "status": "out",
    "injury": "left calf strain",
-   "expectedReturn": "2026-12-27"
-  },
-  {
-   "name": "Bennedict Mathurin",
-   "teamId": "NOP",
-   "status": "out",
-   "injury": "left foot plantar fasciitis",
-   "expectedReturn": "2026-12-28"
+   "expectedReturn": "2027-01-06"
   },
   {
    "name": "Jett Howard",
    "teamId": "DAL",
    "status": "out",
    "injury": "right knee sprain",
-   "expectedReturn": "2026-12-29"
+   "expectedReturn": "2027-01-04"
   },
   {
    "name": "Asa Newell",
@@ -546,28 +362,21 @@
    "teamId": "SAS",
    "status": "questionable",
    "injury": "left lower leg",
-   "expectedReturn": "2026-12-27"
+   "expectedReturn": "2026-12-31"
   },
   {
    "name": "Taurean Prince",
    "teamId": "DET",
    "status": "out",
    "injury": "right knee surgery",
-   "expectedReturn": "2026-12-27"
-  },
-  {
-   "name": "Jaylin Williams",
-   "teamId": "OKC",
-   "status": "out",
-   "injury": "illness",
-   "expectedReturn": "2026-12-27"
+   "expectedReturn": "2027-01-05"
   },
   {
    "name": "Quinten Post",
    "teamId": "MEM",
    "status": "out",
    "injury": "left ankle sprain",
-   "expectedReturn": "2026-12-26"
+   "expectedReturn": "2027-01-05"
   },
   {
    "name": "Vit Krejci",
@@ -581,28 +390,21 @@
    "teamId": "PHX",
    "status": "out",
    "injury": "left ankle",
-   "expectedReturn": "2026-12-30"
-  },
-  {
-   "name": "Amari Williams",
-   "teamId": "BOS",
-   "status": "out",
-   "injury": "teeth surgery (wisdom teeth extraction)",
-   "expectedReturn": "2026-12-28"
+   "expectedReturn": "2027-01-07"
   },
   {
    "name": "Lawson Lovering",
    "teamId": "MEM",
    "status": "questionable",
    "injury": "right toe sprain",
-   "expectedReturn": "2026-12-27"
+   "expectedReturn": "2027-01-02"
   },
   {
    "name": "Kon Knueppel",
    "teamId": "CHA",
    "status": "out",
    "injury": "left hamstring strain",
-   "expectedReturn": "2026-12-29"
+   "expectedReturn": "2027-01-07"
   },
   {
    "name": "Ariel Hukporti",
@@ -621,14 +423,14 @@
    "teamId": "LAC",
    "status": "out",
    "injury": "right knee inflammation",
-   "expectedReturn": "2026-12-31"
+   "expectedReturn": "2027-01-05"
   },
   {
    "name": "Dereck Lively II",
    "teamId": "DAL",
    "status": "out",
    "injury": "right foot surgery",
-   "expectedReturn": "2026-12-29"
+   "expectedReturn": "2027-01-01"
   },
   {
    "name": "Henri Veesaar",
@@ -641,7 +443,7 @@
    "teamId": "ORL",
    "status": "out",
    "injury": "left ankle surgery",
-   "expectedReturn": "2027-01-01"
+   "expectedReturn": "2027-01-05"
   },
   {
    "name": "Jamir Watkins",
@@ -655,7 +457,7 @@
    "teamId": "SAS",
    "status": "out",
    "injury": "right knee surgery",
-   "expectedReturn": "2027-01-01"
+   "expectedReturn": "2027-01-07"
   },
   {
    "name": "Jimmy Butler",
@@ -669,7 +471,7 @@
    "teamId": "ORL",
    "status": "out",
    "injury": "left knee",
-   "expectedReturn": "2026-12-29"
+   "expectedReturn": "2027-01-05"
   },
   {
    "name": "Jordan Miller",
@@ -683,7 +485,7 @@
    "teamId": "GSW",
    "status": "out",
    "injury": "illness",
-   "expectedReturn": "2027-01-02"
+   "expectedReturn": "2027-01-15"
   },
   {
    "name": "Mark Williams",
@@ -704,7 +506,7 @@
    "teamId": "ATL",
    "status": "out",
    "injury": "left foot fracture",
-   "expectedReturn": "2027-01-07"
+   "expectedReturn": "2027-01-11"
   },
   {
    "name": "Nae'Qwan Tomlin",
@@ -718,7 +520,7 @@
    "teamId": "ORL",
    "status": "out",
    "injury": "right hamstring strain",
-   "expectedReturn": "2027-01-06"
+   "expectedReturn": "2027-01-12"
   },
   {
    "name": "Richie Saunders",
@@ -735,13 +537,6 @@
    "expectedReturn": "2027-03-02"
   },
   {
-   "name": "Tarik Biberovic",
-   "teamId": "DAL",
-   "status": "out",
-   "injury": "right heel inflammation",
-   "expectedReturn": "2026-12-26"
-  },
-  {
    "name": "Thomas Sorber",
    "teamId": "OKC",
    "status": "out",
@@ -753,7 +548,222 @@
    "teamId": "WAS",
    "status": "out",
    "injury": "left hip pinched nerve",
-   "expectedReturn": "2026-12-26"
+   "expectedReturn": "2027-01-05"
+  },
+  {
+   "name": "Stephen Curry",
+   "teamId": "GSW",
+   "status": "questionable",
+   "injury": "right knee bone bruise; no structural damage reported",
+   "expectedReturn": "2027-01-02"
+  },
+  {
+   "name": "Cooper Flagg",
+   "teamId": "DAL",
+   "status": "questionable",
+   "injury": "right biceps contusion; X-rays negative",
+   "expectedReturn": "2027-01-01"
+  },
+  {
+   "name": "Jonathan Kuminga",
+   "teamId": "MIN",
+   "status": "out",
+   "injury": "right shoulder AC joint sprain; expected 3-4 weeks (reported Dec 28)",
+   "expectedReturn": "2027-01-27"
+  },
+  {
+   "name": "Gabe Vincent",
+   "teamId": "SAC",
+   "status": "out",
+   "injury": "Grade 2 right MCL sprain; expected 2-4 weeks",
+   "expectedReturn": "2027-01-15"
+  },
+  {
+   "name": "Draymond Green",
+   "teamId": "GSW",
+   "status": "out",
+   "expectedReturn": "2027-01-05"
+  },
+  {
+   "name": "Immanuel Quickley",
+   "teamId": "TOR",
+   "status": "questionable",
+   "injury": "right finger sprain",
+   "expectedReturn": "2027-01-01"
+  },
+  {
+   "name": "Michael Porter Jr.",
+   "teamId": "NOP",
+   "status": "questionable",
+   "injury": "illness",
+   "expectedReturn": "2026-12-31"
+  },
+  {
+   "name": "Kevin Durant",
+   "teamId": "HOU",
+   "status": "questionable",
+   "injury": "rest",
+   "expectedReturn": "2027-01-01"
+  },
+  {
+   "name": "VJ Edgecombe",
+   "teamId": "PHI",
+   "status": "questionable",
+   "injury": "back",
+   "expectedReturn": "2027-01-01"
+  },
+  {
+   "name": "Fred VanVleet",
+   "teamId": "HOU",
+   "status": "questionable",
+   "injury": "knee",
+   "expectedReturn": "2027-01-01"
+  },
+  {
+   "name": "De'Andre Hunter",
+   "teamId": "SAC",
+   "status": "questionable",
+   "injury": "right hip soreness",
+   "expectedReturn": "2026-12-31"
+  },
+  {
+   "name": "Kyle Kuzma",
+   "teamId": "MIL",
+   "status": "out",
+   "injury": "abdomen soreness",
+   "expectedReturn": "2027-01-01"
+  },
+  {
+   "name": "John Collins",
+   "teamId": "DET",
+   "status": "out",
+   "injury": "left ankle sprain",
+   "expectedReturn": "2027-01-05"
+  },
+  {
+   "name": "Derrick Jones Jr.",
+   "teamId": "DEN",
+   "status": "out",
+   "injury": "right groin strain",
+   "expectedReturn": "2027-01-02"
+  },
+  {
+   "name": "Rui Hachimura",
+   "teamId": "DEN",
+   "status": "out",
+   "injury": "illness",
+   "expectedReturn": "2027-01-02"
+  },
+  {
+   "name": "Nah'Shon Hyland",
+   "teamId": "MIN",
+   "status": "out",
+   "injury": "right ankle sprain",
+   "expectedReturn": "2027-01-02"
+  },
+  {
+   "name": "Ryan Rollins",
+   "teamId": "MIL",
+   "status": "out",
+   "injury": "back",
+   "expectedReturn": "2027-01-01"
+  },
+  {
+   "name": "KyShawn George",
+   "teamId": "WAS",
+   "status": "out",
+   "injury": "right groin soreness",
+   "expectedReturn": "2027-01-01"
+  },
+  {
+   "name": "Jusuf Nurkic",
+   "teamId": "UTA",
+   "status": "out",
+   "injury": "right foot",
+   "expectedReturn": "2027-01-01"
+  },
+  {
+   "name": "Saddiq Bey",
+   "teamId": "NOP",
+   "status": "questionable",
+   "injury": "illness",
+   "expectedReturn": "2026-12-31"
+  },
+  {
+   "name": "T.J. McConnell",
+   "teamId": "IND",
+   "status": "questionable",
+   "injury": "left hamstring injury management"
+  },
+  {
+   "name": "Baba Miller",
+   "teamId": "LAC",
+   "status": "questionable",
+   "injury": "foot",
+   "expectedReturn": "2026-12-31"
+  },
+  {
+   "name": "Jaylen Clark",
+   "teamId": "MIN",
+   "status": "out",
+   "injury": "right hamstring strain",
+   "expectedReturn": "2027-01-05"
+  },
+  {
+   "name": "Spencer Jones",
+   "teamId": "DEN",
+   "status": "out",
+   "injury": "left thumb sprain",
+   "expectedReturn": "2027-01-05"
+  },
+  {
+   "name": "Cameron Carr",
+   "teamId": "LAL",
+   "status": "questionable",
+   "injury": "right hip bruise",
+   "expectedReturn": "2026-12-31"
+  },
+  {
+   "name": "Brandin Podziemski",
+   "teamId": "GSW",
+   "status": "questionable",
+   "injury": "left hip issue; MRI scheduled (left Dec 30 game)",
+   "expectedReturn": "2027-01-02"
+  },
+  {
+   "name": "Tari Eason",
+   "teamId": "HOU",
+   "status": "questionable",
+   "injury": "left thigh",
+   "expectedReturn": "2027-01-01"
+  },
+  {
+   "name": "Jaxson Hayes",
+   "teamId": "UTA",
+   "status": "questionable",
+   "injury": "left knee tendinitis",
+   "expectedReturn": "2027-01-01"
+  },
+  {
+   "name": "Kris Murray",
+   "teamId": "MEM",
+   "status": "questionable",
+   "injury": "back soreness",
+   "expectedReturn": "2027-01-03"
+  },
+  {
+   "name": "Gary Payton II",
+   "teamId": "GSW",
+   "status": "questionable",
+   "injury": "knee",
+   "expectedReturn": "2027-01-02"
+  },
+  {
+   "name": "Will Riley",
+   "teamId": "WAS",
+   "status": "questionable",
+   "injury": "head",
+   "expectedReturn": "2027-01-01"
   }
  ],
  "history": {

@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-27",
- "notes": "tradeEligibleDate = cannot be traded before this date. noTradeClause includes formal NTC and implicit 1-year veto rights (modelled the same: consent required). aggregationLockedUntil = cannot be combined with other players until this date. poisonPillIncomingSalary from Hoops Rumors Nov 5, 2026 table. restrictedDestinations = team ids the player cannot be traded to (matched offer sheet). Transcribed from JJNBA tracker updated Dec 27, 2026 (58 players). Gary Trent Jr. is listed with POR (released by Milwaukee Dec 25, signed Portland minimum) and Chucky Hepburn with UTA; neither is on that team's Dec 6 payroll roster, so both restrictions are unapplied in the snapshot and listed in metadata. Naji Marshall (DAL) dropped off the JJNBA list in this update; his Feb 2, 2027 date remains modelled from the Sports Bugle cap-sheet note (extension signed Aug 2, 2026) — sources disagree, the more restrictive reading is kept.",
+ "asOf": "2026-12-31",
+ "notes": "tradeEligibleDate = cannot be traded before this date. noTradeClause includes formal NTC and implicit 1-year veto rights (modelled the same: consent required). aggregationLockedUntil = cannot be combined with other players until this date. poisonPillIncomingSalary from Hoops Rumors Nov 5, 2026 table. restrictedDestinations = team ids the player cannot be traded to (matched offer sheet). Transcribed from JJNBA tracker updated Dec 27, 2026 (58 players), re-checked Dec 31, 2026 (59 players; Daeqwon Plowden 1-year veto added; no Davis/Green/Porzingis/Moody entries — that trade was agreed Dec 29 but not yet official, so no aggregation locks are modelled for them yet). Naji Marshall (DAL) dropped off the JJNBA list in the Dec 27 update; his Feb 2, 2027 date remains modelled from the Sports Bugle cap-sheet note (extension signed Aug 2, 2026) — sources disagree, the more restrictive reading is kept.",
  "players": [
   {
    "name": "Neemias Queta",
@@ -307,6 +307,12 @@
    "name": "Brandin Podziemski",
    "teamId": "GSW",
    "poisonPillIncomingSalary": 19279910
+  },
+  {
+   "name": "Daeqwon Plowden",
+   "teamId": "SAC",
+   "noTradeClause": true,
+   "notes": "1-year veto (JJNBA tracker updated Dec 31, 2026)"
   }
  ],
  "sources": [

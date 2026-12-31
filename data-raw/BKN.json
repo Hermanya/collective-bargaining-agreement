@@ -1,22 +1,22 @@
 {
   "teamId": "BKN",
   "name": "Brooklyn Nets",
-  "payroll": 160056358,
+  "payroll": 164794850,
   "hardCap": "none",
   "rosterCount": 15,
   "twoWayCount": 3,
   "players": [
     {
-      "name": "Michael Porter Jr.",
-      "salary": 40806150
+      "name": "Jordan Poole",
+      "salary": 34044642
     },
     {
       "name": "Julius Randle",
       "salary": 33333334
     },
     {
-      "name": "Terance Mann",
-      "salary": 15500000
+      "name": "Trey Murphy III",
+      "salary": 27000000
     },
     {
       "name": "Day'Ron Sharpe",
@@ -74,5 +74,5 @@
   ],
   "tradeExceptions": [],
   "sourceUrl": "https://sportsbugle.com/nba/salary-cap/nets",
-  "asOf": "2026-12-06"
+  "asOf": "2026-12-31"
 }

@@ -44,7 +44,7 @@ function pensare(trade: Parameters<typeof validateTrade>[1]) {
   return validateTrade(leagueSnapshot2026_27(), trade);
 }
 
-test("Pensare Ep.3 Indiana trade is legal once Barrett's unlikely bonuses leave with him", () => {
+test("Pensare Ep.3 Indiana trade: Toronto side legal, Indiana hard cap now binds after Wesley signing", () => {
   const r = pensare({
     sides: [
       {
@@ -59,7 +59,12 @@ test("Pensare Ep.3 Indiana trade is legal once Barrett's unlikely bonuses leave 
     ],
   });
   const tor = r.teams.find((t) => t.teamId === "TOR")!;
-  assert.equal(r.legal, true, r.explanation.join("\n"));
+  // Legal when Rob proposed it; Indiana's Dec 20, 2026 Blake Wesley
+  // signing ($1,604,793) ate the apron room, so IND now lands
+  // $556,677 over its first-apron hard cap. Toronto's side is unchanged.
+  assert.equal(r.legal, false, r.explanation.join("\n"));
+  const hardCap = r.violations.find((v) => v.rule === "hard-cap" && v.teamId === "IND")!;
+  assert.equal(hardCap.shortfall, 556_677);
   // Apron payroll: 208,051,402 - (33,216,071 + 2,449,421) + 35,303,542
   // (Nesmith incl. 7.5% kicker) = 207,689,452, under the first apron.
   assert.equal(tor.payrollAfter, 207_689_452);

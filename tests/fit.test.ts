@@ -33,19 +33,21 @@ test("snapshot fit coverage: 416 of 436 with facts, gaps named, standings all 30
   // Gaps are players with no stat row (not yet played), named in metadata.
   assert.match(String(LEAGUE_2026_27_SNAPSHOT_META.coverage.fit), /416 of 436/);
   assert.match(LEAGUE_2026_27_SNAPSHOT_META.notes.join("\n"), /Jimmy Butler \(GSW\)/);
-  assert.match(LEAGUE_2026_27_SNAPSHOT_META.notes.join("\n"), /Karl-Anthony Towns.*contract years\/salaries still predate the extension/);
+  assert.match(LEAGUE_2026_27_SNAPSHOT_META.notes.join("\n"), /Karl-Anthony Towns.*extension \(agreed Dec 24, official Dec 25/);
   // Spot checks against published tables (Dec 24, 2026).
-  const derozan = player("DEN", "demar-derozan");
+  // DeRozan was waived by Denver Dec 28, 2026 and is no longer in the
+  // snapshot; Klay Thompson carries the same 21.5% usage spot check.
+  const klay = player("MIA", "klay-thompson");
   assert.deepEqual(
     {
-      position: derozan.fit!.position,
-      age: derozan.fit!.age,
-      games: derozan.fit!.games,
-      minutesPerGame: derozan.fit!.minutesPerGame,
-      usageRate: derozan.fit!.usageRate,
-      pointsPerGame: derozan.fit!.pointsPerGame,
+      position: klay.fit!.position,
+      age: klay.fit!.age,
+      games: klay.fit!.games,
+      minutesPerGame: klay.fit!.minutesPerGame,
+      usageRate: klay.fit!.usageRate,
+      pointsPerGame: klay.fit!.pointsPerGame,
     },
-    { position: "SF", age: 37, games: 26, minutesPerGame: 20.7, usageRate: 21.5, pointsPerGame: 9.8 },
+    { position: "SF", age: 36, games: 29, minutesPerGame: 24.8, usageRate: 21.5, pointsPerGame: 14.2 },
   );
   const barnes = player("TOR", "scottie-barnes");
   assert.equal(barnes.fit!.age, 25);
@@ -57,31 +59,31 @@ test("snapshot fit coverage: 416 of 436 with facts, gaps named, standings all 30
   const tor = state.teams.find((t) => t.id === "TOR")!;
   assert.deepEqual(
     { wins: tor.standings!.wins, losses: tor.standings!.losses, rank: tor.standings!.conferenceRank },
-    { wins: 12, losses: 18, rank: 11 },
+    { wins: 14, losses: 19, rank: 11 },
   );
 });
 
 test("teamSignals: direction, fit signals, standings-refined archetypes", () => {
   const tor = teamSignals(state, "TOR");
-  assert.equal(tor.direction, "play-in"); // 12-18
-  assert.equal(tor.standings!.winPct, 0.4);
+  assert.equal(tor.direction, "play-in"); // 14-19
+  assert.equal(tor.standings!.winPct, 0.424);
   assert.ok(tor.fitSignals.modelled >= 12);
   // Kawhi's 37.4% usage in 2 games is excluded from concentration
   // (5+ games filter): top two are Barnes + Barrett.
   assert.equal(tor.fitSignals.topUsage[0]!.playerId, "scottie-barnes");
   assert.ok(tor.fitSignals.usageTopTwo < 65, `topTwo ${tor.fitSignals.usageTopTwo}`);
   const bos = teamSignals(state, "BOS");
-  assert.equal(bos.direction, "contender"); // 22-8
+  assert.equal(bos.direction, "contender"); // 25-8
   const sac = teamSignals(state, "SAC");
-  assert.equal(sac.direction, "rebuild"); // 4-25
+  assert.equal(sac.direction, "rebuild"); // 4-27
   assert.ok(sac.sellerScore > bos.sellerScore);
   assert.ok(bos.buyerScore > sac.buyerScore);
 });
 
-test("fit scoring: DeRozan usage overlap penalizes concentrated destinations", () => {
-  const derozan = player("DEN", "demar-derozan");
+test("fit scoring: Klay Thompson usage overlap penalizes concentrated destinations", () => {
+  const klay = player("MIA", "klay-thompson");
   const fitTo = (teamId: string) =>
-    fitBreakdownFor(state, derozan, teamId, teamSignals(state, teamId));
+    fitBreakdownFor(state, klay, teamId, teamSignals(state, teamId));
   const lal = fitTo("LAL"); // top-two usage 68.6%
   const mem = fitTo("MEM"); // top-two usage 56.7%, thin SF rotation
   const tor = fitTo("TOR"); // Barnes+Barrett concentration, crowded SF
@@ -89,7 +91,7 @@ test("fit scoring: DeRozan usage overlap penalizes concentrated destinations", (
   assert.ok(fitScore(mem) > fitScore(lal));
   assert.ok(fitScore(mem) > fitScore(tor));
   assert.match(lal.detail.join("\n"), /usage-overlap penalty/);
-  // Age window: 37 fits a contender better than a rebuild.
+  // Age window: 36 fits a contender better than a rebuild.
   assert.ok(fitTo("BOS").ageWindow > fitTo("SAC").ageWindow);
   // Weights published and sum to 1.
   const sum =
@@ -175,7 +177,7 @@ test("evaluate fit summary: usage/minutes/position depth, descriptive", () => {
   const evaluation = evaluateTrade(state, {
     sides: [
       { teamId: "TOR", outgoingPlayerIds: ["rj-barrett"] },
-      { teamId: "DEN", outgoingPlayerIds: ["demar-derozan"] },
+      { teamId: "MIA", outgoingPlayerIds: ["klay-thompson"] },
     ],
   });
   const tor = evaluation.teams.find((t) => t.teamId === "TOR")!;
@@ -202,12 +204,12 @@ test("generation: fit component in plausibility, rationale cites fit facts", () 
   assert.match(feed.diagnostics.missingSignals.join("\n"), /ownership/);
 });
 
-test("generation: DeRozan focus feed ranks by fit-aware plausibility", () => {
-  const feed = generateTrades(state, { focusPlayerId: "demar-derozan", maxResults: 5 });
+test("generation: Klay Thompson focus feed ranks by fit-aware plausibility", () => {
+  const feed = generateTrades(state, { focusPlayerId: "klay-thompson", maxResults: 5 });
   assert.ok(feed.trades.length > 0);
   for (const trade of feed.trades) {
-    assert.equal(trade.headline.playerId, "demar-derozan");
-    assert.equal(trade.headline.fit?.age, 37);
+    assert.equal(trade.headline.playerId, "klay-thompson");
+    assert.equal(trade.headline.fit?.age, 36);
   }
   // Memphis (thin SF rotation, moderate usage concentration) tops the
   // fit ranking; Toronto/Lakers-style concentration is penalized in

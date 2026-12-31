@@ -44,7 +44,7 @@ import {
 
 export const SERVER_INFO = {
   name: "collective-bargaining-agreement",
-  version: "0.23.0",
+  version: "0.23.1",
 } as const;
 
 export type ToolResult = {

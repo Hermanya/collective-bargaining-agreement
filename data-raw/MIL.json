@@ -3,7 +3,7 @@
   "name": "Milwaukee Bucks",
   "payroll": 192535790,
   "hardCap": "first",
-  "rosterCount": 15,
+  "rosterCount": 14,
   "twoWayCount": 3,
   "players": [
     {
@@ -18,11 +18,6 @@
     {
       "name": "Kyle Kuzma",
       "salary": 20490152
-    },
-    {
-      "name": "Gary Trent Jr.",
-      "salary": 15200000,
-      "notes": "Cannot be traded this season — The NBA ruled on Dec. 19, 2026 that the Bucks may not trade his contract, now one season long, or re-sign him; he cannot be traded this season."
     },
     {
       "name": "Caris LeVert",
@@ -88,5 +83,5 @@
     }
   ],
   "sourceUrl": "https://sportsbugle.com/nba/salary-cap/bucks",
-  "asOf": "2026-12-06"
+  "asOf": "2026-12-31"
 }
