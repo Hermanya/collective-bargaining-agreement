@@ -1,4 +1,5 @@
 import { classifyArchetype, positionGroupOf } from "./archetype.ts";
+import { defenceRead } from "./defence.ts";
 import type { LeagueState, Player, TeamState, Trade } from "./types.ts";
 
 /**
@@ -41,9 +42,8 @@ export const LINEUP_ROLE_LABELS: Record<LineupRole, string> = {
   connector: "connector",
   "rim-protector": "rim protector",
   "switchable-big": "switchable big",
-  "three-and-d-wing": "3&D wing (proxy — defence unmodelled)",
-  "point-of-attack-defence":
-    "point-of-attack defence (proxy — defence unmodelled)",
+  "three-and-d-wing": "3&D wing (def RAPM-scaled, 0.23.0)",
+  "point-of-attack-defence": "point-of-attack defence (def RAPM-scaled, 0.23.0)",
 };
 
 export const LINEUP_CONSTANTS = {
@@ -199,6 +199,27 @@ function computePlayerRoles(player: Player): PlayerRoles {
     }
     if (pos === "PF" && starter && usage <= 22 && (fit.age ?? 99) <= 23) {
       set("point-of-attack-defence", 0.5);
+    }
+  }
+  // Defence (0.23.0): RAPM strength scales defensive roles; a
+  // liability defender's 3&D/POA/rim/switchable claims shrink, a
+  // strong defender's grow. Unknown RAPM = proxy unchanged.
+  const def = defenceRead(player);
+  if (def.strength !== undefined) {
+    const scale = 0.55 + def.strength * 0.8; // 0.55..1.35
+    for (const role of ["three-and-d-wing","point-of-attack-defence","rim-protector","switchable-big"] as LineupRole[]) {
+      if (roles[role] !== undefined) {
+        const s = round3(clamp01(roles[role]! * scale));
+        if (s >= 0.35) roles[role] = s; else delete roles[role];
+      }
+    }
+    // Strong defender at rotation minutes credibly covers POA/3&D
+    // even without the usage shape (Dyson Daniels shape).
+    if (def.rapm !== undefined && def.rapm <= -1.2 && (fit?.minutesPerGame ?? 0) >= 18) {
+      const group = positionGroupOf(fit?.position);
+      if (group === "guard") set("point-of-attack-defence", 0.75);
+      if (group === "wing") set("three-and-d-wing", 0.7);
+      if (group === "big") set("switchable-big", 0.7);
     }
   }
   const credibleRoles = (Object.entries(roles) as [LineupRole, number][])

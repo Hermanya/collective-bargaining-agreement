@@ -188,7 +188,7 @@ test("generation: health suppression, focus floor, rationale, team signals", () 
 
   // Poeltl headline in Toronto's feed: movability 0.63 (0.9.0) x 0.7
   // (out, return within 21 days) = 0.441, rationale cites the facts.
-  const feed = generateTrades(state, { focusTeamId: "TOR", maxResults: 15 });
+  const feed = generateTrades(state, { focusTeamId: "TOR", maxResults: 100 });
   const poeltl = feed.trades.find((t) => t.headline.playerId === "jakob-poeltl")!;
   assert.ok(Math.abs(poeltl.headline.movability - 0.441) < 1e-9);
   assert.equal(poeltl.headline.health?.status, "out");

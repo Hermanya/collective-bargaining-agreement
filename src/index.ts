@@ -102,6 +102,8 @@ export type {
 } from "./lineup.ts";
 export { PROBLEM_VALUE_ANCHORS, tradeRationale } from "./rationale.ts";
 export { CAP_SHEET_CONSTANTS, capSheet, capSheetTradeDelta } from "./capsheet.ts";
+export { DEFENCE_CONSTANTS, defenceAdjustmentDollars, defenceRead } from "./defence.ts";
+export type { DefenceRead } from "./defence.ts";
 export type {
   CapSheet,
   CapSheetOptions,

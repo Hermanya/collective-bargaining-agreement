@@ -1,4 +1,5 @@
 import { positionGroupOf } from "./archetype.ts";
+import { defenceRead } from "./defence.ts";
 import type { LeagueState, Player } from "./types.ts";
 
 /**
@@ -123,6 +124,11 @@ export function blockedPlayer(
       (p.fit?.minutesPerGame ?? 0) > mpg,
   ).length;
   const logjam = clamp01(Math.max(ahead.length, samePositionAhead) / 3);
+  // Defence (0.23.0): a liability defender may be benched for
+  // defence, not politics — discount; a strong defender blocked
+  // anyway is purer arbitrage — boost. Unknown = neutral.
+  const def = defenceRead(player);
+  const defAdj = def.strength === undefined ? 0 : (def.strength - 0.55) * 0.18;
   const score =
     mpg < BLOCKED_CONSTANTS.minMinutes || !blocker
       ? 0
@@ -131,7 +137,8 @@ export function blockedPlayer(
             production * 0.35 +
               minutesDeficit * 0.25 +
               salaryGap * 0.2 +
-              logjam * 0.2,
+              logjam * 0.2 +
+              defAdj,
           ),
         );
   const pts36 =
@@ -171,8 +178,8 @@ export function blockedPlayer(
         `for $${Math.round(player.salary / 100_000) / 10}M, behind ${blocker!.name} ` +
         `(${blocker!.fit?.minutesPerGame ?? "?"} mpg, $${Math.round(blocker!.salary / 100_000) / 10}M — ` +
         `${Math.round((blocker!.salary / Math.max(1, player.salary)) * 10) / 10}x the salary). ` +
-        `Starter production at bench price; minutes are the unlock. Production-only read — defence unmodelled.`
-      : `${player.name}: blocked score ${score} on ${teamId} (production vs minutes vs salary politics; production-only, defence unmodelled).`,
+        `Starter production at bench price; minutes are the unlock. Defence: ${def.label}.`
+      : `${player.name}: blocked score ${score} on ${teamId} (production vs minutes vs salary politics; defence: ${def.label}).`,
   };
 }
 

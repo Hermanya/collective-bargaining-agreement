@@ -3093,13 +3093,26 @@ export function generateTrades(
     };
   };
   let run = runSeeds(false);
-  if (run.generated.length === 0 && protectStars) {
+  // 0.23.0: defence valuation can leave a thin feed (PHI) with only
+  // lopsided constructions; relaxed protection widens the pool.
+  const onlyLopsided =
+    run.generated.length > 0 &&
+    run.generated.every(
+      (t) => t.value.fairness.label === "lopsided" || t.value.fairness.label === "theft",
+    );
+  if ((run.generated.length === 0 || onlyLopsided) && protectStars) {
     // No legal package exists under full common-sense protection
     // (star-sized constructions need star salary back). Relax
     // scoring-leader / surplus-cornerstone protection — hard
     // cornerstones stay protected — and say so in diagnostics.
     const relaxed = runSeeds(true);
-    if (relaxed.generated.length > 0) {
+    if (onlyLopsided && relaxed.generated.length > 0) {
+      run = {
+        ...run,
+        generated: [...run.generated, ...relaxed.generated],
+        nodesVisited: run.nodesVisited + relaxed.nodesVisited,
+      };
+    } else if (relaxed.generated.length > 0) {
       notes.push(
         "Common-sense protection relaxed: no legal package existed with scoring leaders / surplus cornerstones protected from filler, so they were allowed as matching salary (young-profile and unpriced-youth cornerstones stayed protected).",
       );
@@ -3123,7 +3136,14 @@ export function generateTrades(
     budgetExhausted,
   } = run;
 
+  // Fairness demotion (0.23.0): defence modelling made some
+  // constructions genuinely lopsided (PHI: two strong defenders for
+  // a liability scorer). Lopsided/theft deals sort below even/lean
+  // when alternatives exist — they stay in the feed, labelled.
+  const fairnessTier = (t: (typeof generated)[number]) =>
+    t.value.fairness.label === "lopsided" || t.value.fairness.label === "theft" ? 1 : 0;
   generated.sort((a, b) => {
+    if (fairnessTier(a) !== fairnessTier(b)) return fairnessTier(a) - fairnessTier(b);
     if (b.plausibility.score !== a.plausibility.score)
       return b.plausibility.score - a.plausibility.score;
     if (a.headline.playerId !== b.headline.playerId)

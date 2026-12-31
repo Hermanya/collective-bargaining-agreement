@@ -1,0 +1,1197 @@
+{
+ "asOf": "2026-12-30",
+ "source": "Hoops Junkie 2-Year Defensive RAPM leaders 2026-27, https://hoopsjunkie.io/stats/2026-27/players/rapm/defensive-rapm-2-year (pages 1-5, transcribed Dec 30, 2026; qualifiers min 22-25 GP / 70% team games, 15 MPG; negative = fewer points allowed = better)",
+ "notes": "Defensive RAPM estimated over last two seasons, recency-weighted, as published (1 decimal). Only qualified players listed; absence = unmodelled/unknown, never zero. Direct fetch is bot-blocked (403) — refresh by reading public pages, paced.",
+ "players": [
+  {
+   "name": "Victor Wembanyama",
+   "defensiveRapm2yr": -4.9,
+   "rank": 1
+  },
+  {
+   "name": "Dyson Daniels",
+   "defensiveRapm2yr": -3.6,
+   "rank": 2
+  },
+  {
+   "name": "Derrick White",
+   "defensiveRapm2yr": -3.3,
+   "rank": 3
+  },
+  {
+   "name": "Zach Edey",
+   "defensiveRapm2yr": -3.2,
+   "rank": 4
+  },
+  {
+   "name": "Rudy Gobert",
+   "defensiveRapm2yr": -3.1,
+   "rank": 5
+  },
+  {
+   "name": "Neemias Queta",
+   "defensiveRapm2yr": -2.9,
+   "rank": 6
+  },
+  {
+   "name": "Herbert Jones",
+   "defensiveRapm2yr": -2.7,
+   "rank": 7
+  },
+  {
+   "name": "Marcus Smart",
+   "defensiveRapm2yr": -2.6,
+   "rank": 8
+  },
+  {
+   "name": "Landry Shamet",
+   "defensiveRapm2yr": -2.6,
+   "rank": 9
+  },
+  {
+   "name": "Kris Murray",
+   "defensiveRapm2yr": -2.5,
+   "rank": 10
+  },
+  {
+   "name": "Paul Reed",
+   "defensiveRapm2yr": -2.3,
+   "rank": 11
+  },
+  {
+   "name": "Jonathan Kuminga",
+   "defensiveRapm2yr": -2.1,
+   "rank": 12
+  },
+  {
+   "name": "Jalen Suggs",
+   "defensiveRapm2yr": -2.0,
+   "rank": 13
+  },
+  {
+   "name": "Baylor Scheierman",
+   "defensiveRapm2yr": -2.0,
+   "rank": 14
+  },
+  {
+   "name": "Dylan Harper",
+   "defensiveRapm2yr": -2.0,
+   "rank": 15
+  },
+  {
+   "name": "Matisse Thybulle",
+   "defensiveRapm2yr": -2.0,
+   "rank": 16
+  },
+  {
+   "name": "Javonte Green",
+   "defensiveRapm2yr": -2.0,
+   "rank": 17
+  },
+  {
+   "name": "Jayson Tatum",
+   "defensiveRapm2yr": -1.9,
+   "rank": 18
+  },
+  {
+   "name": "Ryan Dunn",
+   "defensiveRapm2yr": -1.8,
+   "rank": 19
+  },
+  {
+   "name": "Stephon Castle",
+   "defensiveRapm2yr": -1.8,
+   "rank": 20
+  },
+  {
+   "name": "Aaron Wiggins",
+   "defensiveRapm2yr": -1.7,
+   "rank": 21
+  },
+  {
+   "name": "Ausar Thompson",
+   "defensiveRapm2yr": -1.7,
+   "rank": 22
+  },
+  {
+   "name": "Ronald Holland II",
+   "defensiveRapm2yr": -1.7,
+   "rank": 23
+  },
+  {
+   "name": "Derrick Jones Jr.",
+   "defensiveRapm2yr": -1.7,
+   "rank": 24
+  },
+  {
+   "name": "Paul George",
+   "defensiveRapm2yr": -1.7,
+   "rank": 25
+  },
+  {
+   "name": "Jrue Holiday",
+   "defensiveRapm2yr": -1.6,
+   "rank": 26
+  },
+  {
+   "name": "Amen Thompson",
+   "defensiveRapm2yr": -1.6,
+   "rank": 27
+  },
+  {
+   "name": "Ajay Mitchell",
+   "defensiveRapm2yr": -1.6,
+   "rank": 28
+  },
+  {
+   "name": "OG Anunoby",
+   "defensiveRapm2yr": -1.6,
+   "rank": 29
+  },
+  {
+   "name": "Scoot Henderson",
+   "defensiveRapm2yr": -1.6,
+   "rank": 30
+  },
+  {
+   "name": "Devin Vassell",
+   "defensiveRapm2yr": -1.5,
+   "rank": 31
+  },
+  {
+   "name": "Nikola Jokić",
+   "defensiveRapm2yr": -1.5,
+   "rank": 32
+  },
+  {
+   "name": "Kevin Huerter",
+   "defensiveRapm2yr": -1.5,
+   "rank": 33
+  },
+  {
+   "name": "Jaden McDaniels",
+   "defensiveRapm2yr": -1.4,
+   "rank": 34
+  },
+  {
+   "name": "Toumani Camara",
+   "defensiveRapm2yr": -1.4,
+   "rank": 35
+  },
+  {
+   "name": "Brandin Podziemski",
+   "defensiveRapm2yr": -1.4,
+   "rank": 36
+  },
+  {
+   "name": "Shai Gilgeous-Alexander",
+   "defensiveRapm2yr": -1.4,
+   "rank": 37
+  },
+  {
+   "name": "Josh Okogie",
+   "defensiveRapm2yr": -1.4,
+   "rank": 38
+  },
+  {
+   "name": "Desmond Bane",
+   "defensiveRapm2yr": -1.4,
+   "rank": 39
+  },
+  {
+   "name": "Morez Johnson Jr.",
+   "defensiveRapm2yr": -1.4,
+   "rank": 40
+  },
+  {
+   "name": "Gradey Dick",
+   "defensiveRapm2yr": -1.4,
+   "rank": 41
+  },
+  {
+   "name": "Sion James",
+   "defensiveRapm2yr": -1.4,
+   "rank": 42
+  },
+  {
+   "name": "Bam Adebayo",
+   "defensiveRapm2yr": -1.3,
+   "rank": 43
+  },
+  {
+   "name": "Brook Lopez",
+   "defensiveRapm2yr": -1.3,
+   "rank": 44
+  },
+  {
+   "name": "Tari Eason",
+   "defensiveRapm2yr": -1.3,
+   "rank": 45
+  },
+  {
+   "name": "Walker Kessler",
+   "defensiveRapm2yr": -1.3,
+   "rank": 46
+  },
+  {
+   "name": "Austin Reaves",
+   "defensiveRapm2yr": -1.2,
+   "rank": 47
+  },
+  {
+   "name": "Ayo Dosunmu",
+   "defensiveRapm2yr": -1.2,
+   "rank": 48
+  },
+  {
+   "name": "Wendell Carter Jr.",
+   "defensiveRapm2yr": -1.2,
+   "rank": 49
+  },
+  {
+   "name": "Collin Gillespie",
+   "defensiveRapm2yr": -1.2,
+   "rank": 50
+  },
+  {
+   "name": "Cedric Coward",
+   "defensiveRapm2yr": -1.1,
+   "rank": 51
+  },
+  {
+   "name": "Al Horford",
+   "defensiveRapm2yr": -1.1,
+   "rank": 52
+  },
+  {
+   "name": "Daniss Jenkins",
+   "defensiveRapm2yr": -1.1,
+   "rank": 53
+  },
+  {
+   "name": "Moussa Diabaté",
+   "defensiveRapm2yr": -1.1,
+   "rank": 54
+  },
+  {
+   "name": "Keldon Johnson",
+   "defensiveRapm2yr": -1.1,
+   "rank": 55
+  },
+  {
+   "name": "Cooper Flagg",
+   "defensiveRapm2yr": -1.1,
+   "rank": 56
+  },
+  {
+   "name": "Naz Reid",
+   "defensiveRapm2yr": -1.0,
+   "rank": 57
+  },
+  {
+   "name": "Sam Merrill",
+   "defensiveRapm2yr": -1.0,
+   "rank": 58
+  },
+  {
+   "name": "Christian Braun",
+   "defensiveRapm2yr": -1.0,
+   "rank": 59
+  },
+  {
+   "name": "Day'Ron Sharpe",
+   "defensiveRapm2yr": -1.0,
+   "rank": 60
+  },
+  {
+   "name": "Brandon Miller",
+   "defensiveRapm2yr": -1.0,
+   "rank": 61
+  },
+  {
+   "name": "Josh Hart",
+   "defensiveRapm2yr": -1.0,
+   "rank": 62
+  },
+  {
+   "name": "Goga Bitadze",
+   "defensiveRapm2yr": -1.0,
+   "rank": 63
+  },
+  {
+   "name": "Quentin Grimes",
+   "defensiveRapm2yr": -1.0,
+   "rank": 64
+  },
+  {
+   "name": "Collin Murray-Boyles",
+   "defensiveRapm2yr": -1.0,
+   "rank": 65
+  },
+  {
+   "name": "Kris Dunn",
+   "defensiveRapm2yr": -0.9,
+   "rank": 66
+  },
+  {
+   "name": "Zuby Ejiofor",
+   "defensiveRapm2yr": -0.9,
+   "rank": 67
+  },
+  {
+   "name": "Isaiah Hartenstein",
+   "defensiveRapm2yr": -0.9,
+   "rank": 68
+  },
+  {
+   "name": "Kevin Durant",
+   "defensiveRapm2yr": -0.9,
+   "rank": 69
+  },
+  {
+   "name": "Danny Wolf",
+   "defensiveRapm2yr": -0.8,
+   "rank": 70
+  },
+  {
+   "name": "Jarrett Allen",
+   "defensiveRapm2yr": -0.8,
+   "rank": 71
+  },
+  {
+   "name": "Mitchell Robinson",
+   "defensiveRapm2yr": -0.8,
+   "rank": 72
+  },
+  {
+   "name": "Jordan Goodwin",
+   "defensiveRapm2yr": -0.8,
+   "rank": 73
+  },
+  {
+   "name": "Oso Ighodaro",
+   "defensiveRapm2yr": -0.8,
+   "rank": 74
+  },
+  {
+   "name": "Franz Wagner",
+   "defensiveRapm2yr": -0.8,
+   "rank": 75
+  },
+  {
+   "name": "Julian Champagnie",
+   "defensiveRapm2yr": -0.8,
+   "rank": 76
+  },
+  {
+   "name": "Jabari Smith Jr.",
+   "defensiveRapm2yr": -0.8,
+   "rank": 77
+  },
+  {
+   "name": "LaMelo Ball",
+   "defensiveRapm2yr": -0.8,
+   "rank": 78
+  },
+  {
+   "name": "Tre Jones",
+   "defensiveRapm2yr": -0.8,
+   "rank": 79
+  },
+  {
+   "name": "LeBron James",
+   "defensiveRapm2yr": -0.7,
+   "rank": 80
+  },
+  {
+   "name": "Gui Santos",
+   "defensiveRapm2yr": -0.7,
+   "rank": 81
+  },
+  {
+   "name": "Trey Lyles",
+   "defensiveRapm2yr": -0.7,
+   "rank": 82
+  },
+  {
+   "name": "Fred VanVleet",
+   "defensiveRapm2yr": -0.7,
+   "rank": 83
+  },
+  {
+   "name": "VJ Edgecombe",
+   "defensiveRapm2yr": -0.7,
+   "rank": 84
+  },
+  {
+   "name": "Jamison Battle",
+   "defensiveRapm2yr": -0.7,
+   "rank": 85
+  },
+  {
+   "name": "Bennett Stirtz",
+   "defensiveRapm2yr": -0.7,
+   "rank": 86
+  },
+  {
+   "name": "Klay Thompson",
+   "defensiveRapm2yr": -0.7,
+   "rank": 87
+  },
+  {
+   "name": "Pelle Larsson",
+   "defensiveRapm2yr": -0.6,
+   "rank": 88
+  },
+  {
+   "name": "Darryn Peterson",
+   "defensiveRapm2yr": -0.6,
+   "rank": 89
+  },
+  {
+   "name": "Nikola Jović",
+   "defensiveRapm2yr": -0.6,
+   "rank": 90
+  },
+  {
+   "name": "Sandro Mamukelashvili",
+   "defensiveRapm2yr": -0.6,
+   "rank": 91
+  },
+  {
+   "name": "Alex Sarr",
+   "defensiveRapm2yr": -0.6,
+   "rank": 92
+  },
+  {
+   "name": "Christian Anderson",
+   "defensiveRapm2yr": -0.6,
+   "rank": 93
+  },
+  {
+   "name": "Joan Beringer",
+   "defensiveRapm2yr": -0.6,
+   "rank": 94
+  },
+  {
+   "name": "Allen Graves",
+   "defensiveRapm2yr": -0.6,
+   "rank": 95
+  },
+  {
+   "name": "AJ Dybantsa",
+   "defensiveRapm2yr": -0.6,
+   "rank": 96
+  },
+  {
+   "name": "Mikal Bridges",
+   "defensiveRapm2yr": -0.5,
+   "rank": 97
+  },
+  {
+   "name": "Luka Dončić",
+   "defensiveRapm2yr": -0.5,
+   "rank": 98
+  },
+  {
+   "name": "De'Anthony Melton",
+   "defensiveRapm2yr": -0.5,
+   "rank": 99
+  },
+  {
+   "name": "Sidy Cissoko",
+   "defensiveRapm2yr": -0.5,
+   "rank": 100
+  },
+  {
+   "name": "P.J. Washington",
+   "defensiveRapm2yr": -0.5,
+   "rank": 101
+  },
+  {
+   "name": "Devin Booker",
+   "defensiveRapm2yr": -0.4,
+   "rank": 102
+  },
+  {
+   "name": "Aaron Gordon",
+   "defensiveRapm2yr": -0.4,
+   "rank": 103
+  },
+  {
+   "name": "Onyeka Okongwu",
+   "defensiveRapm2yr": -0.4,
+   "rank": 104
+  },
+  {
+   "name": "Davion Mitchell",
+   "defensiveRapm2yr": -0.4,
+   "rank": 105
+  },
+  {
+   "name": "Patrick Williams",
+   "defensiveRapm2yr": -0.4,
+   "rank": 106
+  },
+  {
+   "name": "Tyrese Maxey",
+   "defensiveRapm2yr": -0.3,
+   "rank": 107
+  },
+  {
+   "name": "Robert Williams III",
+   "defensiveRapm2yr": -0.3,
+   "rank": 108
+  },
+  {
+   "name": "Pascal Siakam",
+   "defensiveRapm2yr": -0.3,
+   "rank": 109
+  },
+  {
+   "name": "Immanuel Quickley",
+   "defensiveRapm2yr": -0.3,
+   "rank": 110
+  },
+  {
+   "name": "Tristan da Silva",
+   "defensiveRapm2yr": -0.3,
+   "rank": 111
+  },
+  {
+   "name": "Cam Spencer",
+   "defensiveRapm2yr": -0.3,
+   "rank": 112
+  },
+  {
+   "name": "Khaman Maluach",
+   "defensiveRapm2yr": -0.3,
+   "rank": 113
+  },
+  {
+   "name": "Anthony Davis",
+   "defensiveRapm2yr": -0.3,
+   "rank": 114
+  },
+  {
+   "name": "Jakob Poeltl",
+   "defensiveRapm2yr": -0.3,
+   "rank": 115
+  },
+  {
+   "name": "Trevon Brazile",
+   "defensiveRapm2yr": -0.3,
+   "rank": 116
+  },
+  {
+   "name": "Jamal Shead",
+   "defensiveRapm2yr": -0.3,
+   "rank": 117
+  },
+  {
+   "name": "Mikel Brown Jr.",
+   "defensiveRapm2yr": -0.3,
+   "rank": 118
+  },
+  {
+   "name": "Naji Marshall",
+   "defensiveRapm2yr": -0.2,
+   "rank": 119
+  },
+  {
+   "name": "Trae Young",
+   "defensiveRapm2yr": -0.2,
+   "rank": 120
+  },
+  {
+   "name": "Jaxon Hayes",
+   "defensiveRapm2yr": -0.2,
+   "rank": 121
+  },
+  {
+   "name": "Sam Hauser",
+   "defensiveRapm2yr": -0.2,
+   "rank": 122
+  },
+  {
+   "name": "Keon Ellis",
+   "defensiveRapm2yr": -0.2,
+   "rank": 123
+  },
+  {
+   "name": "Carter Bryant",
+   "defensiveRapm2yr": -0.2,
+   "rank": 124
+  },
+  {
+   "name": "Donovan Clingan",
+   "defensiveRapm2yr": -0.2,
+   "rank": 125
+  },
+  {
+   "name": "Keaton Wagler",
+   "defensiveRapm2yr": -0.2,
+   "rank": 126
+  },
+  {
+   "name": "Nickeil Alexander-Walker",
+   "defensiveRapm2yr": -0.2,
+   "rank": 127
+  },
+  {
+   "name": "Zaccharie Risacher",
+   "defensiveRapm2yr": -0.2,
+   "rank": 128
+  },
+  {
+   "name": "Emanuel Sharp",
+   "defensiveRapm2yr": -0.1,
+   "rank": 129
+  },
+  {
+   "name": "Jaime Jaquez Jr.",
+   "defensiveRapm2yr": -0.1,
+   "rank": 130
+  },
+  {
+   "name": "Zion Williamson",
+   "defensiveRapm2yr": -0.1,
+   "rank": 131
+  },
+  {
+   "name": "Svi Mykhailiuk",
+   "defensiveRapm2yr": -0.1,
+   "rank": 132
+  },
+  {
+   "name": "Ryan Rollins",
+   "defensiveRapm2yr": -0.1,
+   "rank": 133
+  },
+  {
+   "name": "Duncan Robinson",
+   "defensiveRapm2yr": -0.1,
+   "rank": 134
+  },
+  {
+   "name": "Obi Toppin",
+   "defensiveRapm2yr": 0.0,
+   "rank": 135
+  },
+  {
+   "name": "Jalen Smith",
+   "defensiveRapm2yr": 0.0,
+   "rank": 136
+  },
+  {
+   "name": "Kobe Sanders",
+   "defensiveRapm2yr": 0.0,
+   "rank": 137
+  },
+  {
+   "name": "Saddiq Bey",
+   "defensiveRapm2yr": 0.0,
+   "rank": 138
+  },
+  {
+   "name": "Donovan Mitchell",
+   "defensiveRapm2yr": 0.0,
+   "rank": 139
+  },
+  {
+   "name": "Aday Mara",
+   "defensiveRapm2yr": 0.0,
+   "rank": 140
+  },
+  {
+   "name": "Luguentz Dort",
+   "defensiveRapm2yr": 0.0,
+   "rank": 141
+  },
+  {
+   "name": "Ryan Conwell",
+   "defensiveRapm2yr": 0.1,
+   "rank": 142
+  },
+  {
+   "name": "Georges Niang",
+   "defensiveRapm2yr": 0.1,
+   "rank": 143
+  },
+  {
+   "name": "Max Christie",
+   "defensiveRapm2yr": 0.1,
+   "rank": 144
+  },
+  {
+   "name": "Buddy Hield",
+   "defensiveRapm2yr": 0.1,
+   "rank": 145
+  },
+  {
+   "name": "Ja'Kobe Walter",
+   "defensiveRapm2yr": 0.1,
+   "rank": 146
+  },
+  {
+   "name": "Kenrich Williams",
+   "defensiveRapm2yr": 0.1,
+   "rank": 147
+  },
+  {
+   "name": "Grayson Allen",
+   "defensiveRapm2yr": 0.1,
+   "rank": 148
+  },
+  {
+   "name": "Anthony Black",
+   "defensiveRapm2yr": 0.1,
+   "rank": 149
+  },
+  {
+   "name": "Ryan Kalkbrenner",
+   "defensiveRapm2yr": 0.1,
+   "rank": 150
+  },
+  {
+   "name": "Giannis Antetokounmpo",
+   "defensiveRapm2yr": 0.1,
+   "rank": 151
+  },
+  {
+   "name": "Payton Pritchard",
+   "defensiveRapm2yr": 0.1,
+   "rank": 152
+  },
+  {
+   "name": "Karl-Anthony Towns",
+   "defensiveRapm2yr": 0.1,
+   "rank": 153
+  },
+  {
+   "name": "Kentavious Caldwell-Pope",
+   "defensiveRapm2yr": 0.2,
+   "rank": 154
+  },
+  {
+   "name": "Caleb Martin",
+   "defensiveRapm2yr": 0.2,
+   "rank": 155
+  },
+  {
+   "name": "Cameron Johnson",
+   "defensiveRapm2yr": 0.2,
+   "rank": 156
+  },
+  {
+   "name": "Leaky Black",
+   "defensiveRapm2yr": 0.2,
+   "rank": 157
+  },
+  {
+   "name": "Jake LaRavia",
+   "defensiveRapm2yr": 0.2,
+   "rank": 158
+  },
+  {
+   "name": "Jordan Walsh",
+   "defensiveRapm2yr": 0.2,
+   "rank": 159
+  },
+  {
+   "name": "Santi Aldama",
+   "defensiveRapm2yr": 0.2,
+   "rank": 160
+  },
+  {
+   "name": "Bones Hyland",
+   "defensiveRapm2yr": 0.3,
+   "rank": 161
+  },
+  {
+   "name": "Ziaire Williams",
+   "defensiveRapm2yr": 0.3,
+   "rank": 162
+  },
+  {
+   "name": "Corey Kispert",
+   "defensiveRapm2yr": 0.3,
+   "rank": 163
+  },
+  {
+   "name": "Jalen Brunson",
+   "defensiveRapm2yr": 0.3,
+   "rank": 164
+  },
+  {
+   "name": "Daniel Gafford",
+   "defensiveRapm2yr": 0.3,
+   "rank": 165
+  },
+  {
+   "name": "Kyle Kuzma",
+   "defensiveRapm2yr": 0.4,
+   "rank": 166
+  },
+  {
+   "name": "Alperen Sengun",
+   "defensiveRapm2yr": 0.4,
+   "rank": 167
+  },
+  {
+   "name": "Egor Dëmin",
+   "defensiveRapm2yr": 0.4,
+   "rank": 168
+  },
+  {
+   "name": "Isaiah Stewart",
+   "defensiveRapm2yr": 0.4,
+   "rank": 169
+  },
+  {
+   "name": "Kyshawn George",
+   "defensiveRapm2yr": 0.4,
+   "rank": 170
+  },
+  {
+   "name": "Rui Hachimura",
+   "defensiveRapm2yr": 0.4,
+   "rank": 171
+  },
+  {
+   "name": "RJ Barrett",
+   "defensiveRapm2yr": 0.4,
+   "rank": 172
+  },
+  {
+   "name": "Josh Giddey",
+   "defensiveRapm2yr": 0.4,
+   "rank": 173
+  },
+  {
+   "name": "Ivica Zubac",
+   "defensiveRapm2yr": 0.5,
+   "rank": 174
+  },
+  {
+   "name": "Kel'el Ware",
+   "defensiveRapm2yr": 0.5,
+   "rank": 175
+  },
+  {
+   "name": "Brayden Burries",
+   "defensiveRapm2yr": 0.5,
+   "rank": 176
+  },
+  {
+   "name": "Aaron Nesmith",
+   "defensiveRapm2yr": 0.5,
+   "rank": 177
+  },
+  {
+   "name": "Tre Johnson",
+   "defensiveRapm2yr": 0.5,
+   "rank": 178
+  },
+  {
+   "name": "Precious Achiuwa",
+   "defensiveRapm2yr": 0.5,
+   "rank": 179
+  },
+  {
+   "name": "Taylor Hendricks",
+   "defensiveRapm2yr": 0.5,
+   "rank": 180
+  },
+  {
+   "name": "Reed Sheppard",
+   "defensiveRapm2yr": 0.5,
+   "rank": 181
+  },
+  {
+   "name": "Nikola Vučević",
+   "defensiveRapm2yr": 0.6,
+   "rank": 182
+  },
+  {
+   "name": "Max Strus",
+   "defensiveRapm2yr": 0.6,
+   "rank": 183
+  },
+  {
+   "name": "Jaylen Wells",
+   "defensiveRapm2yr": 0.6,
+   "rank": 184
+  },
+  {
+   "name": "Tyrese Proctor",
+   "defensiveRapm2yr": 0.6,
+   "rank": 185
+  },
+  {
+   "name": "Meleek Thomas",
+   "defensiveRapm2yr": 0.6,
+   "rank": 186
+  },
+  {
+   "name": "Jared McCain",
+   "defensiveRapm2yr": 0.6,
+   "rank": 187
+  },
+  {
+   "name": "Andrew Nembhard",
+   "defensiveRapm2yr": 0.6,
+   "rank": 188
+  },
+  {
+   "name": "Jalen Green",
+   "defensiveRapm2yr": 0.6,
+   "rank": 189
+  },
+  {
+   "name": "Draymond Green",
+   "defensiveRapm2yr": 0.7,
+   "rank": 190
+  },
+  {
+   "name": "Yaxel Lendeborg",
+   "defensiveRapm2yr": 0.7,
+   "rank": 191
+  },
+  {
+   "name": "Malik Monk",
+   "defensiveRapm2yr": 0.7,
+   "rank": 192
+  },
+  {
+   "name": "De'Andre Hunter",
+   "defensiveRapm2yr": 0.7,
+   "rank": 193
+  },
+  {
+   "name": "James Harden",
+   "defensiveRapm2yr": 0.7,
+   "rank": 194
+  },
+  {
+   "name": "Anfernee Simons",
+   "defensiveRapm2yr": 0.7,
+   "rank": 195
+  },
+  {
+   "name": "Peyton Watson",
+   "defensiveRapm2yr": 0.7,
+   "rank": 196
+  },
+  {
+   "name": "AJ Green",
+   "defensiveRapm2yr": 0.7,
+   "rank": 197
+  },
+  {
+   "name": "Kelly Oubre Jr.",
+   "defensiveRapm2yr": 0.7,
+   "rank": 198
+  },
+  {
+   "name": "Collin Sexton",
+   "defensiveRapm2yr": 0.7,
+   "rank": 199
+  },
+  {
+   "name": "Kingston Flemings",
+   "defensiveRapm2yr": 0.7,
+   "rank": 200
+  },
+  {
+   "name": "Julius Randle",
+   "defensiveRapm2yr": 0.7,
+   "rank": 201
+  },
+  {
+   "name": "Trey Murphy III",
+   "defensiveRapm2yr": 0.8,
+   "rank": 202
+  },
+  {
+   "name": "Darius Acuff Jr.",
+   "defensiveRapm2yr": 0.8,
+   "rank": 203
+  },
+  {
+   "name": "Charles Bassey",
+   "defensiveRapm2yr": 0.8,
+   "rank": 204
+  },
+  {
+   "name": "Jerami Grant",
+   "defensiveRapm2yr": 0.8,
+   "rank": 205
+  },
+  {
+   "name": "John Collins",
+   "defensiveRapm2yr": 0.8,
+   "rank": 206
+  },
+  {
+   "name": "Jamal Murray",
+   "defensiveRapm2yr": 0.8,
+   "rank": 207
+  },
+  {
+   "name": "Deni Avdija",
+   "defensiveRapm2yr": 0.8,
+   "rank": 208
+  },
+  {
+   "name": "Isaiah Jackson",
+   "defensiveRapm2yr": 0.8,
+   "rank": 209
+  },
+  {
+   "name": "Luke Kennard",
+   "defensiveRapm2yr": 0.9,
+   "rank": 210
+  },
+  {
+   "name": "Ace Bailey",
+   "defensiveRapm2yr": 0.9,
+   "rank": 211
+  },
+  {
+   "name": "Mario Hezonja",
+   "defensiveRapm2yr": 0.9,
+   "rank": 212
+  },
+  {
+   "name": "Miles Bridges",
+   "defensiveRapm2yr": 0.9,
+   "rank": 213
+  },
+  {
+   "name": "Bobby Portis Jr.",
+   "defensiveRapm2yr": 1.0,
+   "rank": 214
+  },
+  {
+   "name": "Nate Ament",
+   "defensiveRapm2yr": 1.0,
+   "rank": 215
+  },
+  {
+   "name": "Dillon Brooks",
+   "defensiveRapm2yr": 1.1,
+   "rank": 216
+  },
+  {
+   "name": "Brandon Williams",
+   "defensiveRapm2yr": 1.1,
+   "rank": 217
+  },
+  {
+   "name": "Noah Clowney",
+   "defensiveRapm2yr": 1.1,
+   "rank": 218
+  },
+  {
+   "name": "Matas Buzelis",
+   "defensiveRapm2yr": 1.1,
+   "rank": 219
+  },
+  {
+   "name": "Jordan Poole",
+   "defensiveRapm2yr": 1.2,
+   "rank": 220
+  },
+  {
+   "name": "Will Richard",
+   "defensiveRapm2yr": 1.2,
+   "rank": 221
+  },
+  {
+   "name": "Michael Porter Jr.",
+   "defensiveRapm2yr": 1.2,
+   "rank": 222
+  },
+  {
+   "name": "Jarace Walker",
+   "defensiveRapm2yr": 1.2,
+   "rank": 223
+  },
+  {
+   "name": "Moritz Wagner",
+   "defensiveRapm2yr": 1.3,
+   "rank": 224
+  },
+  {
+   "name": "Zach LaVine",
+   "defensiveRapm2yr": 1.4,
+   "rank": 225
+  },
+  {
+   "name": "Domantas Sabonis",
+   "defensiveRapm2yr": 1.4,
+   "rank": 226
+  },
+  {
+   "name": "Derik Queen",
+   "defensiveRapm2yr": 1.5,
+   "rank": 227
+  },
+  {
+   "name": "Bilal Coulibaly",
+   "defensiveRapm2yr": 1.6,
+   "rank": 228
+  },
+  {
+   "name": "Javon Small",
+   "defensiveRapm2yr": 1.6,
+   "rank": 229
+  },
+  {
+   "name": "Tyler Herro",
+   "defensiveRapm2yr": 1.6,
+   "rank": 230
+  },
+  {
+   "name": "DeMar DeRozan",
+   "defensiveRapm2yr": 1.6,
+   "rank": 231
+  },
+  {
+   "name": "Isaac Okoro",
+   "defensiveRapm2yr": 1.6,
+   "rank": 232
+  },
+  {
+   "name": "Andrew Wiggins",
+   "defensiveRapm2yr": 1.7,
+   "rank": 233
+  },
+  {
+   "name": "Darius Garland",
+   "defensiveRapm2yr": 1.8,
+   "rank": 234
+  },
+  {
+   "name": "Brice Sensabaugh",
+   "defensiveRapm2yr": 1.9,
+   "rank": 235
+  },
+  {
+   "name": "Walter Clayton Jr.",
+   "defensiveRapm2yr": 1.9,
+   "rank": 236
+  },
+  {
+   "name": "Keyonte George",
+   "defensiveRapm2yr": 2.1,
+   "rank": 237
+  },
+  {
+   "name": "Jeremiah Fears",
+   "defensiveRapm2yr": 2.4,
+   "rank": 238
+  }
+ ]
+}

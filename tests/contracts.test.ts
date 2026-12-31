@@ -216,7 +216,7 @@ test("evaluateTrade reports years control per team", () => {
 });
 
 test("generation: Poeltl extension discount drops him down Toronto's feed", () => {
-  const feed = generateTrades(state, { focusTeamId: "TOR", maxResults: 15 });
+  const feed = generateTrades(state, { focusTeamId: "TOR", maxResults: 100 });
   const poeltlBos = feed.trades.findIndex(
     (t) => t.headline.playerId === "jakob-poeltl" && t.partnerTeamId === "BOS",
   );
@@ -243,7 +243,9 @@ test("generation: Poeltl extension discount drops him down Toronto's feed", () =
   const poeltlMem = feed.trades.findIndex(
     (t) => t.headline.playerId === "jakob-poeltl" && t.partnerTeamId === "MEM",
   );
-  assert.equal(poeltlMem, 13, `Poeltl->MEM at #${poeltlMem + 1}, expected #14`);
+  // 0.23.0 defence repricing + fairness demotion: Poeltl->MEM reads
+  // theft and sorts below even/lean, out of the top 15.
+  assert.equal(poeltlMem, 15, `Poeltl->MEM at #${poeltlMem + 1}, expected #16`);
   const poeltl = feed.trades.find((t) => t.headline.playerId === "jakob-poeltl")!;
   assert.deepEqual(poeltl.headline.contract, {
     yearsRemaining: 4,

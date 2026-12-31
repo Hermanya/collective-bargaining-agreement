@@ -76,7 +76,8 @@ test("Toronto rankings sanity: Hunter leads, Scoot mid-pack, attempts diagnosed"
   const scootRank = result.trades.findIndex(
     (t) => t.headline.playerId === "scoot-henderson",
   );
-  assert.ok(scootRank >= 8 && scootRank <= 16, `Scoot rank ${scootRank + 1}`);
+  // 0.23.0 defence RAPM (Scoot -1.6, #30) lifts him to #8.
+  assert.ok(scootRank >= 6 && scootRank <= 16, `Scoot rank ${scootRank + 1}`);
   // Toronto may honestly generate no three-team deal under the
   // fairness gate; diagnostics must say what was attempted.
   assert.ok(result.diagnostics.threeTeamAttemptedHeadlines.length >= 1);

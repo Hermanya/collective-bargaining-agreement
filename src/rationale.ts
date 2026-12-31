@@ -399,7 +399,7 @@ export function tradeRationale(
       // Usage give-back: lower-usage, more efficient incoming.
       const archLabel =
         inArch === "three-and-d-wing"
-          ? "low-usage 3&D wing (proxy — defence unmodelled)"
+          ? "low-usage 3&D wing"
           : classifyArchetype(inHead).label;
       problemSolved =
         `${teamId} trades usage for fit: ${outHead.name} (${pct(outHead.fit?.usageRate ?? 0)} usage${outHead.fit?.trueShootingPct !== undefined ? `, ${tsPct(outHead.fit.trueShootingPct)}` : ""}) ` +
@@ -447,7 +447,7 @@ export function tradeRationale(
       // the return is the role + possessions back, not efficiency.
       problemSolved =
         `${teamId} trades usage for a defensive slot: ${outHead?.name} (${pct(outHead?.fit?.usageRate ?? 0)} usage) out, ` +
-        `${inHead.name} (${pct(inHead.fit?.usageRate ?? 0)} usage, point-of-attack/3&D proxy — defence unmodelled) in` +
+        `${inHead.name} (${pct(inHead.fit?.usageRate ?? 0)} usage, point-of-attack/3&D) in` +
         (picksIn > 0 ? `, plus ${picksIn} pick(s)` : "") +
         `: possessions given back` +
         (stars.length ? ` to ${starNames}, hardest guard assignment off the star` : "") +
@@ -906,6 +906,6 @@ export function tradeRationale(
     whyNot,
     lines,
     disclaimer:
-      "Problem-solved rationale (0.19.0; facilitator ledger 0.21.0) is a labelled heuristic over snapshot facts (usage/efficiency/contract/standings/lineup role coverage): it names the basketball problem each side solves, whose game the redistribution maximizes, and a problem ledger of what each side creates (spacing, crowding, re-sign cost, roster/apron pressure) dollarized by replacement cost (exception-scale anchors in PROBLEM_VALUE_ANCHORS: MLE ~$14M, taxpayer MLE ~$6M, BAE ~$5M, minimum ~$2-3M; creator hole $22-30M because no exception fills it) — ranges, not false precision; a deal is good when the solved problem costs more to fix than the created ones. Direction is a dated signal from the record, not reported intent; defence and shot location are unmodelled, so 3&D/spacer claims are proxies.",
+      "Problem-solved rationale (0.19.0; facilitator ledger 0.21.0) is a labelled heuristic over snapshot facts (usage/efficiency/contract/standings/lineup role coverage): it names the basketball problem each side solves, whose game the redistribution maximizes, and a problem ledger of what each side creates (spacing, crowding, re-sign cost, roster/apron pressure) dollarized by replacement cost (exception-scale anchors in PROBLEM_VALUE_ANCHORS: MLE ~$14M, taxpayer MLE ~$6M, BAE ~$5M, minimum ~$2-3M; creator hole $22-30M because no exception fills it) — ranges, not false precision; a deal is good when the solved problem costs more to fix than the created ones. Direction is a dated signal from the record, not reported intent; defence is 2-year RAPM where qualified (0.23.0, Hoops Junkie; unknown otherwise), shot location unmodelled so spacer claims are proxies.",
   };
 }

@@ -235,6 +235,11 @@ function healthFor(teamId, player) {
 const fitPergame = JSON.parse(readFileSync(join(rawDir, "fit-pergame.json"), "utf8"));
 const fitAdvanced = JSON.parse(readFileSync(join(rawDir, "fit-advanced.json"), "utf8"));
 const fitStandings = JSON.parse(readFileSync(join(rawDir, "fit-standings.json"), "utf8"));
+// Defence overlay (0.23.0): Hoops Junkie 2-year defensive RAPM,
+// qualified players only; absence = unknown.
+const defenceData = JSON.parse(readFileSync(join(rawDir, "defence.json"), "utf8"));
+const defenceByName = new Map(defenceData.players.map((r) => [norm(r.name), r]));
+let defenceModelled = 0;
 function fitIndex(table) {
   const byTeamName = new Map();
   const byName = new Map();
@@ -349,6 +354,11 @@ for (const team of teams) {
     if (health) p.health = health;
     const fit = fitFor(team.teamId, p);
     if (fit) p.fit = fit;
+    const def = defenceByName.get(norm(CONTRACT_NAME_ALIASES[norm(p.name)] ?? p.name));
+    if (def) {
+      p.fit = { ...(p.fit ?? {}), defensiveRapm2yr: def.defensiveRapm2yr, defensiveRapmRank: def.rank };
+      defenceModelled += 1;
+    }
   }
   const standingsRow = fitStandings.teams[team.teamId];
   if (standingsRow) {
@@ -620,6 +630,7 @@ const meta = {
   picksAsOf,
   healthAsOf: healthData.asOf,
   fitAsOf: fitPergame.asOf,
+  defenceAsOf: defenceData.asOf,
   standingsAsOf: fitStandings.asOf,
   season: "2026-27",
   sources: [
@@ -799,6 +810,7 @@ export interface SnapshotMeta {
   picksAsOf: string;
   healthAsOf: string;
   fitAsOf: string;
+  defenceAsOf: string;
   standingsAsOf: string;
   season: string;
   sources: SnapshotSource[];

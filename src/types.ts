@@ -152,6 +152,11 @@ export interface PlayerFit {
   pointsPerGame?: number;
   /** True shooting percentage as a fraction, e.g. 0.612. */
   trueShootingPct?: number;
+  /** 2-year defensive RAPM (0.23.0, Hoops Junkie; negative =
+   *  fewer points allowed = better). Absent = unknown/unqualified,
+   *  never zero. */
+  defensiveRapm2yr?: number;
+  defensiveRapmRank?: number;
   /** ISO date these facts were compiled / the table's as-of date. */
   asOf?: string;
   /** Attribution, e.g. "Basketball-Reference 2026-27 per-game/advanced tables, Dec 24, 2026". */

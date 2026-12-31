@@ -8,6 +8,7 @@ import type {
 } from "./types.ts";
 import { fmt, incomingSalaryOf, validateTrade } from "./validate.ts";
 import { lineupFit, type LineupFitResult } from "./lineup.ts";
+import { defenceAdjustmentDollars, defenceRead } from "./defence.ts";
 import { tradeRationale, type TradeRationale } from "./rationale.ts";
 import {
   blockedTradeSignal,
@@ -528,8 +529,14 @@ export function defaultSurplusProfile(player: Player): DefaultSurplusProfile | n
           c.efficiencyFactorMax,
         )
       : 1;
-  const productionGross = Math.round(
+  // Defence (0.23.0): RAPM dollar adjustment, capped, unknown = 0.
+  const defenceAdj = defenceAdjustmentDollars(player);
+  const offenceGross = Math.round(
     c.starterValueDollars * roleLoad ** c.roleLoadExponent * efficiencyFactor,
+  );
+  const productionGross = Math.max(
+    Math.round(offenceGross * 0.2),
+    offenceGross + defenceAdj,
   );
   const weight =
     productionGross >= player.salary ? c.bargainWeight : c.overpayWeight;
@@ -624,7 +631,7 @@ export function defaultSurplusProfile(player: Player): DefaultSurplusProfile | n
     detail:
       `default heuristic surplus model (labelled, not a rating): ${fit.minutesPerGame} mpg x ${fit.usageRate}% usage` +
       (fit.trueShootingPct !== undefined ? ` x ${fit.trueShootingPct} TS%` : "") +
-      ` -> production gross ${fmt(productionGross)}, shrunk ${weight} toward salary ${fmt(player.salary)}${availabilityDetail} = gross ${fmt(grossValue)}` +
+      ` -> production gross ${fmt(productionGross)} (incl. defence ${defenceAdj >= 0 ? "+" : ""}${fmt(defenceAdj)}, ${defenceRead(player).label}), shrunk ${weight} toward salary ${fmt(player.salary)}${availabilityDetail} = gross ${fmt(grossValue)}` +
       premiumDetail +
       (cornerstoneProfile
         ? `; cornerstone profile (age ${fit.age}, starter minutes/usage)`

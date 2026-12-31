@@ -669,6 +669,19 @@ of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
   search: completion DFS cannot find these shapes within a sane
   node budget.
 
+- **Defence modelling (0.23.0).** 2-year defensive RAPM (Hoops
+  Junkie, Dec 30, 2026; 230 of 436 snapshot players qualified,
+  absence = unknown never zero) wired into lineup defensive roles
+  (3&D/point-of-attack/rim/switchable RAPM-scaled), blocked-player
+  score (liability defenders discounted — benched for defence is
+  not politics), and surplus valuation (capped $4M per RAPM point).
+  Battle -0.7 (#85) vs Wiggins +1.7 (#233) vs Hunter +0.7 (#193):
+  the data does not rescue reputation reads. EPM/LEBRON/DARKO
+  rejected (proprietary, no public bulk feed); matchup/tracking
+  rejected (no documented public API); DBPM/stocks rejected as
+  primary (reward gambling, miss deterrence). RAPM is scheme/
+  teammate-dependent and 1-decimal noisy — labelled everywhere.
+
 - **Future-year cap sheet (0.22.0).** `capSheet(state, teamId)` /
   MCP `cap_sheet` (12 tools): committed base salaries, player count,
   expirings and option years (counted as committed, listed

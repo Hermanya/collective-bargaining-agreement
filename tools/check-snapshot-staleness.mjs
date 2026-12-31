@@ -38,6 +38,7 @@ const LAYERS = [
   ["restrictionsAsOf", "trade restrictions", 7],
   ["healthAsOf", "injury status", 3],
   ["fitAsOf", "fit stats", 7],
+  ["defenceAsOf", "defensive RAPM", 7],
   ["standingsAsOf", "standings", 3],
   ["picksAsOf", "draft picks", 14],
 ];

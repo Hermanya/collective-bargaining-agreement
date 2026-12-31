@@ -21,6 +21,7 @@ mismatches, missing pick cells).
 | Draft rights | Basketball-Reference | stash list | Low |
 | Health | ESPN/CBS injury lists via FantasyEdge | status, return estimates | Medium |
 | Fit/standings | Basketball-Reference tables | mpg/usage/TS, records | Medium |
+| Defence (0.23.0) | Hoops Junkie 2-yr defensive RAPM leaderboard (5 pages, qualified only) | defensiveRapm2yr + rank | Low-medium: direct fetch bot-blocked (403), read public pages paced; 7d staleness budget |
 
 Every layer is **agent-transcribed from public pages**, not an API
 feed — there is no official public NBA contract API, and bulk
