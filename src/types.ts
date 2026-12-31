@@ -408,6 +408,12 @@ export interface TradeException {
   /** Exception created by sending a player out via sign-and-trade: unusable
    *  by a team finishing above the second apron. */
   fromSignAndTrade?: boolean;
+  /** Originating player/trade as sourced, e.g. "Ochai Agbaji" or
+   *  "Dec 16, 2026 DEN-LAC trade (derived)". Absent = unknown. */
+  origin?: string;
+  /** Attribution for amount/expiry where it differs from the team's
+   *  cap-sheet source. Absent = snapshot default source. */
+  source?: string;
 }
 
 /** A traded player exception a trade creates for a team: the team sent out

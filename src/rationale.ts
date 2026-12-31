@@ -359,7 +359,40 @@ export function tradeRationale(
       ...PROBLEM_VALUE_ANCHORS.genericMillions,
     ];
 
-    if (options.facilitatorTeamId === teamId) {
+    // Pure absorption (0.25.0): one side sends a contract whole into
+    // cap room / a traded player exception, no salary back. Sender
+    // solved = room created; absorber solved = asset bought. The
+    // salary itself is priced by surplus/compensation, so the ledger
+    // must not charge it again as tax pressure below.
+    const pureAbsorptionSender =
+      options.kind === "absorption" && outgoing.length >= 1 && incoming.length === 0;
+    const pureAbsorptionAbsorber =
+      options.kind === "absorption" && incoming.length >= 1 && outgoing.length === 0;
+    if (pureAbsorptionSender) {
+      solvedSeverity = 2;
+      const shedM = Math.round((salaryOut / 1_000_000) * 10) / 10;
+      solvedValue = [Math.round(shedM * 0.3 * 10) / 10, Math.round(shedM * 0.5 * 10) / 10];
+      problemSolved =
+        `${teamId} sheds ${outHead?.name ?? "the contract"} whole into absorption: ` +
+        `$${shedM}M of salary out, no money back` +
+        (picksOut > 0 ? `, attaching ${picksOut} pick(s) as the price` : "") +
+        (picksIn > 0 ? `, paid ${picksIn} pick(s) for the asset` : "") +
+        ` — room against the aprons plus a fresh traded player exception for the outgoing figure. ` +
+        `The roster spot and the possessions are the basketball return.`;
+      maximizes = stars.length ? starNames : undefined;
+    } else if (pureAbsorptionAbsorber) {
+      solvedSeverity = 2;
+      solvedValue = picksIn >= 2 ? [5, 10] : picksIn === 1 ? [3, 7] : [2, 6];
+      problemSolved =
+        `${teamId} buys ${inHead?.name ?? "the contract"} with absorption room` +
+        (picksIn > 0 ? ` and ${picksIn} pick(s) attached` : "") +
+        (picksOut > 0 ? ` for ${picksOut} pick(s)` : "") +
+        `: an expiring/rotation asset without sending matching salary` +
+        (expiringIn
+          ? `; expiring deal means Bird rights, a flip chip, or clean books in July`
+          : `; control years ${controlYearsDelta >= 0 ? "+" : ""}${controlYearsDelta}`) +
+        `. Direction ${direction} is the assumption that makes spending the exception coherent.`;
+    } else if (options.facilitatorTeamId === teamId) {
       // Facilitator ledger (0.21.0): the problem solved is the other
       // teams' — this team rents cap/roster room and is paid in picks
       // (plus whatever flip value the absorbed contract carries).
@@ -699,14 +732,17 @@ export function tradeRationale(
       );
     }
     if (salaryIn - salaryOut >= 5_000_000) {
+      const deltaM = (salaryIn - salaryOut) / 1_000_000;
       addProblem(
         "tax/apron pressure",
         team.hardCap ? 3 : 2,
-        `$${Math.round((salaryIn - salaryOut) / 1_000_000)}M more salary${team.hardCap ? ` against a hard cap at the ${team.hardCap} apron` : ""}`,
-        [
-          Math.round(((salaryIn - salaryOut) / 1_000_000) * 10) / 10,
-          Math.round(((salaryIn - salaryOut) / 1_000_000) * 2 * 10) / 10,
-        ],
+        `$${Math.round(deltaM)}M more salary${team.hardCap ? ` against a hard cap at the ${team.hardCap} apron` : ""}` +
+          (pureAbsorptionAbsorber
+            ? " — absorption room spent; charge is the flexibility share, the salary is priced by surplus/compensation"
+            : ""),
+        pureAbsorptionAbsorber
+          ? [Math.round(deltaM * 0.2 * 10) / 10, Math.round(deltaM * 0.35 * 10) / 10]
+          : [Math.round(deltaM * 10) / 10, Math.round(deltaM * 2 * 10) / 10],
       );
     }
     if (

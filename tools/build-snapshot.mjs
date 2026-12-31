@@ -654,7 +654,14 @@ const teamLiteral = (team) => {
     for (const tpe of team.tradeExceptions) {
       const id = `${team.teamId.toLowerCase()}-tpe-${tpe.from ? slug(tpe.from) : tpe.amount}`;
       const exp = tpe.expires ? `, expires: ${JSON.stringify(tpe.expires)}` : "";
-      lines.push(`        { id: ${JSON.stringify(id)}, amount: ${tpe.amount}${exp} },`);
+      // TPEs live one year (Art. VII §6(j)): createdDate derives from
+      // expiry, which is what makes the prior-season apron restriction
+      // executable. Origin is the sourced player/trade label (0.25.0).
+      const created = tpe.expires
+        ? `, createdDate: ${JSON.stringify(`${Number(tpe.expires.slice(0, 4)) - 1}${tpe.expires.slice(4)}`)}`
+        : "";
+      const origin = tpe.from ? `, origin: ${JSON.stringify(tpe.from)}` : "";
+      lines.push(`        { id: ${JSON.stringify(id)}, amount: ${tpe.amount}${exp}${created}${origin} },`);
     }
     lines.push(`      ],`);
   }
@@ -680,6 +687,7 @@ const meta = {
   fitAsOf: fitPergame.asOf,
   defenceAsOf: defenceData.asOf,
   guaranteesAsOf: guaranteesData.asOf,
+  tradeExceptionsAsOf: "2026-12-31",
   standingsAsOf: fitStandings.asOf,
   season: "2026-27",
   sources: [
@@ -780,7 +788,7 @@ const meta = {
     playersWithTradeKickers: kickers,
     minimumContractsFlagged: minimums,
     playersWithRestrictions: restricted,
-    tradeExceptions: tpes,
+    tradeExceptions: `${tpes} traded player exceptions with amount, expiry, derived createdDate (expiry minus one year) and sourced origin; Dec 6, 2026 cap-sheet inventory plus derived December-trade exceptions (NOP $4,738,492 exp 2027-12-11, DEN $8,759,904 exp 2027-12-16 net of kicker); Davis-trade exceptions pending with the trade`,
     contractYearsAndOptions: `${contractCoverage.modelled} of ${totalPlayers} players with years remaining + salaries by year + free-agency year; ${contractCoverage.withOptions} with future option years; ${contractCoverage.withExtension} with a signed extension (2025/26 + 2026/27 league years); ${contractCoverage.extensionEligible} extension-eligible unsigned rookie-scale; ${contractCoverage.expiring} expiring after 2026-27; gaps: ${contractCoverage.gaps.join(", ") || "none"}`,
     draftPicks: `${totalHeldPicks} held + ${totalConditionalPicks} conditional pick rights, 2027-2033, both rounds (RealGM held/conditional counts; descriptions carry protections/swaps; structured protection/original-team fields parsed only for simple cells)`,
     frozenPicks: frozenPicks.join("; ") || "none",
@@ -797,10 +805,10 @@ const meta = {
     "B — contract years are tier B (Basketball-Reference salaries by season cross-checked against Massiveball option markers and the snapshot's current salaries: " +
     `${contractCoverage.exactSalaryMatch} exact current-salary matches, ${contractCoverage.salaryMismatch.length} apron-vs-base differences listed in notes, ${contractCoverage.gaps.length} gaps). ` +
     "Health is tier B-: current status is a Dec 31, 2026 snapshot of reported ESPN/CBS listings (return dates are the sources' estimates/earliest dates, not promises; day-to-day listings move fast), and history is games not played for any reason (injury, rest, coach's decision, suspension), not an injury count. " +
-    "Fit is tier B: Basketball-Reference published tables through Dec 24, 2026, transcribed as-is (position is primary position only; usage/TS% are season-to-date and move nightly). Standings are tier B through Dec 30, 2026 games. Payrolls/rosters are tier B-: Dec 6, 2026 cap sheets with verified official transactions applied Dec 31; trade-kicker revaluation on the December trades and any new trade exceptions from them are unmodelled. " +
+    "Fit is tier B: Basketball-Reference published tables through Dec 24, 2026, transcribed as-is (position is primary position only; usage/TS% are season-to-date and move nightly). Standings are tier B through Dec 30, 2026 games. Payrolls/rosters are tier B-: Dec 6, 2026 cap sheets with verified official transactions applied Dec 31; trade-kicker revaluation on the December trades is unmodelled; December-trade exceptions are derived net figures (labelled). " +
     "Overall B — single-source transcription of published cap sheets and pick tables, cross-checked for internal consistency (salary sums vs payroll, Toronto vs hand-built fixture, pick census per year/round). Payroll is Apron Team Salary (Art. VII §2(e)(1)) and exceeds the sum of modelled apron salaries (salary + modelled unlikely bonuses) by each team's dead money plus unmodelled unlikely bonuses; that gap is reported per team in teamNotes.unmodelledPayroll and is not itemised. Picks are tier B-: held/conditional counts and prose encumbrances from RealGM; complex conditional-conveyance chains (rollovers, least/most-favourable webs) are described, not executed, and structured protection/original-team fields are parsed only where the cell is simple.",
   notes: [
-    "Payrolls/rosters as of Dec 31, 2026, derived: Sports Bugle still publishes Dec 6, 2026 figures (re-verified Dec 31), so verified official transactions since Dec 6 were applied over that base — Dec 11: Trey Murphy III + Jordan Poole to Brooklyn, Michael Porter Jr. + Terance Mann to New Orleans (BKN payroll +$4,738,492 to $164,794,850; NOP -$4,738,492 to $199,580,284); Dec 16: Aaron Gordon + Zeke Nnaji to the Clippers, Rui Hachimura + Derrick Jones Jr. + Kris Dunn to Denver (DEN -$9,283,714 before the DeRozan buyout; LAC +$9,283,714 to $192,491,038, 14 players); Dec 20: Blake Wesley signed Indiana rest-of-season minimum $1,604,793 (IND $208,384,727, 15 players, $630,273 under its first-apron hard cap); Dec 25: Gary Trent Jr. terminated by Milwaukee ($15.2M dead cap stays on MIL payroll, 14 players) and signed a Portland rest-of-season minimum, cap hit $1,520,330 (POR $193,613,803, 15 players); Dec 28: DeMar DeRozan waived by Denver via buyout, dead money $1,604,081 vs $2,449,421 cap hit (DEN $214,707,283, 14 players). Two-way swaps: Tyreke Key for Kevin McCullar Jr. (TOR, Dec 19), Chucky Hepburn for Kobe Bufkin (UTA, Dec 26). Drew Peterson (CHI Dec 13-24) and John Ukomadu (WAS 10-day Dec 8) net to no roster change. Trade-kicker revaluation for Gordon (3%) and Derrick Jones Jr. (5%) and any trade exceptions created by the December trades are unmodelled — salaries carried at snapshot values. Restrictions overlay Dec 31, 2026 (JJNBA); picks Dec 28, 2026 (RealGM, already reflecting the Dec 11/16 pick moves); health Dec 31, 2026; standings through Dec 30, 2026; fit stats Dec 24, 2026; contracts Dec 24, 2026 plus the Towns extension and Trent Portland row.",
+    "Payrolls/rosters as of Dec 31, 2026, derived: Sports Bugle still publishes Dec 6, 2026 figures (re-verified Dec 31), so verified official transactions since Dec 6 were applied over that base — Dec 11: Trey Murphy III + Jordan Poole to Brooklyn, Michael Porter Jr. + Terance Mann to New Orleans (BKN payroll +$4,738,492 to $164,794,850; NOP -$4,738,492 to $199,580,284); Dec 16: Aaron Gordon + Zeke Nnaji to the Clippers, Rui Hachimura + Derrick Jones Jr. + Kris Dunn to Denver (DEN -$9,283,714 before the DeRozan buyout; LAC +$9,283,714 to $192,491,038, 14 players); Dec 20: Blake Wesley signed Indiana rest-of-season minimum $1,604,793 (IND $208,384,727, 15 players, $630,273 under its first-apron hard cap); Dec 25: Gary Trent Jr. terminated by Milwaukee ($15.2M dead cap stays on MIL payroll, 14 players) and signed a Portland rest-of-season minimum, cap hit $1,520,330 (POR $193,613,803, 15 players); Dec 28: DeMar DeRozan waived by Denver via buyout, dead money $1,604,081 vs $2,449,421 cap hit (DEN $214,707,283, 14 players). Two-way swaps: Tyreke Key for Kevin McCullar Jr. (TOR, Dec 19), Chucky Hepburn for Kobe Bufkin (UTA, Dec 26). Drew Peterson (CHI Dec 13-24) and John Ukomadu (WAS 10-day Dec 8) net to no roster change. Trade-kicker revaluation for Gordon (3%) and Derrick Jones Jr. (5%) is unmodelled — salaries carried at snapshot values. Trade exceptions created by the December trades are derived and labelled (0.25.0): NOP $4,738,492 expiring 2027-12-11, DEN $8,759,904 expiring 2027-12-16 (net of the Jones kicker matching figure); aggregate-netting simplification applies. Restrictions overlay Dec 31, 2026 (JJNBA); picks Dec 28, 2026 (RealGM, already reflecting the Dec 11/16 pick moves); health Dec 31, 2026; standings through Dec 30, 2026; fit stats Dec 24, 2026; contracts Dec 24, 2026 plus the Towns extension and Trent Portland row.",
     "PENDING, not applied: Anthony Davis WAS->GSW agreed Dec 29, 2026 (Draymond Green, Kristaps Porzingis, Moses Moody and an unprotected 2032 Golden State first to Washington) was not yet official on Dec 31 — Washington must waive two players or expand the deal, and Green/Porzingis could be rerouted. Rosters, payrolls, picks and restrictions therefore still show Davis in Washington and Green/Porzingis/Moody in Golden State. Green's 15% trade kicker is reported triggered (bonus ~$2.5M on remaining base, exact amount depends on completion date). Apply on official announcement, with two-month aggregation locks for all four (past the Feb 11 deadline; Dec 29 is after the Dec 16 carve-out).",
     "Pick model: held rights (including swap rights and protected picks the holder controls) are tradable and satisfy Stepien; conditional rights may not convey and do not. Held counts can exceed 30 in a round/year because protected own picks count held while the conveyance right sits elsewhere as conditional, and unsettled obligations can appear in two years (e.g. Miami 2027/2028).",
     "Implicit one-year veto rights are modelled as noTradeClause (consent required), same as a formal no-trade clause. Spencer Jones (DEN) also carries restrictedDestinations [OKC]: a matched offer sheet bars a trade to the tendering team for one year.",
@@ -876,6 +884,7 @@ export interface SnapshotMeta {
   fitAsOf: string;
   defenceAsOf: string;
   guaranteesAsOf: string;
+  tradeExceptionsAsOf: string;
   standingsAsOf: string;
   season: string;
   sources: SnapshotSource[];

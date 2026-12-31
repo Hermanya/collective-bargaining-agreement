@@ -246,15 +246,22 @@ test("generation: Poeltl extension discount drops him down Toronto's feed", () =
   // Barrett packages legal above him (Hunter filler variants):
   // Poeltl -> MEM is #13. 0.18.0 lineup fit inserts the Scoot
   // lineup-need deal above him: Poeltl -> MEM is #14.
-  assert.equal(poeltlBos, -1, `Poeltl->BOS at #${poeltlBos + 1}, expected out of top 15`);
+  // 0.25.0 absorption routes insert above him and the wider feed
+  // surfaces Poeltl->BOS at #22 — still out of the top 15.
+  assert.ok(
+    poeltlBos === -1 || poeltlBos >= 15,
+    `Poeltl->BOS at #${poeltlBos + 1}, expected out of top 15`,
+  );
   const poeltlMem = feed.trades.findIndex(
     (t) => t.headline.playerId === "jakob-poeltl" && t.partnerTeamId === "MEM",
   );
   // 0.23.0 defence repricing + fairness demotion: Poeltl->MEM reads
   // theft and sorts below even/lean, out of the top 15. Dec 31, 2026
   // snapshot refresh (Poeltl returned Dec 26, December trades applied,
-  // standings through Dec 30): Poeltl->MEM is #17.
-  assert.equal(poeltlMem, 16, `Poeltl->MEM at #${poeltlMem + 1}, expected #17`);
+  // standings through Dec 30): Poeltl->MEM is #17. 0.25.0 absorption
+  // inserts Barrett->CHA and Poeltl->MEM (absorption, #21) routes:
+  // the sell-shaped Poeltl->MEM is #20.
+  assert.equal(poeltlMem, 19, `Poeltl->MEM at #${poeltlMem + 1}, expected #20`);
   const poeltl = feed.trades.find((t) => t.headline.playerId === "jakob-poeltl")!;
   assert.deepEqual(poeltl.headline.contract, {
     yearsRemaining: 4,

@@ -36,7 +36,7 @@ test("GET describes the endpoint; OPTIONS answers CORS preflight", async () => {
   assert.equal(get.status, 200);
   const info = (await get.json()) as { name: string; tools: string[] };
   assert.equal(info.name, "collective-bargaining-agreement");
-  assert.equal(info.tools.length, 13);
+  assert.equal(info.tools.length, 14);
 
   const options = await handleCbaMcpRequest(
     new Request(URL_, { method: "OPTIONS" }),
@@ -59,6 +59,7 @@ test("initialize -> tools/list -> validate_trade -> league_snapshot", async () =
   assert.deepEqual(
     tools.map((t) => t.name).sort(),
     [
+      "absorption_options",
       "cap_sheet",
       "check_signing",
       "complete_trade",

@@ -34,7 +34,7 @@
     {
       "name": "Spencer Jones",
       "salary": 6000000,
-      "notes": "Cannot be traded before Jan. 15, 2027 · Can block a trade · Cannot be traded to the Thunder"
+      "notes": "Cannot be traded before Jan. 15, 2027 \u00b7 Can block a trade \u00b7 Cannot be traded to the Thunder"
     },
     {
       "name": "Kris Dunn",
@@ -83,6 +83,11 @@
       "amount": 2221677,
       "expires": "2027-02-05",
       "from": "Hunter Tyson"
+    },
+    {
+      "amount": 8759904,
+      "expires": "2027-12-16",
+      "from": "Dec 16, 2026 LAC trade (derived net of Derrick Jones Jr. 5% kicker)"
     }
   ],
   "sourceUrl": "https://sportsbugle.com/nba/salary-cap/nuggets",

@@ -32,6 +32,7 @@ import { REPLAY_SUMMARY, REPLAY_VALIDATION } from "./replay.ts";
 import type { LeagueState, SeasonConstants, Trade } from "./types.ts";
 import { checkSigning, type SigningOptions } from "./signing.ts";
 import { guaranteeLevers, waiveSavings } from "./waive.ts";
+import { absorptionOptions, teamAbsorptionInventory } from "./absorption.ts";
 import { fmt, maxIncomingSalary, validateTrade } from "./validate.ts";
 import {
   AGE_CURVE_CONSTANTS,
@@ -45,7 +46,7 @@ import {
 
 export const SERVER_INFO = {
   name: "collective-bargaining-agreement",
-  version: "0.24.0",
+  version: "0.25.0",
 } as const;
 
 export type ToolResult = {
@@ -625,6 +626,10 @@ export const TOOLS = [
               type: "integer",
               description: "Total completion-search validation budget across seeds, tried best-first. Default 25000.",
             },
+            absorption: {
+              type: "boolean",
+              description: "Absorption route (0.25.0): contract absorbed whole into cap room / a named traded player exception, compensation picks priced from modelled surplus either direction, labelled kind=absorption. Default true.",
+            },
             salaryDump: {
               type: "boolean",
               description: "Salary-dump seeds (0.14.0): attach pick(s) to escape a negative-surplus multi-year contract into cap-room/trade-exception absorption, labelled kind=salary-dump. Default true.",
@@ -732,6 +737,19 @@ export const TOOLS = [
         date: { type: "string", description: "ISO waiver-request date. Default: state/snapshot date.", examples: ["2026-12-31"] },
       },
       required: ["teamId"],
+    },
+  },
+  {
+    name: "absorption_options",
+    description:
+      "TPE / cap-space absorption (0.25.0): who can absorb a contract whole, no matching salary back. Pass playerId for every team that can take that contract into cap room or a single traded player exception right now (Art. VII \u00a76(j); amount + $250k buffer below the first apron, prior-season exceptions unusable above it, none above the second apron, exceptions cannot stack on one player), each confirmed legal by validate_trade with sender/absorber payrolls after, waivers needed for roster room, exception amount/expiry/origin, and pick compensation priced at 60% of modelled surplus (negative surplus: sender attaches picks; positive: absorber buys the asset). Worked example: RJ Barrett ($29.6M expiring) fits exactly one exception league-wide \u2014 Charlotte's $40,770,520 LaMelo Ball TPE expiring 2027-07-12; Toronto payroll falls to $174.8M and creates a $29.6M exception, Charlotte waives one for roster room. Pass teamId instead for that team's absorption inventory: cap room plus every exception with amount, expiry, origin, days to expiry, usable capacity and use-it-or-lose-it flag (most snapshot exceptions expire around the Feb 11, 2027 deadline). Snapshot: 67 exceptions, Dec 6 cap-sheet inventory plus derived December-trade exceptions (NOP, DEN), Davis-trade exceptions pending with the trade. generate_trades also seeds kind=absorption deals both directions (options.absorption).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        state: leagueStateSchema,
+        playerId: { type: "string", description: "Player id, e.g. 'rj-barrett'. Returns absorbing teams.", examples: ["rj-barrett"] },
+        teamId: { type: "string", description: "Team id, e.g. 'TOR'. Returns absorption inventory when playerId omitted.", examples: ["TOR"] },
+      },
     },
   },
 ];
@@ -1069,6 +1087,21 @@ export function callTool(name: string, args: Record<string, unknown> | undefined
             ? waiveSavings(full, teamId, playerId, date)
             : { teamId, date: date ?? full.date, levers: guaranteeLevers(full, teamId, date) },
         );
+      }
+      case "absorption_options": {
+        const { state, playerId, teamId } = args as {
+          state?: Partial<LeagueState>;
+          playerId?: string;
+          teamId?: string;
+        };
+        const full = fullState(state);
+        if (playerId) {
+          return result({ playerId, date: full.date, options: absorptionOptions(full, playerId) });
+        }
+        if (teamId) {
+          return result({ teamId, date: full.date, inventory: teamAbsorptionInventory(full, teamId) });
+        }
+        throw new Error("absorption_options needs playerId or teamId.");
       }
       case "check_signing": {
         const { state, options } = args as {

@@ -224,17 +224,27 @@ test("replay regression: MLE/room absorption is exact-amount with hard-cap trigg
       { id: "mle", amount: 10_000_000, kind: "non-taxpayer-mle" as const },
     ],
   });
-  const b = team({ id: "B", payroll: 150_000_000, players: [player("b1", 12_100_000)] });
+  const b = team({ id: "B", payroll: 150_000_000, players: [player("b1", 9_900_000)] });
   const sides = [
     { teamId: "A", outgoingPlayerIds: ["a1"], useTradeExceptionIds: ["mle"] },
     { teamId: "B", outgoingPlayerIds: ["b1"] },
   ];
-  // Incoming 12.1M; matching max on 2M out is 4.25M (200%+250k), MLE adds
-  // exactly 10M (no $250k buffer) => ceiling 14.25M, legal, hard cap first.
+  // 0.25.0 correction: an exception absorbs a player whole or not at
+  // all — it cannot pool with salary matching on the same player.
+  // Incoming 9.9M fits the 10M MLE exactly (no $250k buffer), legal,
+  // hard cap first. The pre-0.25.0 fixture took back 12.1M by pooling
+  // matching (4.25M) + MLE (10M); that shape is illegal.
   const ok = validateTrade({ constants: C, teams: [a, b], date: "2026-12-24" }, { sides });
   assert.ok(ok.legal, ok.explanation.join("\n"));
   assert.equal(ok.teams.find((t) => t.teamId === "A")!.hardCapAfter, "first");
   assert.ok(ok.warnings.some((w) => w.rule === "hard-cap-trigger" && w.teamId === "A"));
+  const pooled = team({ id: "B", payroll: 150_000_000, players: [player("b1", 12_100_000)] });
+  const pooledResult = validateTrade(
+    { constants: C, teams: [a, pooled], date: "2026-12-24" },
+    { sides },
+  );
+  assert.equal(pooledResult.legal, false);
+  assert.ok(pooledResult.violations.some((v) => v.rule === "salary-matching"));
 
   // Finishing above the first apron with MLE absorption is a violation.
   const rich = team({
@@ -263,7 +273,7 @@ test("replay regression: MLE/room absorption is exact-amount with hard-cap trigg
       { id: "tmle", amount: 5_000_000, kind: "taxpayer-mle" as const },
     ],
   });
-  const small = team({ id: "B", payroll: 150_000_000, players: [player("b1", 6_000_000)] });
+  const small = team({ id: "B", payroll: 150_000_000, players: [player("b1", 4_900_000)] });
   const taxResult = validateTrade(
     { constants: C, teams: [tax, small], date: "2026-12-24" },
     {

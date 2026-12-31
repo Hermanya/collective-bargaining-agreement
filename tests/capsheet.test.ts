@@ -82,8 +82,8 @@ test("cap sheet delta: non-expiring money for Barrett is a created problem", () 
   assert.equal(future.estimatedCostMillions[0], 9.1);
 });
 
-test("cap_sheet MCP tool registered (13 tools)", () => {
-  assert.equal(TOOLS.length, 13);
+test("cap_sheet MCP tool registered (14 tools)", () => {
+  assert.equal(TOOLS.length, 14);
   const res = callTool("cap_sheet", { teamId: "TOR" });
   assert.ok(!res.isError);
   assert.match(res.content[0].text, /2027-28/);

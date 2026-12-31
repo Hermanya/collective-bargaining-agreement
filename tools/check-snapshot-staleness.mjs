@@ -40,6 +40,7 @@ const LAYERS = [
   ["fitAsOf", "fit stats", 7],
   ["defenceAsOf", "defensive RAPM", 7],
   ["guaranteesAsOf", "guarantee structure (Jan 10 decisions)", 3],
+  ["tradeExceptionsAsOf", "trade exceptions (amount/expiry/origin)", 3],
   ["standingsAsOf", "standings", 3],
   ["picksAsOf", "draft picks", 14],
 ];

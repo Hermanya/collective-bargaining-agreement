@@ -56,6 +56,7 @@ export {
   MOVABILITY_HEALTH_FACTORS,
   SALARY_DUMP_CONSTANTS,
   FACILITATOR_CONSTANTS,
+  ABSORPTION_GENERATION_CONSTANTS,
   cornerstonePlayerIds,
   scoringLeader,
   fitBreakdownFor,
@@ -102,6 +103,17 @@ export type {
 } from "./lineup.ts";
 export { PROBLEM_VALUE_ANCHORS, tradeRationale } from "./rationale.ts";
 export { guaranteeLevers, waiveSavings } from "./waive.ts";
+export {
+  ABSORPTION_CONSTANTS,
+  absorptionOptions,
+  exceptionCapacity,
+  teamAbsorptionInventory,
+} from "./absorption.ts";
+export type {
+  AbsorptionOption,
+  ExceptionInventoryEntry,
+  TeamAbsorptionInventory,
+} from "./absorption.ts";
 export type { WaiveResult } from "./waive.ts";
 export { CAP_SHEET_CONSTANTS, capSheet, capSheetTradeDelta } from "./capsheet.ts";
 export { DEFENCE_CONSTANTS, defenceAdjustmentDollars, defenceRead } from "./defence.ts";

@@ -669,6 +669,35 @@ of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
   search: completion DFS cannot find these shapes within a sane
   node budget.
 
+- **TPE / cap-space absorption (0.25.0).** The salary-dump shape as a
+  first-class route: a contract absorbed whole into cap room or a
+  named traded player exception (Art. VII §6(j)), no matching salary
+  back, compensation picks priced at 60% of modelled surplus either
+  direction — expiring contracts and positive-surplus assets the
+  absorber buys included, both directions in generation
+  (`kind="absorption"`, `options.absorption=false` disables; salary-dump
+  duplicates of an absorption headline+partner are suppressed).
+  `absorptionOptions(state, playerId)` / MCP `absorption_options`
+  (14 tools) lists every legal absorber with payrolls after, waivers
+  needed, exception amount/expiry/origin; `teamAbsorptionInventory`
+  is the per-team view with use-it-or-lose-it expiry flags.
+  validateTrade now assigns exceptions per player — exceptions cannot
+  stack on one contract or pool with matching (previously a pooled
+  exempt sum let two small TPEs absorb one large deal), and
+  completeTrade preserves declared waivers. Snapshot carries 67
+  exceptions with origin + derived createdDate (expiry − 1yr, making
+  the prior-season apron restriction executable), including derived
+  December-trade exceptions (NOP $4,738,492, DEN $8,759,904);
+  Davis-trade exceptions stay pending with the trade. Worked example:
+  RJ Barrett ($29,616,071 expiring) fits exactly one exception
+  league-wide — Charlotte's $40,770,520 LaMelo Ball TPE expiring
+  2027-07-12. Toronto attaches its 2027 first+second (modelled
+  ~$4.0M), payroll falls $208.1M → $174.8M, creates a $29.6M
+  exception, Battle's minutes unlock; Charlotte waives one for roster
+  room and buys Bird rights / a flip chip. Absorption ranks #8 in
+  Toronto's feed at 72.1, behind Hunter at 79.2 (0.92 route
+  discount; simplicity otherwise inflates it past swaps front
+  offices actually make).
 - **Guarantee dates + waive savings (0.24.0).** Current-season
   guarantee structure in the snapshot (13 non-guaranteed + 10
   partially guaranteed until the Jan 10, 2027 league guarantee date,

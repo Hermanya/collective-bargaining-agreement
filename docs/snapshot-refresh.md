@@ -22,6 +22,7 @@ mismatches, missing pick cells).
 | Health | ESPN/CBS injury lists via FantasyEdge | status, return estimates | Medium |
 | Fit/standings | Basketball-Reference tables | mpg/usage/TS, records | Medium |
 | Guarantees (0.24.0) | Hoops Rumors non-guaranteed list + contract notes for exceptions | guarantee status/amount/date per contract | Low: one list page; 3d budget — Jan 7 waive-by / Jan 10 guarantee decisions must be picked up daily that week |
+| Trade exceptions (0.25.0) | Sports Bugle cap sheets + derived December-trade netting | amount, expiry, origin; createdDate derived (expiry − 1yr) | Low: rides payroll refresh; 3d budget — expiries cluster at the Feb 11 deadline, use-it-or-lose-it |
 | Defence (0.23.0) | Hoops Junkie 2-yr defensive RAPM leaderboard (5 pages, qualified only) | defensiveRapm2yr + rank | Low-medium: direct fetch bot-blocked (403), read public pages paced; 7d staleness budget |
 
 Every layer is **agent-transcribed from public pages**, not an API

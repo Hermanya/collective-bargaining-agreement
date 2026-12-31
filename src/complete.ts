@@ -424,6 +424,10 @@ export function completeTrade(
         ...(base?.useTradeExceptionIds
           ? { useTradeExceptionIds: [...base.useTradeExceptionIds] }
           : {}),
+        // Waivers declared in the partial (0.25.0: absorption into a
+        // full roster) must survive completion — dropping them made
+        // legal absorptions read as roster violations.
+        ...(base?.waivedCount ? { waivedCount: base.waivedCount } : {}),
       };
     });
     const playerDestinations: Record<string, string> = {};

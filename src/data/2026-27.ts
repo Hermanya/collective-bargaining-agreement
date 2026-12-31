@@ -43,6 +43,7 @@ export interface SnapshotMeta {
   fitAsOf: string;
   defenceAsOf: string;
   guaranteesAsOf: string;
+  tradeExceptionsAsOf: string;
   standingsAsOf: string;
   season: string;
   sources: SnapshotSource[];
@@ -61,6 +62,7 @@ export const LEAGUE_2026_27_SNAPSHOT_META: SnapshotMeta = {
   "fitAsOf": "2026-12-24",
   "defenceAsOf": "2026-12-30",
   "guaranteesAsOf": "2026-12-31",
+  "tradeExceptionsAsOf": "2026-12-31",
   "standingsAsOf": "2026-12-30",
   "season": "2026-27",
   "sources": [
@@ -161,7 +163,7 @@ export const LEAGUE_2026_27_SNAPSHOT_META: SnapshotMeta = {
     "playersWithTradeKickers": 33,
     "minimumContractsFlagged": 55,
     "playersWithRestrictions": 60,
-    "tradeExceptions": 65,
+    "tradeExceptions": "67 traded player exceptions with amount, expiry, derived createdDate (expiry minus one year) and sourced origin; Dec 6, 2026 cap-sheet inventory plus derived December-trade exceptions (NOP $4,738,492 exp 2027-12-11, DEN $8,759,904 exp 2027-12-16 net of kicker); Davis-trade exceptions pending with the trade",
     "contractYearsAndOptions": "433 of 436 players with years remaining + salaries by year + free-agency year; 214 with future option years; 51 with a signed extension (2025/26 + 2026/27 league years); 14 extension-eligible unsigned rookie-scale; 113 expiring after 2026-27; gaps: Quenton Jackson (IND), Dylan Cardwell (SAC), Tristan Vukcevic (WAS)",
     "draftPicks": "403 held + 43 conditional pick rights, 2027-2033, both rounds (RealGM held/conditional counts; descriptions carry protections/swaps; structured protection/original-team fields parsed only for simple cells)",
     "frozenPicks": "BOS 2032 round 1 (through 2027-28); CLE 2033 round 1 (through 2028-29); MIN 2032 round 1 (through 2027-28); PHX 2032 round 1 (through 2027-28)",
@@ -174,9 +176,9 @@ export const LEAGUE_2026_27_SNAPSHOT_META: SnapshotMeta = {
     "guarantees": "13 non-guaranteed + 10 partially guaranteed until Jan 10, 2027 (waive-by Jan 7); 410 fully guaranteed for 2026/27 by absence from the Hoops Rumors Dec 31, 2026 list (future-season guarantee not asserted); unmatched listings: Cam Thomas (UTA)",
     "cashSentThisSeason": "not modelled (assumed 0)"
   },
-  "accuracyTier": "B — contract years are tier B (Basketball-Reference salaries by season cross-checked against Massiveball option markers and the snapshot's current salaries: 390 exact current-salary matches, 43 apron-vs-base differences listed in notes, 3 gaps). Health is tier B-: current status is a Dec 31, 2026 snapshot of reported ESPN/CBS listings (return dates are the sources' estimates/earliest dates, not promises; day-to-day listings move fast), and history is games not played for any reason (injury, rest, coach's decision, suspension), not an injury count. Fit is tier B: Basketball-Reference published tables through Dec 24, 2026, transcribed as-is (position is primary position only; usage/TS% are season-to-date and move nightly). Standings are tier B through Dec 30, 2026 games. Payrolls/rosters are tier B-: Dec 6, 2026 cap sheets with verified official transactions applied Dec 31; trade-kicker revaluation on the December trades and any new trade exceptions from them are unmodelled. Overall B — single-source transcription of published cap sheets and pick tables, cross-checked for internal consistency (salary sums vs payroll, Toronto vs hand-built fixture, pick census per year/round). Payroll is Apron Team Salary (Art. VII §2(e)(1)) and exceeds the sum of modelled apron salaries (salary + modelled unlikely bonuses) by each team's dead money plus unmodelled unlikely bonuses; that gap is reported per team in teamNotes.unmodelledPayroll and is not itemised. Picks are tier B-: held/conditional counts and prose encumbrances from RealGM; complex conditional-conveyance chains (rollovers, least/most-favourable webs) are described, not executed, and structured protection/original-team fields are parsed only where the cell is simple.",
+  "accuracyTier": "B — contract years are tier B (Basketball-Reference salaries by season cross-checked against Massiveball option markers and the snapshot's current salaries: 390 exact current-salary matches, 43 apron-vs-base differences listed in notes, 3 gaps). Health is tier B-: current status is a Dec 31, 2026 snapshot of reported ESPN/CBS listings (return dates are the sources' estimates/earliest dates, not promises; day-to-day listings move fast), and history is games not played for any reason (injury, rest, coach's decision, suspension), not an injury count. Fit is tier B: Basketball-Reference published tables through Dec 24, 2026, transcribed as-is (position is primary position only; usage/TS% are season-to-date and move nightly). Standings are tier B through Dec 30, 2026 games. Payrolls/rosters are tier B-: Dec 6, 2026 cap sheets with verified official transactions applied Dec 31; trade-kicker revaluation on the December trades is unmodelled; December-trade exceptions are derived net figures (labelled). Overall B — single-source transcription of published cap sheets and pick tables, cross-checked for internal consistency (salary sums vs payroll, Toronto vs hand-built fixture, pick census per year/round). Payroll is Apron Team Salary (Art. VII §2(e)(1)) and exceeds the sum of modelled apron salaries (salary + modelled unlikely bonuses) by each team's dead money plus unmodelled unlikely bonuses; that gap is reported per team in teamNotes.unmodelledPayroll and is not itemised. Picks are tier B-: held/conditional counts and prose encumbrances from RealGM; complex conditional-conveyance chains (rollovers, least/most-favourable webs) are described, not executed, and structured protection/original-team fields are parsed only where the cell is simple.",
   "notes": [
-    "Payrolls/rosters as of Dec 31, 2026, derived: Sports Bugle still publishes Dec 6, 2026 figures (re-verified Dec 31), so verified official transactions since Dec 6 were applied over that base — Dec 11: Trey Murphy III + Jordan Poole to Brooklyn, Michael Porter Jr. + Terance Mann to New Orleans (BKN payroll +$4,738,492 to $164,794,850; NOP -$4,738,492 to $199,580,284); Dec 16: Aaron Gordon + Zeke Nnaji to the Clippers, Rui Hachimura + Derrick Jones Jr. + Kris Dunn to Denver (DEN -$9,283,714 before the DeRozan buyout; LAC +$9,283,714 to $192,491,038, 14 players); Dec 20: Blake Wesley signed Indiana rest-of-season minimum $1,604,793 (IND $208,384,727, 15 players, $630,273 under its first-apron hard cap); Dec 25: Gary Trent Jr. terminated by Milwaukee ($15.2M dead cap stays on MIL payroll, 14 players) and signed a Portland rest-of-season minimum, cap hit $1,520,330 (POR $193,613,803, 15 players); Dec 28: DeMar DeRozan waived by Denver via buyout, dead money $1,604,081 vs $2,449,421 cap hit (DEN $214,707,283, 14 players). Two-way swaps: Tyreke Key for Kevin McCullar Jr. (TOR, Dec 19), Chucky Hepburn for Kobe Bufkin (UTA, Dec 26). Drew Peterson (CHI Dec 13-24) and John Ukomadu (WAS 10-day Dec 8) net to no roster change. Trade-kicker revaluation for Gordon (3%) and Derrick Jones Jr. (5%) and any trade exceptions created by the December trades are unmodelled — salaries carried at snapshot values. Restrictions overlay Dec 31, 2026 (JJNBA); picks Dec 28, 2026 (RealGM, already reflecting the Dec 11/16 pick moves); health Dec 31, 2026; standings through Dec 30, 2026; fit stats Dec 24, 2026; contracts Dec 24, 2026 plus the Towns extension and Trent Portland row.",
+    "Payrolls/rosters as of Dec 31, 2026, derived: Sports Bugle still publishes Dec 6, 2026 figures (re-verified Dec 31), so verified official transactions since Dec 6 were applied over that base — Dec 11: Trey Murphy III + Jordan Poole to Brooklyn, Michael Porter Jr. + Terance Mann to New Orleans (BKN payroll +$4,738,492 to $164,794,850; NOP -$4,738,492 to $199,580,284); Dec 16: Aaron Gordon + Zeke Nnaji to the Clippers, Rui Hachimura + Derrick Jones Jr. + Kris Dunn to Denver (DEN -$9,283,714 before the DeRozan buyout; LAC +$9,283,714 to $192,491,038, 14 players); Dec 20: Blake Wesley signed Indiana rest-of-season minimum $1,604,793 (IND $208,384,727, 15 players, $630,273 under its first-apron hard cap); Dec 25: Gary Trent Jr. terminated by Milwaukee ($15.2M dead cap stays on MIL payroll, 14 players) and signed a Portland rest-of-season minimum, cap hit $1,520,330 (POR $193,613,803, 15 players); Dec 28: DeMar DeRozan waived by Denver via buyout, dead money $1,604,081 vs $2,449,421 cap hit (DEN $214,707,283, 14 players). Two-way swaps: Tyreke Key for Kevin McCullar Jr. (TOR, Dec 19), Chucky Hepburn for Kobe Bufkin (UTA, Dec 26). Drew Peterson (CHI Dec 13-24) and John Ukomadu (WAS 10-day Dec 8) net to no roster change. Trade-kicker revaluation for Gordon (3%) and Derrick Jones Jr. (5%) is unmodelled — salaries carried at snapshot values. Trade exceptions created by the December trades are derived and labelled (0.25.0): NOP $4,738,492 expiring 2027-12-11, DEN $8,759,904 expiring 2027-12-16 (net of the Jones kicker matching figure); aggregate-netting simplification applies. Restrictions overlay Dec 31, 2026 (JJNBA); picks Dec 28, 2026 (RealGM, already reflecting the Dec 11/16 pick moves); health Dec 31, 2026; standings through Dec 30, 2026; fit stats Dec 24, 2026; contracts Dec 24, 2026 plus the Towns extension and Trent Portland row.",
     "PENDING, not applied: Anthony Davis WAS->GSW agreed Dec 29, 2026 (Draymond Green, Kristaps Porzingis, Moses Moody and an unprotected 2032 Golden State first to Washington) was not yet official on Dec 31 — Washington must waive two players or expand the deal, and Green/Porzingis could be rerouted. Rosters, payrolls, picks and restrictions therefore still show Davis in Washington and Green/Porzingis/Moody in Golden State. Green's 15% trade kicker is reported triggered (bonus ~$2.5M on remaining base, exact amount depends on completion date). Apply on official announcement, with two-month aggregation locks for all four (past the Feb 11 deadline; Dec 29 is after the Dec 16 carve-out).",
     "Pick model: held rights (including swap rights and protected picks the holder controls) are tradable and satisfy Stepien; conditional rights may not convey and do not. Held counts can exceed 30 in a round/year because protected own picks count held while the conveyance right sits elsewhere as conditional, and unsettled obligations can appear in two years (e.g. Miami 2027/2028).",
     "Implicit one-year veto rights are modelled as noTradeClause (consent required), same as a formal no-trade clause. Spencer Jones (DEN) also carries restrictedDestinations [OKC]: a matched offer sheet bars a trade to the tendering team for one year.",
@@ -404,10 +406,10 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "atl-tpe-vit-krejci", amount: 2349578, expires: "2027-02-01" },
-        { id: "atl-tpe-ryan-nembhard", amount: 2150917, expires: "2027-09-22" },
-        { id: "atl-tpe-luke-kennard", amount: 1971962, expires: "2027-02-05" },
-        { id: "atl-tpe-trae-young", amount: 1357994, expires: "2027-01-11" },
+        { id: "atl-tpe-vit-krejci", amount: 2349578, expires: "2027-02-01", createdDate: "2026-02-01", origin: "Vit Krejci" },
+        { id: "atl-tpe-ryan-nembhard", amount: 2150917, expires: "2027-09-22", createdDate: "2026-09-22", origin: "Ryan Nembhard" },
+        { id: "atl-tpe-luke-kennard", amount: 1971962, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Luke Kennard" },
+        { id: "atl-tpe-trae-young", amount: 1357994, expires: "2027-01-11", createdDate: "2026-01-11", origin: "Trae Young" },
       ],
     },
     {
@@ -530,11 +532,11 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "bos-tpe-anfernee-simons", amount: 27678571, expires: "2027-02-05" },
-        { id: "bos-tpe-jaylen-brown", amount: 2952348, expires: "2027-07-06" },
-        { id: "bos-tpe-xavier-tillman-sr", amount: 2546675, expires: "2027-02-05" },
-        { id: "bos-tpe-josh-minott", amount: 2378870, expires: "2027-02-05" },
-        { id: "bos-tpe-chris-boucher", amount: 2296274, expires: "2027-02-05" },
+        { id: "bos-tpe-anfernee-simons", amount: 27678571, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Anfernee Simons" },
+        { id: "bos-tpe-jaylen-brown", amount: 2952348, expires: "2027-07-06", createdDate: "2026-07-06", origin: "Jaylen Brown" },
+        { id: "bos-tpe-xavier-tillman-sr", amount: 2546675, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Xavier Tillman Sr." },
+        { id: "bos-tpe-josh-minott", amount: 2378870, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Josh Minott" },
+        { id: "bos-tpe-chris-boucher", amount: 2296274, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Chris Boucher" },
       ],
     },
     {
@@ -607,12 +609,12 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "cha-tpe-lamelo-ball", amount: 40770520, expires: "2027-07-12" },
-        { id: "cha-tpe-buddy-hield", amount: 9658536, expires: "2027-09-27" },
-        { id: "cha-tpe-collin-sexton", amount: 8200962, expires: "2027-02-04" },
-        { id: "cha-tpe-dorian-finney-smith", amount: 4538438, expires: "2027-09-22" },
-        { id: "cha-tpe-mason-plumlee", amount: 2296274, expires: "2027-02-04" },
-        { id: "cha-tpe-tyus-jones", amount: 110680, expires: "2027-02-05" },
+        { id: "cha-tpe-lamelo-ball", amount: 40770520, expires: "2027-07-12", createdDate: "2026-07-12", origin: "LaMelo Ball" },
+        { id: "cha-tpe-buddy-hield", amount: 9658536, expires: "2027-09-27", createdDate: "2026-09-27", origin: "Buddy Hield" },
+        { id: "cha-tpe-collin-sexton", amount: 8200962, expires: "2027-02-04", createdDate: "2026-02-04", origin: "Collin Sexton" },
+        { id: "cha-tpe-dorian-finney-smith", amount: 4538438, expires: "2027-09-22", createdDate: "2026-09-22", origin: "Dorian Finney-Smith" },
+        { id: "cha-tpe-mason-plumlee", amount: 2296274, expires: "2027-02-04", createdDate: "2026-02-04", origin: "Mason Plumlee" },
+        { id: "cha-tpe-tyus-jones", amount: 110680, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Tyus Jones" },
       ],
     },
     {
@@ -709,10 +711,10 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "cle-tpe-max-strus", amount: 16660836, expires: "2027-08-20" },
-        { id: "cle-tpe-lonzo-ball", amount: 10000000, expires: "2027-02-05" },
-        { id: "cle-tpe-deandre-hunter", amount: 1439674, expires: "2027-02-01" },
-        { id: "cle-tpe-darius-garland", amount: 263397, expires: "2027-02-04" },
+        { id: "cle-tpe-max-strus", amount: 16660836, expires: "2027-08-20", createdDate: "2026-08-20", origin: "Max Strus" },
+        { id: "cle-tpe-lonzo-ball", amount: 10000000, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Lonzo Ball" },
+        { id: "cle-tpe-deandre-hunter", amount: 1439674, expires: "2027-02-01", createdDate: "2026-02-01", origin: "De'Andre Hunter" },
+        { id: "cle-tpe-darius-garland", amount: 263397, expires: "2027-02-04", createdDate: "2026-02-04", origin: "Darius Garland" },
       ],
     },
     {
@@ -759,9 +761,9 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "dal-tpe-anthony-davis", amount: 7004114, expires: "2027-02-05" },
-        { id: "dal-tpe-jaden-hardy", amount: 2909520, expires: "2027-02-05" },
-        { id: "dal-tpe-ryan-nembhard", amount: 2150917, expires: "2027-07-19" },
+        { id: "dal-tpe-anthony-davis", amount: 7004114, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Anthony Davis" },
+        { id: "dal-tpe-jaden-hardy", amount: 2909520, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Jaden Hardy" },
+        { id: "dal-tpe-ryan-nembhard", amount: 2150917, expires: "2027-07-19", createdDate: "2026-07-19", origin: "Ryan Nembhard" },
       ],
     },
     {
@@ -809,8 +811,9 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "den-tpe-peyton-watson", amount: 10232558, expires: "2027-08-20" },
-        { id: "den-tpe-hunter-tyson", amount: 2221677, expires: "2027-02-05" },
+        { id: "den-tpe-peyton-watson", amount: 10232558, expires: "2027-08-20", createdDate: "2026-08-20", origin: "Peyton Watson" },
+        { id: "den-tpe-hunter-tyson", amount: 2221677, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Hunter Tyson" },
+        { id: "den-tpe-dec-16-2026-lac-trade-derived-net-of-derrick-jones-jr-5-kicker", amount: 8759904, expires: "2027-12-16", createdDate: "2026-12-16", origin: "Dec 16, 2026 LAC trade (derived net of Derrick Jones Jr. 5% kicker)" },
       ],
     },
     {
@@ -864,8 +867,8 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "det-tpe-isaiah-stewart", amount: 15000000, expires: "2027-07-08" },
-        { id: "det-tpe-marcus-sasser", amount: 5198983, expires: "2027-07-08" },
+        { id: "det-tpe-isaiah-stewart", amount: 15000000, expires: "2027-07-08", createdDate: "2026-07-08", origin: "Isaiah Stewart" },
+        { id: "det-tpe-marcus-sasser", amount: 5198983, expires: "2027-07-08", createdDate: "2026-07-08", origin: "Marcus Sasser" },
       ],
     },
     {
@@ -915,7 +918,7 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "gsw-tpe-trayce-jackson-davis", amount: 2221677, expires: "2027-02-05" },
+        { id: "gsw-tpe-trayce-jackson-davis", amount: 2221677, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Trayce Jackson-Davis" },
       ],
     },
     {
@@ -964,7 +967,7 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "hou-tpe-dorian-finney-smith", amount: 13335000, expires: "2027-07-06" },
+        { id: "hou-tpe-dorian-finney-smith", amount: 13335000, expires: "2027-07-06", createdDate: "2026-07-06", origin: "Dorian Finney-Smith" },
       ],
     },
     {
@@ -1013,7 +1016,7 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "ind-tpe-kam-jones", amount: 1075459, expires: "2027-06-24" },
+        { id: "ind-tpe-kam-jones", amount: 1075459, expires: "2027-06-24", createdDate: "2026-06-24", origin: "Kam Jones" },
       ],
     },
     {
@@ -1064,11 +1067,11 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "lac-tpe-kawhi-leonard", amount: 3168490, expires: "2027-09-14" },
-        { id: "lac-tpe-kobe-brown", amount: 2654880, expires: "2027-02-05" },
-        { id: "lac-tpe-chris-paul", amount: 2296274, expires: "2027-02-05" },
-        { id: "lac-tpe-ivica-zubac", amount: 1314427, expires: "2027-02-05" },
-        { id: "lac-tpe-john-collins", amount: 339164, expires: "2027-07-08" },
+        { id: "lac-tpe-kawhi-leonard", amount: 3168490, expires: "2027-09-14", createdDate: "2026-09-14", origin: "Kawhi Leonard" },
+        { id: "lac-tpe-kobe-brown", amount: 2654880, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Kobe Brown" },
+        { id: "lac-tpe-chris-paul", amount: 2296274, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Chris Paul" },
+        { id: "lac-tpe-ivica-zubac", amount: 1314427, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Ivica Zubac" },
+        { id: "lac-tpe-john-collins", amount: 339164, expires: "2027-07-08", createdDate: "2026-07-08", origin: "John Collins" },
       ],
     },
     {
@@ -1174,8 +1177,8 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "mem-tpe-jaren-jackson-jr", amount: 28872920, expires: "2027-02-03" },
-        { id: "mem-tpe-ja-morant", amount: 2163172, expires: "2027-06-29" },
+        { id: "mem-tpe-jaren-jackson-jr", amount: 28872920, expires: "2027-02-03", createdDate: "2026-02-03", origin: "Jaren Jackson Jr." },
+        { id: "mem-tpe-ja-morant", amount: 2163172, expires: "2027-06-29", createdDate: "2026-06-29", origin: "Ja Morant" },
       ],
     },
     {
@@ -1261,8 +1264,8 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "mil-tpe-giannis-antetokounmpo", amount: 25456566, expires: "2027-07-06" },
-        { id: "mil-tpe-bobby-portis", amount: 85673, expires: "2027-07-06" },
+        { id: "mil-tpe-giannis-antetokounmpo", amount: 25456566, expires: "2027-07-06", createdDate: "2026-07-06", origin: "Giannis Antetokounmpo" },
+        { id: "mil-tpe-bobby-portis", amount: 85673, expires: "2027-07-06", createdDate: "2026-07-06", origin: "Bobby Portis" },
       ],
     },
     {
@@ -1305,9 +1308,9 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "min-tpe-mike-conley", amount: 10774038, expires: "2027-02-03" },
-        { id: "min-tpe-rob-dillingham", amount: 6576120, expires: "2027-02-05" },
-        { id: "min-tpe-josh-green", amount: 2498412, expires: "2027-08-30" },
+        { id: "min-tpe-mike-conley", amount: 10774038, expires: "2027-02-03", createdDate: "2026-02-03", origin: "Mike Conley" },
+        { id: "min-tpe-rob-dillingham", amount: 6576120, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Rob Dillingham" },
+        { id: "min-tpe-josh-green", amount: 2498412, expires: "2027-08-30", createdDate: "2026-08-30", origin: "Josh Green" },
       ],
     },
     {
@@ -1359,8 +1362,9 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "nop-tpe-jordan-hawkins", amount: 7021895, expires: "2027-09-08" },
-        { id: "nop-tpe-jose-alvarado", amount: 4500000, expires: "2027-02-05" },
+        { id: "nop-tpe-jordan-hawkins", amount: 7021895, expires: "2027-09-08", createdDate: "2026-09-08", origin: "Jordan Hawkins" },
+        { id: "nop-tpe-jose-alvarado", amount: 4500000, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Jose Alvarado" },
+        { id: "nop-tpe-dec-11-2026-bkn-trade-derived-murphy-poole-out-porter-jr-mann-in", amount: 4738492, expires: "2027-12-11", createdDate: "2026-12-11", origin: "Dec 11, 2026 BKN trade (derived: Murphy+Poole out, Porter Jr.+Mann in)" },
       ],
     },
     {
@@ -1431,8 +1435,8 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "nyk-tpe-dalen-terry", amount: 899118, expires: "2027-02-05" },
-        { id: "nyk-tpe-guerschon-yabusele", amount: 100882, expires: "2027-02-05" },
+        { id: "nyk-tpe-dalen-terry", amount: 899118, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Dalen Terry" },
+        { id: "nyk-tpe-guerschon-yabusele", amount: 100882, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Guerschon Yabusele" },
       ],
     },
     {
@@ -1501,10 +1505,10 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "okc-tpe-luguentz-dort", amount: 17722222, expires: "2027-07-19" },
-        { id: "okc-tpe-isaiah-joe", amount: 11323006, expires: "2027-07-06" },
-        { id: "okc-tpe-aaron-wiggins", amount: 5764638, expires: "2027-07-06" },
-        { id: "okc-tpe-ousmane-dieng", amount: 2449522, expires: "2027-02-04" },
+        { id: "okc-tpe-luguentz-dort", amount: 17722222, expires: "2027-07-19", createdDate: "2026-07-19", origin: "Luguentz Dort" },
+        { id: "okc-tpe-isaiah-joe", amount: 11323006, expires: "2027-07-06", createdDate: "2026-07-06", origin: "Isaiah Joe" },
+        { id: "okc-tpe-aaron-wiggins", amount: 5764638, expires: "2027-07-06", createdDate: "2026-07-06", origin: "Aaron Wiggins" },
+        { id: "okc-tpe-ousmane-dieng", amount: 2449522, expires: "2027-02-04", createdDate: "2026-02-04", origin: "Ousmane Dieng" },
       ],
     },
     {
@@ -1552,7 +1556,7 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "orl-tpe-tyus-jones", amount: 7000000, expires: "2027-02-04" },
+        { id: "orl-tpe-tyus-jones", amount: 7000000, expires: "2027-02-04", createdDate: "2026-02-04", origin: "Tyus Jones" },
       ],
     },
     {
@@ -1607,9 +1611,9 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "phi-tpe-jared-mccain", amount: 4221360, expires: "2027-02-04" },
-        { id: "phi-tpe-eric-gordon", amount: 2296274, expires: "2027-02-05" },
-        { id: "phi-tpe-johni-broome", amount: 2150917, expires: "2027-07-28" },
+        { id: "phi-tpe-jared-mccain", amount: 4221360, expires: "2027-02-04", createdDate: "2026-02-04", origin: "Jared McCain" },
+        { id: "phi-tpe-eric-gordon", amount: 2296274, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Eric Gordon" },
+        { id: "phi-tpe-johni-broome", amount: 2150917, expires: "2027-07-28", createdDate: "2026-07-28", origin: "Johni Broome" },
       ],
     },
     {
@@ -1652,9 +1656,9 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "phx-tpe-nick-richards", amount: 5000000, expires: "2027-02-05" },
-        { id: "phx-tpe-jalen-green", amount: 3466095, expires: "2027-12-03" },
-        { id: "phx-tpe-nigel-hayes-davis", amount: 2048494, expires: "2027-02-05" },
+        { id: "phx-tpe-nick-richards", amount: 5000000, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Nick Richards" },
+        { id: "phx-tpe-jalen-green", amount: 3466095, expires: "2027-12-03", createdDate: "2026-12-03", origin: "Jalen Green" },
+        { id: "phx-tpe-nigel-hayes-davis", amount: 2048494, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Nigel Hayes-Davis" },
       ],
     },
     {
@@ -1710,7 +1714,7 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "por-tpe-kris-murray", amount: 3132000, expires: "2027-06-29" },
+        { id: "por-tpe-kris-murray", amount: 3132000, expires: "2027-06-29", createdDate: "2026-06-29", origin: "Kris Murray" },
       ],
     },
     {
@@ -1762,9 +1766,9 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "sac-tpe-dario-saric", amount: 5426400, expires: "2027-02-01" },
-        { id: "sac-tpe-devin-carter", amount: 4923720, expires: "2027-06-30" },
-        { id: "sac-tpe-nique-clifford", amount: 3263400, expires: "2027-11-08" },
+        { id: "sac-tpe-dario-saric", amount: 5426400, expires: "2027-02-01", createdDate: "2026-02-01", origin: "Dario Saric" },
+        { id: "sac-tpe-devin-carter", amount: 4923720, expires: "2027-06-30", createdDate: "2026-06-30", origin: "Devin Carter" },
+        { id: "sac-tpe-nique-clifford", amount: 3263400, expires: "2027-11-08", createdDate: "2026-11-08", origin: "Nique Clifford" },
       ],
     },
     {
@@ -1862,7 +1866,7 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "tor-tpe-ochai-agbaji", amount: 6383525, expires: "2027-02-05" },
+        { id: "tor-tpe-ochai-agbaji", amount: 6383525, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Ochai Agbaji" },
       ],
     },
     {
@@ -1923,8 +1927,8 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "uta-tpe-walker-kessler", amount: 15054411, expires: "2027-07-08" },
-        { id: "uta-tpe-jock-landale", amount: 2296274, expires: "2027-02-05" },
+        { id: "uta-tpe-walker-kessler", amount: 15054411, expires: "2027-07-08", createdDate: "2026-07-08", origin: "Walker Kessler" },
+        { id: "uta-tpe-jock-landale", amount: 2296274, expires: "2027-02-05", createdDate: "2026-02-05", origin: "Jock Landale" },
       ],
     },
     {
@@ -1981,8 +1985,8 @@ export const LEAGUE_2026_27_SNAPSHOT: LeagueState = {
       ],
       twoWayCount: 3,
       tradeExceptions: [
-        { id: "was-tpe-jaden-hardy", amount: 6000000, expires: "2027-07-07" },
-        { id: "was-tpe-dangelo-russell", amount: 5969250, expires: "2027-07-08" },
+        { id: "was-tpe-jaden-hardy", amount: 6000000, expires: "2027-07-07", createdDate: "2026-07-07", origin: "Jaden Hardy" },
+        { id: "was-tpe-dangelo-russell", amount: 5969250, expires: "2027-07-08", createdDate: "2026-07-08", origin: "D'Angelo Russell" },
       ],
     },
   ],

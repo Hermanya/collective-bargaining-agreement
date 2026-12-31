@@ -244,8 +244,21 @@ test("salary dump: Poeltl escape into exception absorption (0.14.0)", () => {
   const result = generateTrades(state, { focusPlayerId: "jakob-poeltl", maxResults: 6 });
   assert.ok(result.diagnostics.salaryDumpSeeds > 0);
   assert.ok(result.diagnostics.salaryDumpSeedsWithCompletions > 0);
+  // 0.25.0: the pure absorption route supersedes the salary-dump
+  // duplicate for the same headline+partner (Poeltl into MEM's
+  // $28,872,920 Jaren Jackson Jr. exception, expiring 2027-02-03).
+  const absorptions = result.trades.filter((t) => t.kind === "absorption");
+  assert.ok(absorptions.length > 0, "Poeltl feed includes absorption routes");
+  for (const trade of absorptions) {
+    assert.ok(trade.absorption);
+    assert.equal(trade.absorption!.senderTeamId, "TOR");
+    assert.ok(
+      trade.absorption!.compensationPickIds.some((id) => id.includes("-r1-")),
+      "four-year escape costs a first, not only seconds",
+    );
+    assert.equal(validateTrade(state, trade.trade).legal, true);
+  }
   const dumps = result.trades.filter((t) => t.kind === "salary-dump");
-  assert.ok(dumps.length > 0, "Poeltl feed includes salary-dump routes");
   for (const trade of dumps) {
     assert.ok(trade.salaryDump);
     assert.equal(trade.salaryDump!.dumpPlayerId, "jakob-poeltl");

@@ -522,17 +522,25 @@ export function validateTrade(state: LeagueState, trade: Trade): ValidationResul
     const aboveFirstApronAfter = payrollAfter > constants.firstApron;
 
     // Salary exempt from matching: minimum contracts, and salary absorbed
-    // into a traded player exception (amount + $250k buffer; the buffer is
-    // unavailable above the first apron, prior-season exceptions are
-    // unusable above the first apron, and no exception is usable above
-    // the second apron).
+    // into a declared exception (0.25.0 per-player assignment). A traded
+    // player exception (Art. VII §6(j) non-simultaneous trade) absorbs a
+    // player earning up to amount + $250k; the buffer is unavailable
+    // above the first apron, prior-season exceptions are unusable above
+    // the first apron, and no exception is usable above the second
+    // apron. Exceptions cannot be combined on one player and cannot be
+    // combined with salary matching for the same player: each absorbed
+    // player's full incoming figure must fit one exception's remaining
+    // capacity (an exception may be split across several players).
+    // Before 0.25.0 exempt was a pooled sum of declared amounts, which
+    // let two small TPEs stack onto one large contract.
     let exempt = incoming
       .filter((f) => f.player.isMinimum && !isTwoWay(f))
       .reduce((sum, f) => sum + incomingSalaryOf(f.player), 0);
     const leagueYearStart = calendar.leagueYearStart ?? undefined;
     // Hard cap an exception use itself triggers (MLE/room/BAE absorption).
     let exceptionHardCap: HardCap = null;
-    for (const tpeId of side.useTradeExceptionIds ?? []) {
+    const usableExceptions: { id: string; capacity: number }[] = [];
+    for (const tpeId of new Set(side.useTradeExceptionIds ?? [])) {
       const tpe = team.tradeExceptions?.find((t) => t.id === tpeId);
       if (!tpe) {
         violations.push({
@@ -601,14 +609,31 @@ export function validateTrade(state: LeagueState, trade: Trade): ValidationResul
         continue;
       }
       // Only a TPE absorbs amount + $250k; MLE/room/BAE absorption is exact.
-      exempt +=
-        tpe.amount +
-        (kind === "tpe" && !aboveFirstApronAfter ? constants.matchingBuffer : 0);
+      usableExceptions.push({
+        id: tpe.id,
+        capacity:
+          tpe.amount +
+          (kind === "tpe" && !aboveFirstApronAfter ? constants.matchingBuffer : 0),
+      });
       if (kind === "non-taxpayer-mle" || kind === "room" || kind === "bae") {
         exceptionHardCap = "first";
       } else if (kind === "taxpayer-mle" && exceptionHardCap === null) {
         exceptionHardCap = "second";
       }
+    }
+    // Assign incoming non-minimum players, largest first, each whole
+    // into one usable exception with enough remaining capacity.
+    const absorbable = incoming
+      .filter((f) => !f.player.isMinimum && !isTwoWay(f))
+      .map((f) => incomingSalaryOf(f.player))
+      .sort((a, b) => b - a);
+    for (const salary of absorbable) {
+      const slot = usableExceptions
+        .filter((e) => e.capacity >= salary)
+        .sort((a, b) => a.capacity - b.capacity)[0];
+      if (!slot) continue;
+      slot.capacity -= salary;
+      exempt += salary;
     }
     const matchableIncoming = Math.max(0, incomingSalary - exempt);
     const maxIncoming =
