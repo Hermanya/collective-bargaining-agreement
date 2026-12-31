@@ -38,7 +38,7 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.23.1",
+  "version": "0.24.0",
   "author": "Herman Starikov",
   "keywords": [
     "nba",
@@ -70,7 +70,10 @@
     "basketball-fit",
     "usage-rate",
     "standings",
-    "age-curve"
+    "age-curve",
+    "guarantee-dates",
+    "waive-savings",
+    "non-guaranteed-contracts"
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3"

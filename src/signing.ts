@@ -34,6 +34,7 @@
  */
 import type { HardCap, LeagueState, TradeWarning, Violation } from "./types.ts";
 import { fmt } from "./validate.ts";
+import { waiveSavings, type WaiveResult } from "./waive.ts";
 
 /** 2026-27 two-year-veteran minimum cap figure (see header). */
 export const TWO_YEAR_MINIMUM_CAP_FIGURE_2026_27 = 2_449_421;
@@ -67,6 +68,12 @@ export interface SigningOptions {
   buyoutApronThreshold?: number;
   /** Override the two-year minimum cap figure. */
   minimumCapFigure?: number;
+  /** Waive-to-sign path (0.24.0): waive this roster player on the
+   *  signing date first — dead money and the freed roster spot are
+   *  applied before the signing checks (e.g. waive non-guaranteed
+   *  Trayce Jackson-Davis before Jan 7, 2027 to fit a veteran
+   *  minimum under Toronto's hard cap). */
+  waivePlayerId?: string;
 }
 
 export interface SigningResult {
@@ -97,6 +104,8 @@ export interface SigningResult {
   violations: Violation[];
   warnings: TradeWarning[];
   explanation: string[];
+  /** The waive step applied first, when waivePlayerId was given. */
+  waivePath?: WaiveResult;
   approximate: true;
 }
 
@@ -141,9 +150,12 @@ export function checkSigning(
   const violations: Violation[] = [];
   const warnings: TradeWarning[] = [];
   const explanation: string[] = [];
-  const payrollBefore = team.payroll;
+  const waivePath = options.waivePlayerId
+    ? waiveSavings(state, team.id, options.waivePlayerId, date)
+    : undefined;
+  const payrollBefore = waivePath ? waivePath.payrollAfter : team.payroll;
   const payrollAfter = payrollBefore + capHit;
-  const rosterBefore = team.rosterCount;
+  const rosterBefore = waivePath ? waivePath.rosterAfter : team.rosterCount;
   const rosterAfter = rosterBefore + 1;
 
   // Route + triggered hard cap.
@@ -252,6 +264,11 @@ export function checkSigning(
     }
   }
 
+  if (waivePath) {
+    explanation.push(
+      `Waive-to-sign: waiving ${waivePath.playerName} on ${date} leaves ${fmt(waivePath.deadMoneyThisSeason)} dead money, saves ${fmt(waivePath.savings)}, payroll ${fmt(waivePath.payrollBefore)} → ${fmt(waivePath.payrollAfter)}, roster ${waivePath.rosterBefore} → ${waivePath.rosterAfter} before the signing.`,
+    );
+  }
   explanation.push(
     `${team.id} payroll ${fmt(payrollBefore)} (${apronStatus(payrollBefore, c)}${team.hardCap ? `, hard-capped at the ${team.hardCap} apron` : ""}), roster ${rosterBefore}/${maxRoster}.`,
     options.minimum
@@ -291,6 +308,7 @@ export function checkSigning(
     violations,
     warnings,
     explanation,
+    ...(waivePath ? { waivePath } : {}),
     approximate: true,
   };
 }

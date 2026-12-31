@@ -49,6 +49,38 @@ export interface ContractExtension {
  * particular `extensionEligible` is set only where a source names the
  * player as extension-eligible with the decision outstanding.
  */
+/**
+ * Current-season guarantee structure (0.24.0). The league-wide salary
+ * guarantee date is January 10: a standard contract still in force then
+ * is guaranteed for the remainder of the season (Uniform Player
+ * Contract, CBA Exhibit A ¶16(a)(iii)); to avoid the guarantee a player
+ * must clear the 48-hour waiver period before Jan 10, so the practical
+ * waive-by date is Jan 7. Individual contracts can set earlier trigger
+ * dates (Art. II §4(l)). Absence of this field means guarantee status
+ * is unknown — never asserted fully guaranteed.
+ */
+export interface ContractGuarantee {
+  /** Guarantee status for the current season as of `asOf`. */
+  status: "fully-guaranteed" | "partially-guaranteed" | "non-guaranteed";
+  /** Protected amount for the current season if waived before the
+   *  guarantee date (the floor the team still owes, on top of salary
+   *  already earned). 0 for a pure non-guaranteed deal; equals the
+   *  full salary when fully guaranteed. */
+  guaranteedAmount?: number;
+  /** ISO date the current-season salary becomes fully guaranteed
+   *  (2027-01-10 league-wide default). */
+  guaranteeDate?: string;
+  /** Last ISO date a waiver request can clear the 48-hour claim
+   *  period before `guaranteeDate` (2027-01-07 for Jan 10). */
+  waiveByDate?: string;
+  /** Guaranteed money in future seasons, where sourced. Absent =
+   *  unknown; future-season dead money is then not asserted. */
+  futureGuaranteedAmount?: number;
+  asOf?: string;
+  source?: string;
+  note?: string;
+}
+
 export interface PlayerContract {
   /** Seasons remaining including the current one. 1 = expiring. */
   yearsRemaining: number;
@@ -69,6 +101,8 @@ export interface PlayerContract {
    *  counted as played out; an earlier player-option/ETO year can bring
    *  free agency forward. */
   freeAgencyYear: number;
+  /** Current-season guarantee structure (0.24.0); absent = unknown. */
+  guarantee?: ContractGuarantee;
 }
 
 export type HealthStatus = "healthy" | "questionable" | "out" | "season-ending";

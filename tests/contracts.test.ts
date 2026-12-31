@@ -61,6 +61,13 @@ test("snapshot contract coverage: 433 of 436, gaps named, Poeltl terms", () => {
       totalValue: 84_084_000,
     },
     freeAgencyYear: 2030,
+    guarantee: {
+      status: "fully-guaranteed",
+      guaranteedAmount: 19_500_000,
+      asOf: "2026-12-31",
+      source:
+        "Not on Hoops Rumors Dec 31, 2026 non-guaranteed list — fully guaranteed for 2026/27; future seasons not asserted",
+    },
   });
   // Barrett is the expiring counterpoint; Quickley has three years, no
   // extension flag.

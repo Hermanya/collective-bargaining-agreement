@@ -6,6 +6,7 @@ import {
   type LineupFitResult,
 } from "./lineup.ts";
 import type { LeagueState, Player, Trade } from "./types.ts";
+import { waiveSavings } from "./waive.ts";
 
 /**
  * Problem-solved-per-team rationale (0.19.0). Herman's trigger
@@ -122,6 +123,15 @@ export interface TeamProblemSolved {
   /** Net ledger range, $M: solved minus created (low uses created
    *  high, high uses created low). Midpoint sign is the read. */
   netValueMillions: [number, number];
+  /** Guarantee-date levers (0.24.0): incoming non/partially guaranteed
+   *  contracts that can still be waived before their guarantee date,
+   *  with savings vs keeping — flexibility the headline salary hides. */
+  guaranteeLevers?: {
+    playerName: string;
+    guaranteeDate: string | null;
+    waiveByDate: string | null;
+    savingsIfWaived: number;
+  }[];
   /** Blocked-player / minutes-arbitrage signal (0.20.0). */
   blocked: BlockedTradeSignal;
 }
@@ -748,6 +758,24 @@ export function tradeRationale(
             ? `Net ledger for ${teamId}: solved ~${fmtRange(solvedValue)} vs created ~${fmtRange(createdCost)} — net ~${fmtRange(netValue)}; buying a bigger problem than it sells.`
             : `Net ledger for ${teamId}: solved ~${fmtRange(solvedValue)} vs created ~${fmtRange(createdCost)} — net ~${fmtRange(netValue)}; comparable problems, pick your poison.`;
 
+    const guaranteeLevers = incoming
+      .filter((p) => {
+        const g = p.contract?.guarantee;
+        return g && g.status !== "fully-guaranteed" && (!g.waiveByDate || state.date <= g.waiveByDate);
+      })
+      .map((p) => {
+        // Savings computed on the sending team's books (same salary/
+        // guarantee); the lever travels with the contract.
+        const sender = state.teams.find((t) => t.players.some((x) => x.id === p.id));
+        const r = sender ? waiveSavings(state, sender.id, p.id, state.date) : null;
+        return {
+          playerName: p.name,
+          guaranteeDate: p.contract!.guarantee!.guaranteeDate ?? null,
+          waiveByDate: p.contract!.guarantee!.waiveByDate ?? null,
+          savingsIfWaived: r?.savings ?? 0,
+        };
+      })
+      .filter((l) => l.savingsIfWaived > 250_000);
     const blocked = blockedTradeSignal(
       state,
       teamId,
@@ -777,6 +805,7 @@ export function tradeRationale(
       solvedValueMillions: solvedValue,
       createdCostMillions: createdCost,
       netValueMillions: netValue,
+      ...(guaranteeLevers.length ? { guaranteeLevers } : {}),
       blocked,
     });
 

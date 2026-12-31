@@ -21,6 +21,7 @@ mismatches, missing pick cells).
 | Draft rights | Basketball-Reference | stash list | Low |
 | Health | ESPN/CBS injury lists via FantasyEdge | status, return estimates | Medium |
 | Fit/standings | Basketball-Reference tables | mpg/usage/TS, records | Medium |
+| Guarantees (0.24.0) | Hoops Rumors non-guaranteed list + contract notes for exceptions | guarantee status/amount/date per contract | Low: one list page; 3d budget — Jan 7 waive-by / Jan 10 guarantee decisions must be picked up daily that week |
 | Defence (0.23.0) | Hoops Junkie 2-yr defensive RAPM leaderboard (5 pages, qualified only) | defensiveRapm2yr + rank | Low-medium: direct fetch bot-blocked (403), read public pages paced; 7d staleness budget |
 
 Every layer is **agent-transcribed from public pages**, not an API
@@ -49,7 +50,10 @@ A daily morning cron (goal-owned, cba goal workspace) runs:
    cursor not advanced) and caches checks <5 min apart.
 2. **Staleness gate**: `node tools/check-snapshot-staleness.mjs` —
    layer ages vs budgets (payrolls/rosters 3d, health 3d, standings
-   3d, restrictions 7d, fit 7d, picks 14d). Non-zero exit = refresh.
+   3d, guarantees 3d, restrictions 7d, defence 7d, fit 7d, picks 14d).
+   Around Jan 7-10 the guarantee layer is the decision: waive-by
+   Jan 7, salaries guarantee Jan 10 — refresh it daily that week
+   and apply waivers/guarantees as they are reported. Non-zero exit = refresh.
 3. **Transaction diff check**: material Shams posts plus reported
    transactions since the payroll layer date. Any verified material
    move not in the snapshot triggers a refresh even inside budget.

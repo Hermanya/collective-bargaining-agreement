@@ -669,6 +669,26 @@ of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
   search: completion DFS cannot find these shapes within a sane
   node budget.
 
+- **Guarantee dates + waive savings (0.24.0).** Current-season
+  guarantee structure in the snapshot (13 non-guaranteed + 10
+  partially guaranteed until the Jan 10, 2027 league guarantee date,
+  waive-by Jan 7; rest fully guaranteed for 2026/27 — Hoops Rumors
+  Dec 31, 2026 list, future-season guarantee not asserted).
+  `waiveSavings(state, teamId, playerId, date)` / MCP `waive_savings`
+  (13 tools): dead money (greater of earned-to-date and partial
+  protection if the 48-hour waiver period clears before Jan 10, full
+  salary after — Exhibit A ¶16(a)(iii), Art. VII §4(a)(1)(i)),
+  hard-cap room created, roster spot, stretch eligibility
+  (Art. VII §7(d)(6); in-season expiring deals cannot stretch).
+  `checkSigning` takes `waivePlayerId` for waive-to-sign paths.
+  Worked example: waiving Trayce Jackson-Davis ($2,406,205,
+  non-guaranteed per Spotrac-derived contract notes — Hoops Rumors'
+  list conflicts, labelled in metadata) on Dec 31, 2026 leaves
+  $1,009,500 dead money, saves $1,396,705, and makes DeMar DeRozan's
+  prorated veteran minimum fit under Toronto's hard cap immediately
+  instead of early February. Jan 8 is too late: the waiver clears
+  Jan 10 and the full salary guarantees. Setoff/buyout/claims not
+  modelled.
 - **Defence modelling (0.23.0).** 2-year defensive RAPM (Hoops
   Junkie, Dec 30, 2026; 230 of 436 snapshot players qualified,
   absence = unknown never zero) wired into lineup defensive roles
@@ -683,7 +703,7 @@ of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
   teammate-dependent and 1-decimal noisy — labelled everywhere.
 
 - **Future-year cap sheet (0.22.0).** `capSheet(state, teamId)` /
-  MCP `cap_sheet` (12 tools): committed base salaries, player count,
+  MCP `cap_sheet`: committed base salaries, player count,
   expirings and option years (counted as committed, listed
   separately), roster spots to fill at the minimum cap figure, and
   cap/tax/apron headroom by season under labelled flat and +5%/yr
@@ -859,7 +879,7 @@ Provenance and limits, plainly:
   $3.6M, Quickley $2.5M, Poeltl $0.5M, Sportsnet) as
   `Player.unlikelyBonuses`.
   Verify any single figure against a second source before relying on it.
-- **Not modelled**: guarantees/guarantee dates, mutual options (no mutual
+- **Not modelled**: future-season guarantee structure, mutual options (no mutual
   type in the option union), extensions signed before the 2025/26 league
   year as extension flags (their years and salaries are still in
   `salariesByYear`), cash already sent this season (assumed 0), buyout/setoff changes
@@ -1021,8 +1041,8 @@ and one sample fixture (`torontoWashingtonFixture()`).
 
 ## Deferred / simplified
 
-- Non-guaranteed salary counting (pre-January-10 guarantee rules), kicker
-  cap at maximum salary, partial guarantees in matching, moratorium
+- Partial guarantees in trade matching (guarantee dates/waive savings
+  modelled since 0.24.0), kicker cap at maximum salary, moratorium
   mechanics, offseason next-season-salary matching, sign-and-trade
   exception-type eligibility (which exceptions can fund a 3-year deal),
   and buyout/setoff dead-money changes (dead money is inside

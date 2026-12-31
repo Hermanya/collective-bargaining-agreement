@@ -36,7 +36,7 @@ test("GET describes the endpoint; OPTIONS answers CORS preflight", async () => {
   assert.equal(get.status, 200);
   const info = (await get.json()) as { name: string; tools: string[] };
   assert.equal(info.name, "collective-bargaining-agreement");
-  assert.equal(info.tools.length, 12);
+  assert.equal(info.tools.length, 13);
 
   const options = await handleCbaMcpRequest(
     new Request(URL_, { method: "OPTIONS" }),
@@ -71,6 +71,7 @@ test("initialize -> tools/list -> validate_trade -> league_snapshot", async () =
       "max_incoming_salary",
       "replay_validation",
       "validate_trade",
+      "waive_savings",
     ],
   );
 

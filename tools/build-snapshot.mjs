@@ -321,6 +321,46 @@ function parseNoteRestrictions(p) {
   }
 }
 
+// Guarantee overlay (0.24.0): Hoops Rumors non-guaranteed list
+// (updated Dec 31, 2026) + the Trayce Jackson-Davis contract-notes
+// exception. Listed players are non/partially guaranteed until the
+// Jan 10, 2027 league guarantee date (waive-by Jan 7); everyone else
+// with a modelled contract is fully guaranteed for 2026/27 only —
+// future-season guarantee is not asserted.
+const guaranteesData = JSON.parse(readFileSync(join(rawDir, "guarantees.json"), "utf8"));
+const guaranteeOverlay = new Map(
+  guaranteesData.players.map((r) => [`${r.teamId}:${norm(r.name)}`, r]),
+);
+const guaranteeCoverage = { nonGuaranteed: 0, partiallyGuaranteed: 0, fullyGuaranteed: 0, unmatched: [] };
+const usedGuarantees = new Set();
+function guaranteeFor(teamId, player) {
+  const key = `${teamId}:${norm(player.name)}`;
+  const r = guaranteeOverlay.get(key);
+  if (r) {
+    usedGuarantees.add(key);
+    if (r.status === "partially-guaranteed") guaranteeCoverage.partiallyGuaranteed += 1;
+    else guaranteeCoverage.nonGuaranteed += 1;
+    return {
+      status: r.status,
+      guaranteedAmount: r.guaranteedAmount,
+      guaranteeDate: guaranteesData.guaranteeDate,
+      waiveByDate: guaranteesData.waiveByDate,
+      asOf: guaranteesData.asOf,
+      source: r.teamId === "TOR"
+        ? "Fanspo/LD Sport/Reedoball contract notes (Spotrac-derived), Dec 31, 2026 — conflicts with Hoops Rumors list (Toronto: None); see metadata notes"
+        : "Hoops Rumors 2026/27 non-guaranteed contracts list, updated Dec 31, 2026",
+      ...(r.note ? { note: r.note } : {}),
+    };
+  }
+  guaranteeCoverage.fullyGuaranteed += 1;
+  return {
+    status: "fully-guaranteed",
+    guaranteedAmount: player.salary,
+    asOf: guaranteesData.asOf,
+    source: "Not on Hoops Rumors Dec 31, 2026 non-guaranteed list — fully guaranteed for 2026/27; future seasons not asserted",
+  };
+}
+
 const usedOverlay = new Set();
 const seenIds = new Map();
 const report = [];
@@ -349,7 +389,10 @@ for (const team of teams) {
     const incentive = incentivesOverlay.get(`${team.teamId}:${norm(p.name)}`);
     if (incentive) p.unlikelyBonuses = incentive.unlikelyBonuses;
     const contract = contractFor(team.teamId, p);
-    if (contract) p.contract = contract;
+    if (contract) {
+      contract.guarantee = guaranteeFor(team.teamId, p);
+      p.contract = contract;
+    }
     const health = healthFor(team.teamId, p);
     if (health) p.health = health;
     const fit = fitFor(team.teamId, p);
@@ -389,6 +432,11 @@ const unappliedRestrictions = unmatched.map((k) => {
   return `${r.name} (${r.teamId} per ${restrictions.asOf} tracker; not on that team's standard-contract roster — two-way or moved after the payroll snapshot, restriction not applied)`;
 });
 if (unmatched.length) console.warn("Unapplied restrictions:\n  " + unappliedRestrictions.join("\n  "));
+guaranteeCoverage.unmatched = guaranteesData.players
+  .filter((r) => !usedGuarantees.has(`${r.teamId}:${norm(r.name)}`))
+  .map((r) => `${r.name} (${r.teamId})`);
+if (guaranteeCoverage.unmatched.length)
+  console.warn("Unmatched guarantee listings (not on a standard-contract roster):\n  " + guaranteeCoverage.unmatched.join("\n  "));
 healthCoverage.unmatched = healthData.status
   .filter((h) => !usedHealthStatus.has(h))
   .map((h) => `${h.name} (${h.teamId}, ${h.status})`);
@@ -631,6 +679,7 @@ const meta = {
   healthAsOf: healthData.asOf,
   fitAsOf: fitPergame.asOf,
   defenceAsOf: defenceData.asOf,
+  guaranteesAsOf: guaranteesData.asOf,
   standingsAsOf: fitStandings.asOf,
   season: "2026-27",
   sources: [
@@ -713,6 +762,12 @@ const meta = {
       figuresAsOf: incentivesData.asOf,
     },
     {
+      name: "Hoops Rumors non-guaranteed contracts list",
+      url: "https://www.hoopsrumors.com/hoops-rumors-originals/",
+      provides: "2026/27 guarantee structure: every standard-contract player without a fully guaranteed salary (updated Dec 31, 2026), partial-guarantee amounts where stated. League guarantee date Jan 10, 2027, waive-by Jan 7. Trayce Jackson-Davis modelled non-guaranteed from Spotrac-derived contract notes (Fanspo/LD Sport/Reedoball) against the Hoops Rumors list — conflict labelled in notes.",
+      figuresAsOf: guaranteesData.asOf,
+    },
+    {
       name: "Hoops Rumors extension trackers",
       url: "https://www.hoopsrumors.com/2026/07/2026-27-nba-contract-extension-tracker.html",
       provides: "Signed extensions from the 2025/26 and 2026/27 league years (years, start season, reported total; maximum-salary totals are projections) and the unsigned rookie-scale extension-eligible list.",
@@ -735,6 +790,7 @@ const meta = {
     fit: `${fitCoverage.modelled} of ${totalPlayers} players with position/age/season-to-date minutes, usage, scoring and efficiency facts (${fitCoverage.withUsage} with usage rate) as of ${fitPergame.asOf}; gaps: ${fitCoverage.gaps.join(", ") || "none"}. Statistics, not ratings`,
     standings: `all 30 teams with record + conference rank as of ${fitStandings.asOf}`,
     unlikelyBonuses: `${incentivesData.players.length} players with sourced current-season unlikely bonuses modelled (Toronto only: Barrett, Quickley, Poeltl); all other teams' unlikely bonuses unmodelled, inside teamNotes.unmodelledPayroll`,
+    guarantees: `${guaranteeCoverage.nonGuaranteed} non-guaranteed + ${guaranteeCoverage.partiallyGuaranteed} partially guaranteed until Jan 10, 2027 (waive-by Jan 7); ${guaranteeCoverage.fullyGuaranteed} fully guaranteed for 2026/27 by absence from the Hoops Rumors Dec 31, 2026 list (future-season guarantee not asserted); unmatched listings: ${guaranteeCoverage.unmatched.join(", ") || "none"}`,
     cashSentThisSeason: "not modelled (assumed 0)",
   },
   accuracyTier:
@@ -760,6 +816,7 @@ const meta = {
     `Fit (0.11.0): position/age/games/minutes/points from Basketball-Reference per-game table and usage/true-shooting from the advanced table, games through Dec 24, 2026. Traded players' combined rows are omitted by the source transcription; the row for the player's snapshot team is used, else the unique/most-games row. Fit gaps (no stat row matched; fit omitted, never invented): ${fitCoverage.gaps.join(", ") || "none"}. Team mismatches vs Dec 31 payrolls: ${fitCoverage.teamMismatch.join("; ") || "none"}. Karl-Anthony Towns' four-year $220M Knicks extension (agreed Dec 24, official Dec 25, 2026; from 2027-28 through 2030-31, player option final year) is now in contract years/salaries as reported via RealGM/The Athletic (not team-disclosed); his trade restriction (not before Jun 24, 2027) is modelled from the JJNBA tracker. Trendon Watford's $2,845,883 salary became fully guaranteed Dec 30, 2026 (guarantee status only, no salary change).`,
     "Unlikely bonuses (0.16.0): Player.unlikelyBonuses carries sourced current-season unlikely Performance Bonuses (Toronto: Barrett $3.6M, Quickley $2.5M, Poeltl $0.5M, Sportsnet). Per the 2023 CBA they are excluded from Salary/matching (Art. VII §3(d)(1)) but included in Apron Team Salary (§2(e)(1)(i)), so apron payroll moves by salary + unlikelyBonuses when a player is traded. Other teams' unlikely bonuses are unmodelled and remain in teamNotes.unmodelledPayroll; a trade bringing in a player with unmodelled unlikely bonuses understates the receiver's payrollAfter. Team-related bonus reclassification on a change of teams is not modelled.",
     "Standings (0.11.0): Basketball-Reference homepage standings through Dec 30, 2026 games (site updated Dec 31 morning); conference rank 1-15 each conference. Toronto 14-19, 11th East; Boston leads the East 25-8, San Antonio the West 29-6.",
+    "Guarantees (0.24.0): current-season guarantee structure from the Hoops Rumors non-guaranteed list updated Dec 31, 2026 — 22 listed players matched to standard rosters (Cam Thomas, UTA, unmatched: not on Utah's standard roster in this snapshot), partial amounts as listed (Duncan Robinson $2M and Jabari Walker $250k from July 2026 Hoops Rumors reporting; Mo Bamba $500k after the Oct 19 step-up). Everyone else is modelled fully guaranteed for 2026/27 by absence from that list; future-season guarantee is unknown, not asserted. SOURCE CONFLICT — Trayce Jackson-Davis (TOR, $2,406,205): Spotrac-derived contract notes (Fanspo, LD Sport, Reedoball, KuzLAB) carry 'non-guaranteed, $0 guaranteed, fully guaranteed 1/10/27, team option exercised 6/29/26' and December reporting treats Jan 10 as a decision date, so he is modelled non-guaranteed; Hoops Rumors' list says Toronto has no non-guaranteed contracts and JJNBA/Basketball-Reference list him fully guaranteed. If that reading is right, waiving him saves $0. Trendon Watford became fully guaranteed Dec 30, 2026 and is modelled fully guaranteed.",
     "Facts compiled from public sources. Not affiliated with the NBA. Verify against a second source before relying on any single figure.",
   ],
 };
@@ -818,6 +875,7 @@ export interface SnapshotMeta {
   healthAsOf: string;
   fitAsOf: string;
   defenceAsOf: string;
+  guaranteesAsOf: string;
   standingsAsOf: string;
   season: string;
   sources: SnapshotSource[];
@@ -846,6 +904,7 @@ ${teams.map(teamLiteral).join("\n")}
 mkdirSync(join(root, "src/data"), { recursive: true });
 writeFileSync(join(root, "src/data/2026-27.ts"), out);
 console.log(`contracts: ${contractCoverage.modelled}/${totalPlayers} modelled, ${contractCoverage.exactSalaryMatch} exact salary matches, ${contractCoverage.withOptions} with options, ${contractCoverage.withExtension} extensions, ${contractCoverage.extensionEligible} extension-eligible, ${contractCoverage.expiring} expiring, gaps: ${contractCoverage.gaps.join(", ") || "none"}`);
+console.log(`guarantees: ${guaranteeCoverage.nonGuaranteed} non-guaranteed, ${guaranteeCoverage.partiallyGuaranteed} partially, ${guaranteeCoverage.fullyGuaranteed} fully (2026/27), unmatched: ${guaranteeCoverage.unmatched.join(", ") || "none"}`);
 console.log(`health: ${healthCoverage.statusModelled} with reported status (${healthCoverage.questionable} questionable, ${healthCoverage.out} out, ${healthCoverage.seasonEnding} season-ending), ${healthCoverage.historyModelled} with history, unmatched listings: ${healthCoverage.unmatched.join(", ") || "none"}`);
 console.log(`fit: ${fitCoverage.modelled}/${totalPlayers} modelled, ${fitCoverage.withUsage} with usage, gaps: ${fitCoverage.gaps.join(", ") || "none"}`);
 console.log(`Wrote src/data/2026-27.ts: 30 teams, ${totalPlayers} players, ${kickers} kickers, ${minimums} minimums, ${restricted} restricted, ${tpes} TPEs, ${totalHeldPicks} held + ${totalConditionalPicks} conditional picks, ${totalDraftRights} draft rights, ${twoWayTotal} two-ways`);

@@ -31,6 +31,7 @@ import { capSheet, type CapSheetOptions } from "./capsheet.ts";
 import { REPLAY_SUMMARY, REPLAY_VALIDATION } from "./replay.ts";
 import type { LeagueState, SeasonConstants, Trade } from "./types.ts";
 import { checkSigning, type SigningOptions } from "./signing.ts";
+import { guaranteeLevers, waiveSavings } from "./waive.ts";
 import { fmt, maxIncomingSalary, validateTrade } from "./validate.ts";
 import {
   AGE_CURVE_CONSTANTS,
@@ -44,7 +45,7 @@ import {
 
 export const SERVER_INFO = {
   name: "collective-bargaining-agreement",
-  version: "0.23.1",
+  version: "0.24.0",
 } as const;
 
 export type ToolResult = {
@@ -670,7 +671,7 @@ export const TOOLS = [
   {
     name: "check_signing",
     description:
-      "Free-agent signing check (not a trade): can a team sign a player on a given date, and from what date does it fit? On the built-in 2026-27 snapshot unless you pass your own state. Pass options.teamId ('TOR') plus minimum: true for a one-year veteran-minimum signing (cap charge is the two-year minimum figure $2,449,421, prorated by days remaining in the regular season, via the Minimum Player Salary Exception), or salary (annual dollars), and/or a declared exception {kind: non-taxpayer-mle|taxpayer-mle|room|bae, amount} which triggers its hard cap (first apron; taxpayer-mle second). Checks roster spot (15 max), hard-cap room with exact shortfall, apron status before/after, route (cap-room / minimum-exception / declared exception), prorated cap hit and payroll after. When a hard cap blocks the signing, earliestFitDate gives the first date the prorated hit fits under it. Optional waivedPlayerSalary applies the buyout-market restriction (above-first-apron teams cannot sign a player waived this season whose prior salary exceeded the non-taxpayer MLE; threshold approximate, overridable). Worked example: Toronto signing DeMar DeRozan at the veteran minimum on 2026-12-30 is illegal — $963,598 of hard-cap room vs a ~$1.45M prorated hit, earliest fit early Feb 2027. Snapshot payrolls are Dec 6, 2026-sourced; outputs are labelled approximate.",
+      "Free-agent signing check (not a trade): can a team sign a player on a given date, and from what date does it fit? On the built-in 2026-27 snapshot unless you pass your own state. Pass options.teamId ('TOR') plus minimum: true for a one-year veteran-minimum signing (cap charge is the two-year minimum figure $2,449,421, prorated by days remaining in the regular season, via the Minimum Player Salary Exception), or salary (annual dollars), and/or a declared exception {kind: non-taxpayer-mle|taxpayer-mle|room|bae, amount} which triggers its hard cap (first apron; taxpayer-mle second). Checks roster spot (15 max), hard-cap room with exact shortfall, apron status before/after, route (cap-room / minimum-exception / declared exception), prorated cap hit and payroll after. When a hard cap blocks the signing, earliestFitDate gives the first date the prorated hit fits under it. Optional waivedPlayerSalary applies the buyout-market restriction (above-first-apron teams cannot sign a player waived this season whose prior salary exceeded the non-taxpayer MLE; threshold approximate, overridable). Worked example: Toronto signing DeMar DeRozan at the veteran minimum on 2026-12-30 is illegal — $963,598 of hard-cap room vs a ~$1.45M prorated hit, earliest fit early Feb 2027. Waive-to-sign path (0.24.0): options.waivePlayerId waives a roster player first — waiving non-guaranteed Trayce Jackson-Davis before Jan 7, 2027 makes the DeRozan minimum fit immediately. Snapshot payrolls are Dec 6, 2026-sourced with verified transactions applied Dec 31; outputs are labelled approximate.",
     inputSchema: {
       type: "object",
       properties: {
@@ -691,6 +692,7 @@ export const TOOLS = [
               required: ["kind", "amount"],
             },
             waivedPlayerSalary: { ...money, description: "Prior salary if waived this season (buyout-market apron check)." },
+            waivePlayerId: { type: "string", description: "Waive-to-sign (0.24.0): waive this roster player on the signing date first; dead money + freed spot applied before checks. E.g. 'trayce-jackson-davis' before 2027-01-07." },
           },
           required: ["teamId"],
         },
@@ -713,6 +715,21 @@ export const TOOLS = [
             seasons: { type: "integer", description: "Seasons including current. Default 4." },
           },
         },
+      },
+      required: ["teamId"],
+    },
+  },
+  {
+    name: "waive_savings",
+    description:
+      "Waive savings + guarantee dates (0.24.0): what waiving a player on a date actually saves — dead money (greater of salary earned to date and partial-guarantee protection, if the 48-hour waiver period clears before the Jan 10, 2027 league guarantee date; full salary on/after it), cap/hard-cap room created, roster spot, stretch eligibility (Art. VII \u00a77(d)(6): in-season expiring deals cannot stretch). Guarantee structure is in the snapshot: 13 non-guaranteed + 10 partially guaranteed until Jan 10, 2027 (waive-by Jan 7), everyone else fully guaranteed for 2026/27 (Hoops Rumors Dec 31, 2026 list; Trayce Jackson-Davis modelled non-guaranteed from Spotrac-derived contract notes against that list — conflict labelled in league_snapshot metadata). Omit playerId to list a team's upcoming guarantee-date levers with savings. Worked example: Toronto waiving Jackson-Davis ($2,406,205, non-guaranteed) on 2026-12-31 leaves ~$1.01M dead money, saves ~$1.40M, hard-cap room $963,598 \u2192 ~$2.36M — enough for DeRozan's prorated minimum via check_signing waivePlayerId. Not modelled: setoff, buyout negotiation, waiver claims.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        state: leagueStateSchema,
+        teamId: { type: "string", description: "Team id, e.g. 'TOR'.", examples: ["TOR"] },
+        playerId: { type: "string", description: "Player id, e.g. 'trayce-jackson-davis'. Omit for the team's guarantee levers.", examples: ["trayce-jackson-davis"] },
+        date: { type: "string", description: "ISO waiver-request date. Default: state/snapshot date.", examples: ["2026-12-31"] },
       },
       required: ["teamId"],
     },
@@ -757,7 +774,8 @@ function explainRules() {
       "Snapshot draft rights are the Basketball-Reference active stash list (49 rights, 20 teams); historical/retired rights are omitted by that source. Two-way players are itemised by name from the Dec 6 cap sheets.",
       "Snapshot health (0.10.0): current reported status for 97 of 436 players as of Dec 24, 2026 (ESPN/CBS injury lists via FantasyEdge, cross-checked; day-to-day = questionable, out-for-season = season-ending; return dates are reported estimates/earliest dates) plus 3-season games-missed history for the top 100 salaries (Basketball-Reference games played; missed = 82 - played, any reason). No health entry = unknown, never asserted healthy. See league_snapshot metadata coverage.health.",
       "Snapshot fit + standings (0.11.0): position/age/games/minutes/usage/points/true-shooting for 416 of 436 players (Basketball-Reference per-game/advanced tables through Dec 24, 2026; gaps are players with no stat row, named in metadata — e.g. Jimmy Butler, Kristaps Porzingis) and record + conference rank for all 30 teams (Basketball-Reference standings, Dec 24, 2026). Statistics, not ratings: no composite player value is bundled. Karl-Anthony Towns' Dec 24 extension is not in the snapshot (contract tables predate it); the weekly refresh picks it up.",
-      "Prototype, not legal or cap advice. Deferred: executable pick-conveyance chains, buyout/setoff dead-money changes, non-guaranteed salary counting, moratorium mechanics.",
+      "Guarantees/waivers (0.24.0): Jan 10, 2027 league guarantee date (Exhibit A \u00b616(a)(iii)), waive-by Jan 7 (48-hour waiver period, By-Laws \u00a7\u00a75.03-5.04); dead money = greater of earned-to-date and partial protection before the date, full salary after (Art. VII \u00a74(a)(1)(i)); stretch Art. VII \u00a77(d)(6) — in-season expiring deals cannot stretch. waive_savings tool + check_signing waivePlayerId path. Snapshot: 13 non-guaranteed + 10 partially guaranteed (Hoops Rumors Dec 31, 2026; TJD conflict labelled), rest fully guaranteed 2026/27, future-season guarantee unknown.",
+      "Prototype, not legal or cap advice. Deferred: executable pick-conveyance chains, buyout/setoff dead-money changes, moratorium mechanics.",
     ],
     valueModel: {
       constants: VALUE_MODEL_CONSTANTS,
@@ -1037,6 +1055,20 @@ export function callTool(name: string, args: Record<string, unknown> | undefined
           options?: CapSheetOptions;
         };
         return result(capSheet(fullState(state), teamId, options ?? {}));
+      }
+      case "waive_savings": {
+        const { state, teamId, playerId, date } = args as {
+          state?: Partial<LeagueState>;
+          teamId: string;
+          playerId?: string;
+          date?: string;
+        };
+        const full = fullState(state);
+        return result(
+          playerId
+            ? waiveSavings(full, teamId, playerId, date)
+            : { teamId, date: date ?? full.date, levers: guaranteeLevers(full, teamId, date) },
+        );
       }
       case "check_signing": {
         const { state, options } = args as {
