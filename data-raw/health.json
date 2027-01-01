@@ -1,6 +1,6 @@
 {
  "asOf": "2026-12-31",
- "notes": "Current reported status transcribed Dec 31, 2026 from FantasyEdge injury report (ESPN + CBS Sports return dates, report as of Dec 31 9:23 AM ET). Day-to-day listings map to questionable; out-for-season listings map to season-ending. Expected return dates are the sources' estimated/earliest return dates, not promises. Notable overrides use team/reporter language (Kawhi Leonard, Scottie Barnes, Anthony Edwards). Damian Lillard returned Dec 29 and Jakob Poeltl Dec 26; both removed. Anthony Davis, Draymond Green, Kristaps Porzingis and Moses Moody carry their pre-trade teams (WAS/GSW) because the Dec 29 Davis trade was agreed but not yet official on Dec 31. Goga Bitadze: ruptured left pectoral tendon, out for season; Orlando granted a $3,804,348 disabled player exception Dec 29 (not modelled as a trade exception). History: games played per completed season 2023-24/2024-25/2025-26 for the top 100 snapshot salaries, transcribed from Basketball-Reference season tables; gamesMissed = 82 - gamesPlayed, counting games not played for any reason.",
+ "notes": "Current reported status transcribed Dec 31, 2026 from FantasyEdge injury report (ESPN + CBS Sports return dates, report as of Dec 31 9:23 AM ET). Day-to-day listings map to questionable; out-for-season listings map to season-ending. Expected return dates are the sources' estimated/earliest return dates, not promises. Notable overrides use team/reporter language (Kawhi Leonard, Scottie Barnes, Anthony Edwards). Damian Lillard returned Dec 29 and Jakob Poeltl Dec 26; both removed. Anthony Davis (GSW), Draymond Green, Kristaps Porzingis and Moses Moody (WAS) carry their post-trade teams; the Davis trade became official Dec 31, 2026. Goga Bitadze: ruptured left pectoral tendon, out for season; Orlando granted a $3,804,348 disabled player exception Dec 29 (not modelled as a trade exception). History: games played per completed season 2023-24/2024-25/2025-26 for the top 100 snapshot salaries, transcribed from Basketball-Reference season tables; gamesMissed = 82 - gamesPlayed, counting games not played for any reason. Jan 1, 2027 override: Brandin Podziemski upgraded questionable (left hip) to out, left oblique strain, at least two weeks (ESPN Dec 31); rest of list as transcribed Dec 31. Porzingis buyout reported close to finalizing Jan 1 (ESPN) but not official — not applied; he remains WAS/out.",
  "statusSource": "ESPN/CBS Sports injury lists via FantasyEdge, Dec 31, 2026",
  "status": [
   {
@@ -719,9 +719,11 @@
   {
    "name": "Brandin Podziemski",
    "teamId": "GSW",
-   "status": "questionable",
-   "injury": "left hip issue; MRI scheduled (left Dec 30 game)",
-   "expectedReturn": "2027-01-02"
+   "status": "out",
+   "injury": "left oblique strain; out at least two weeks (injured Dec 30 vs Houston)",
+   "expectedReturn": "2027-01-15",
+   "since": "2026-12-30",
+   "source": "ESPN (Anthony Slater / Shams Charania) Dec 31, 2026; earliest return Jan 15 per ESPN injury listing"
   },
   {
    "name": "Tari Eason",

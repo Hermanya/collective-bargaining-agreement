@@ -31,8 +31,9 @@ test("snapshot health coverage: 100 status, 100 history, none asserted healthy",
   assert.equal(all.length, 434);
   const withStatus = all.filter((p) => p.health?.status);
   assert.equal(withStatus.length, 100); // Vukcevic waived Dec 31
-  assert.equal(withStatus.filter((p) => p.health!.status === "questionable").length, 24);
-  assert.equal(withStatus.filter((p) => p.health!.status === "out").length, 71);
+  // Jan 1, 2027: Podziemski questionable -> out (oblique strain).
+  assert.equal(withStatus.filter((p) => p.health!.status === "questionable").length, 23);
+  assert.equal(withStatus.filter((p) => p.health!.status === "out").length, 72);
   assert.equal(withStatus.filter((p) => p.health!.status === "season-ending").length, 5);
   // Absence of a listing is unknown, never healthy.
   assert.equal(all.filter((p) => p.health?.status === "healthy").length, 0);

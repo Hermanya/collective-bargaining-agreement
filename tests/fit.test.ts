@@ -22,21 +22,21 @@ const state = leagueSnapshot2026_27();
 const player = (teamId: string, id: string): Player =>
   state.teams.find((t) => t.id === teamId)!.players.find((p) => p.id === id)!;
 
-test("snapshot fit coverage: 415 of 434 with facts, gaps named, standings all 30", () => {
+test("snapshot fit coverage: 416 of 434 with facts, gaps named, standings all 30", () => {
   const all = state.teams.flatMap((t) => t.players);
   assert.equal(all.length, 434);
   const withFit = all.filter((p) => p.fit);
-  assert.equal(withFit.length, 415);
-  assert.equal(withFit.filter((p) => p.fit!.usageRate !== undefined).length, 415);
-  assert.equal(withFit.filter((p) => p.fit!.age !== undefined).length, 415);
-  assert.equal(withFit.filter((p) => p.fit!.position).length, 415);
+  assert.equal(withFit.length, 416);
+  assert.equal(withFit.filter((p) => p.fit!.usageRate !== undefined).length, 416);
+  assert.equal(withFit.filter((p) => p.fit!.age !== undefined).length, 416);
+  assert.equal(withFit.filter((p) => p.fit!.position).length, 416);
   // Gaps are players with no stat row (not yet played), named in metadata.
-  assert.match(String(LEAGUE_2026_27_SNAPSHOT_META.coverage.fit), /415 of 434/);
+  assert.match(String(LEAGUE_2026_27_SNAPSHOT_META.coverage.fit), /416 of 434/);
   assert.match(LEAGUE_2026_27_SNAPSHOT_META.notes.join("\n"), /Jimmy Butler \(GSW\)/);
   assert.match(LEAGUE_2026_27_SNAPSHOT_META.notes.join("\n"), /Karl-Anthony Towns.*extension \(agreed Dec 24, official Dec 25/);
-  // Spot checks against published tables (Dec 24, 2026).
+  // Spot checks against published tables (Dec 31, 2026).
   // DeRozan was waived by Denver Dec 28, 2026 and is no longer in the
-  // snapshot; Klay Thompson carries the same 21.5% usage spot check.
+  // snapshot; Klay Thompson carries the usage spot check.
   const klay = player("MIA", "klay-thompson");
   assert.deepEqual(
     {
@@ -47,7 +47,7 @@ test("snapshot fit coverage: 415 of 434 with facts, gaps named, standings all 30
       usageRate: klay.fit!.usageRate,
       pointsPerGame: klay.fit!.pointsPerGame,
     },
-    { position: "SF", age: 36, games: 29, minutesPerGame: 24.8, usageRate: 21.5, pointsPerGame: 14.2 },
+    { position: "SF", age: 36, games: 33, minutesPerGame: 24.6, usageRate: 21.4, pointsPerGame: 13.7 },
   );
   const barnes = player("TOR", "scottie-barnes");
   assert.equal(barnes.fit!.age, 25);
@@ -181,10 +181,10 @@ test("evaluate fit summary: usage/minutes/position depth, descriptive", () => {
     ],
   });
   const tor = evaluation.teams.find((t) => t.teamId === "TOR")!;
-  assert.equal(tor.fit.usageIn, 21.5);
-  assert.equal(tor.fit.usageOut, 26.6);
-  assert.equal(tor.fit.netUsage, -5.1);
-  assert.ok(tor.fit.notes.some((n) => n.includes("usage 21.5")));
+  assert.equal(tor.fit.usageIn, 21.4);
+  assert.equal(tor.fit.usageOut, 27.5);
+  assert.equal(tor.fit.netUsage, -6.1);
+  assert.ok(tor.fit.notes.some((n) => n.includes("usage 21.4")));
   assert.ok(evaluation.explanation.some((line) => line.startsWith("Fit: TOR")));
 });
 

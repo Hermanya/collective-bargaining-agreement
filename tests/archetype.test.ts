@@ -27,7 +27,9 @@ test("archetype classification: known profiles", () => {
   assert.equal(classifyArchetype(player("MEM", "cameron-boozer")).archetype, "young-cornerstone");
   assert.equal(classifyArchetype(player("MIA", "klay-thompson")).archetype, "secondary-scorer");
   const bridges = classifyArchetype(player("NYK", "mikal-bridges"));
-  assert.equal(bridges.archetype, "three-and-d-wing");
+  // Dec 31, 2026 fit refresh: Bridges at 17.7% usage / 53.8% TS
+  // no longer clears the 3&D efficiency bar — rotation player.
+  assert.equal(bridges.archetype, "rotation-player");
   assert.ok(bridges.tags.includes("salary-tier-mismatch"), "Bridges paid above role tier");
   assert.equal(classifyArchetype(player("TOR", "rj-barrett")).archetype, "secondary-scorer");
   assert.ok(classifyArchetype(player("TOR", "rj-barrett")).tags.includes("expiring-ballast"));

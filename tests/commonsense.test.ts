@@ -195,10 +195,11 @@ test("default surplus constants are published and caller values win", () => {
 test("0.12.1: Barrett gross lands in the low-20s", () => {
   const barrett = player("TOR", "rj-barrett");
   const profile = defaultSurplusProfile(barrett)!;
-  // Compounding inefficiency: 52.1% TS vs 57.5% mean is a ~0.76
-  // factor, not the old linear 0.88.
-  assert.ok(profile.efficiencyFactor < 0.8, profile.detail);
-  assert.ok(profile.efficiencyFactor > 0.7, profile.detail);
+  // Compounding inefficiency: Dec 31, 2026 fit refresh has Barrett
+  // at 53.5% TS vs 57.5% mean — efficiency factor ~0.85, still
+  // compounding below the old linear reading; gross stays low-20s.
+  assert.ok(profile.efficiencyFactor < 0.9, profile.detail);
+  assert.ok(profile.efficiencyFactor > 0.8, profile.detail);
   // History availability: 73 missed over 3 seasons = 70% play rate
   // vs ~85% baseline.
   assert.ok(profile.availabilityFactor > 0.8, profile.detail);
