@@ -88,16 +88,38 @@ const sinceIso =
 const since = new Date(sinceIso);
 
 async function fetchJson(url) {
-  const res = await fetch(url, {
-    headers: { "user-agent": "collective-bargaining-agreement snapshot poller" },
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (res.status === 429) {
-    const retry = Number(res.headers.get("retry-after") ?? 0);
-    throw new Error(`rate limited (429), retry-after ${retry || "?"}s`);
+  // connection: close + retry: undici keep-alive reuse through this
+  // VM's egress proxy dies on the second request (UND_ERR_SOCKET,
+  // "other side closed" — diagnosed Jan 1, 2027, after the poller
+  // failed Dec 31 + Jan 1 while curl succeeded). One fresh socket
+  // per request, and a socket error still gets two more tries.
+  let lastErr;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(url, {
+        headers: {
+          "user-agent": "collective-bargaining-agreement snapshot poller",
+          connection: "close",
+        },
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (res.status === 429) {
+        const retry = Number(res.headers.get("retry-after") ?? 0);
+        throw new Error(`rate limited (429), retry-after ${retry || "?"}s`);
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
+      return res.json();
+    } catch (err) {
+      lastErr = err;
+      const code = err?.cause?.code;
+      if (!code) throw err; // HTTP/429 errors above: no retry
+      if (attempt < 2)
+        await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+    }
   }
-  if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
-  return res.json();
+  throw new Error(
+    `${lastErr.message} (${lastErr.cause?.code ?? "network"}, 3 attempts)`,
+  );
 }
 
 try {
