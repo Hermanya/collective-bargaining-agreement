@@ -1,6 +1,6 @@
 {
  "asOf": "2026-12-31",
- "notes": "tradeEligibleDate = cannot be traded before this date. noTradeClause includes formal NTC and implicit 1-year veto rights (modelled the same: consent required). aggregationLockedUntil = cannot be combined with other players until this date. poisonPillIncomingSalary from Hoops Rumors Nov 5, 2026 table. restrictedDestinations = team ids the player cannot be traded to (matched offer sheet). Transcribed from JJNBA tracker updated Dec 27, 2026 (58 players), re-checked Dec 31, 2026 (59 players; Daeqwon Plowden 1-year veto added; no Davis/Green/Porzingis/Moody entries — that trade was agreed Dec 29 but not yet official, so no aggregation locks are modelled for them yet). Naji Marshall (DAL) dropped off the JJNBA list in the Dec 27 update; his Feb 2, 2027 date remains modelled from the Sports Bugle cap-sheet note (extension signed Aug 2, 2026) — sources disagree, the more restrictive reading is kept.",
+ "notes": "tradeEligibleDate = cannot be traded before this date. noTradeClause includes formal NTC and implicit 1-year veto rights (modelled the same: consent required). aggregationLockedUntil = cannot be combined with other players until this date. poisonPillIncomingSalary from Hoops Rumors Nov 5, 2026 table. restrictedDestinations = team ids the player cannot be traded to (matched offer sheet). Transcribed from JJNBA tracker updated Dec 27, 2026 (58 players), re-checked Dec 31, 2026 (59 players; Daeqwon Plowden 1-year veto added; Davis/Green/Porzingis/Moody aggregation locks added Dec 31, 2026 when the WAS/GSW trade became official (two-month locks to Mar 2, 2027, past the Feb 11 deadline; solo trades unaffected)). Naji Marshall (DAL) dropped off the JJNBA list in the Dec 27 update; his Feb 2, 2027 date remains modelled from the Sports Bugle cap-sheet note (extension signed Aug 2, 2026) — sources disagree, the more restrictive reading is kept.",
  "players": [
   {
    "name": "Neemias Queta",
@@ -313,6 +313,26 @@
    "teamId": "SAC",
    "noTradeClause": true,
    "notes": "1-year veto (JJNBA tracker updated Dec 31, 2026)"
+  },
+  {
+   "name": "Anthony Davis",
+   "teamId": "GSW",
+   "aggregationLockedUntil": "2027-03-02"
+  },
+  {
+   "name": "Draymond Green",
+   "teamId": "WAS",
+   "aggregationLockedUntil": "2027-03-02"
+  },
+  {
+   "name": "Kristaps Porzingis",
+   "teamId": "WAS",
+   "aggregationLockedUntil": "2027-03-02"
+  },
+  {
+   "name": "Moses Moody",
+   "teamId": "WAS",
+   "aggregationLockedUntil": "2027-03-02"
   }
  ],
  "sources": [

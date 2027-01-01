@@ -165,7 +165,7 @@ test("incoming unlikely bonuses raise receiver apron payroll but not matching", 
   assert.equal(r.resultingPayrolls["BBB"], 178_000_000);
 });
 
-test("snapshot carries sourced Toronto unlikely bonuses only", () => {
+test("snapshot carries sourced unlikely bonuses only (Toronto + Moody)", () => {
   const s = leagueSnapshot2026_27();
   const tor = s.teams.find((t) => t.id === "TOR")!;
   const byId = new Map(tor.players.map((p) => [p.id, p.unlikelyBonuses]));
@@ -173,5 +173,6 @@ test("snapshot carries sourced Toronto unlikely bonuses only", () => {
   assert.equal(byId.get("immanuel-quickley"), 2_500_000);
   assert.equal(byId.get("jakob-poeltl"), 500_000);
   const modelled = s.teams.flatMap((t) => t.players).filter((p) => p.unlikelyBonuses);
-  assert.equal(modelled.length, 3);
+  assert.equal(modelled.length, 4);
+  assert.equal(modelled.find((p) => p.id === "moses-moody")!.unlikelyBonuses, 500_000);
 });

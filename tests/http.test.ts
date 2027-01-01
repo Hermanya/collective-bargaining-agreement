@@ -85,7 +85,7 @@ test("initialize -> tools/list -> validate_trade -> league_snapshot", async () =
       trade: {
         sides: [
           { teamId: "TOR", outgoingPlayerIds: ["jakob-poeltl", "rj-barrett"] },
-          { teamId: "WAS", outgoingPlayerIds: ["anthony-davis"] },
+          { teamId: "GSW", outgoingPlayerIds: ["anthony-davis"] },
         ],
       },
     },

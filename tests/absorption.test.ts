@@ -36,10 +36,10 @@ test("Barrett absorption: only CHA's LaMelo exception fits, exact payrolls", () 
   assert.equal(tor.createdTradeExceptions[0]?.amount, 29_616_071);
 });
 
-test("snapshot TPE inventory: 67 exceptions, origin + createdDate, December derived", () => {
+test("snapshot TPE inventory: 68 exceptions, origin + createdDate, December derived", () => {
   const s = leagueSnapshot2026_27();
   const all = s.teams.flatMap((t) => t.tradeExceptions ?? []);
-  assert.equal(all.length, 67);
+  assert.equal(all.length, 68);
   assert.ok(all.every((e) => e.origin && e.createdDate && e.expires));
   const tor = teamAbsorptionInventory(s, "TOR");
   assert.equal(tor.exceptions[0]?.id, "tor-tpe-ochai-agbaji");

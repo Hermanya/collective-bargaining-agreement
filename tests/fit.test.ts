@@ -22,16 +22,16 @@ const state = leagueSnapshot2026_27();
 const player = (teamId: string, id: string): Player =>
   state.teams.find((t) => t.id === teamId)!.players.find((p) => p.id === id)!;
 
-test("snapshot fit coverage: 416 of 436 with facts, gaps named, standings all 30", () => {
+test("snapshot fit coverage: 415 of 434 with facts, gaps named, standings all 30", () => {
   const all = state.teams.flatMap((t) => t.players);
-  assert.equal(all.length, 436);
+  assert.equal(all.length, 434);
   const withFit = all.filter((p) => p.fit);
-  assert.equal(withFit.length, 416);
-  assert.equal(withFit.filter((p) => p.fit!.usageRate !== undefined).length, 416);
-  assert.equal(withFit.filter((p) => p.fit!.age !== undefined).length, 416);
-  assert.equal(withFit.filter((p) => p.fit!.position).length, 416);
+  assert.equal(withFit.length, 415);
+  assert.equal(withFit.filter((p) => p.fit!.usageRate !== undefined).length, 415);
+  assert.equal(withFit.filter((p) => p.fit!.age !== undefined).length, 415);
+  assert.equal(withFit.filter((p) => p.fit!.position).length, 415);
   // Gaps are players with no stat row (not yet played), named in metadata.
-  assert.match(String(LEAGUE_2026_27_SNAPSHOT_META.coverage.fit), /416 of 436/);
+  assert.match(String(LEAGUE_2026_27_SNAPSHOT_META.coverage.fit), /415 of 434/);
   assert.match(LEAGUE_2026_27_SNAPSHOT_META.notes.join("\n"), /Jimmy Butler \(GSW\)/);
   assert.match(LEAGUE_2026_27_SNAPSHOT_META.notes.join("\n"), /Karl-Anthony Towns.*extension \(agreed Dec 24, official Dec 25/);
   // Spot checks against published tables (Dec 24, 2026).

@@ -1,7 +1,7 @@
 # Snapshot refresh — pipeline audit and daily cadence (0.22.0)
 
 Herman, Dec 30, 2026: "find a way to stay on top of roster data and
-contracts. They seem to change daily." The Dec 29 Davis WAS→GSW trade
+contracts. They seem to change daily." The Dec 29 Davis WAS→GSW trade (official Dec 31, applied in 0.26.1)
 landed in a snapshot whose payroll layer dated to Dec 6. This doc is
 the audit and the operating procedure.
 

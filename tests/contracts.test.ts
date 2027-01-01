@@ -27,24 +27,24 @@ const player = (teamId: string, playerId: string): Player => {
   return found;
 };
 
-test("snapshot contract coverage: 433 of 436, gaps named, Poeltl terms", () => {
+test("snapshot contract coverage: 432 of 434, gaps named, Poeltl terms", () => {
   const all = state.teams.flatMap((t) => t.players);
-  assert.equal(all.length, 436);
+  assert.equal(all.length, 434);
   const modelled = all.filter((p) => p.contract);
-  assert.equal(modelled.length, 433);
+  assert.equal(modelled.length, 432);
   const gaps = all.filter((p) => !p.contract).map((p) => p.name).sort();
-  assert.deepEqual(gaps, ["Dylan Cardwell", "Quenton Jackson", "Tristan Vukcevic"]);
+  assert.deepEqual(gaps, ["Dylan Cardwell", "Quenton Jackson"]); // Vukcevic waived Dec 31
   assert.equal(modelled.filter((p) => p.contract!.options?.length).length, 214);
   assert.equal(modelled.filter((p) => p.contract!.extension).length, 51);
   assert.equal(modelled.filter((p) => p.contract!.extensionEligible).length, 14);
-  assert.equal(modelled.filter((p) => p.contract!.yearsRemaining <= 1).length, 113);
+  assert.equal(modelled.filter((p) => p.contract!.yearsRemaining <= 1).length, 112);
   for (const p of modelled) {
     assert.equal(p.contract!.salariesByYear!.length, p.contract!.yearsRemaining, p.id);
     assert.equal(p.contract!.freeAgencyYear, 2026 + p.contract!.yearsRemaining, p.id);
   }
   assert.match(
     String(LEAGUE_2026_27_SNAPSHOT_META.coverage.contractYearsAndOptions),
-    /433 of 436/,
+    /432 of 434/,
   );
 
   // Poeltl: opt-in-and-extend signed July 2025. 2026-27 player option
@@ -262,8 +262,9 @@ test("generation: Poeltl extension discount drops him down Toronto's feed", () =
   // inserts Barrett->CHA and Poeltl->MEM (absorption, #21) routes:
   // the sell-shaped Poeltl->MEM is #20. 0.26.0 sign-and-trade
   // seeds + standings-slot pick repricing insert one more route
-  // above him: #21.
-  assert.equal(poeltlMem, 20, `Poeltl->MEM at #${poeltlMem + 1}, expected #21`);
+  // above him: #21. 0.26.1 Davis trade applied (GSW/WAS rosters and
+  // payrolls move): one more route above him, #22.
+  assert.equal(poeltlMem, 21, `Poeltl->MEM at #${poeltlMem + 1}, expected #22`);
   const poeltl = feed.trades.find((t) => t.headline.playerId === "jakob-poeltl")!;
   assert.deepEqual(poeltl.headline.contract, {
     yearsRemaining: 4,

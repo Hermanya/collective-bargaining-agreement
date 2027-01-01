@@ -1005,8 +1005,8 @@
         },
         {
           "conditional": 0,
-          "description": "Own",
-          "held": 1,
+          "description": "Own; GOS unprotected (Dec 31, 2026 Davis trade)",
+          "held": 2,
           "round": 1,
           "year": 2032
         },

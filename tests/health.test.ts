@@ -26,13 +26,13 @@ const player = (teamId: string, playerId: string): Player => {
   return found;
 };
 
-test("snapshot health coverage: 101 status, 100 history, none asserted healthy", () => {
+test("snapshot health coverage: 100 status, 100 history, none asserted healthy", () => {
   const all = state.teams.flatMap((t) => t.players);
-  assert.equal(all.length, 436);
+  assert.equal(all.length, 434);
   const withStatus = all.filter((p) => p.health?.status);
-  assert.equal(withStatus.length, 101);
+  assert.equal(withStatus.length, 100); // Vukcevic waived Dec 31
   assert.equal(withStatus.filter((p) => p.health!.status === "questionable").length, 24);
-  assert.equal(withStatus.filter((p) => p.health!.status === "out").length, 72);
+  assert.equal(withStatus.filter((p) => p.health!.status === "out").length, 71);
   assert.equal(withStatus.filter((p) => p.health!.status === "season-ending").length, 5);
   // Absence of a listing is unknown, never healthy.
   assert.equal(all.filter((p) => p.health?.status === "healthy").length, 0);
@@ -61,7 +61,7 @@ test("snapshot health coverage: 101 status, 100 history, none asserted healthy",
     }
   }
   assert.equal(LEAGUE_2026_27_SNAPSHOT_META.healthAsOf, "2026-12-31");
-  assert.match(String(LEAGUE_2026_27_SNAPSHOT_META.coverage.health), /101 of 436/);
+  assert.match(String(LEAGUE_2026_27_SNAPSHOT_META.coverage.health), /100 of 434/);
 });
 
 test("Kawhi / Barnes / Poeltl as modelled from Dec 31 reporting", () => {

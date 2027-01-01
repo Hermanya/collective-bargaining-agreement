@@ -17,10 +17,6 @@
       67116798,
       71446914
     ],
-    "Anthony Davis|WAS": [
-      58456566,
-      62786682
-    ],
     "Giannis Antetokounmpo|MIA": [
       58456566,
       62786682
@@ -336,9 +332,6 @@
       30240000,
       32480000
     ],
-    "Draymond Green|GSW": [
-      27678571
-    ],
     "Trey Murphy III|BRK": [
       27000000,
       29000000,
@@ -478,10 +471,6 @@
     "Andrew Nembhard|IND": [
       19550160,
       20998320
-    ],
-    "Kristaps Porzingis|GSW": [
-      19512195,
-      20487805
     ],
     "Jakob Poeltl|TOR": [
       19500000,
@@ -709,10 +698,6 @@
     ],
     "Donte DiVincenzo|MIN": [
       12535000
-    ],
-    "Moses Moody|GSW": [
-      12500000,
-      13425925
     ],
     "Jarred Vanderbilt|LAL": [
       12428571,
@@ -2021,6 +2006,21 @@
     ],
     "Gary Trent Jr.|POR": [
       1520330
+    ],
+    "Anthony Davis|GSW": [
+      58456566,
+      62786682
+    ],
+    "Draymond Green|WAS": [
+      27678571
+    ],
+    "Kristaps Porzingis|WAS": [
+      19512195,
+      20487805
+    ],
+    "Moses Moody|WAS": [
+      12500000,
+      13425925
     ]
   },
   "options": {

@@ -105,7 +105,7 @@ test("guarantee levers list Jan 7 decisions per team", () => {
   assert.equal(guaranteeLevers(s, "BOS", "2026-12-31").length, 0);
 });
 
-test("snapshot guarantee coverage: 13 non + 10 partial, TJD conflict labelled", () => {
+test("snapshot guarantee coverage: 12 non + 10 partial, TJD conflict labelled", () => {
   const s = leagueSnapshot2026_27();
   let non = 0, partial = 0, full = 0, unknown = 0;
   for (const t of s.teams) for (const p of t.players) {
@@ -115,10 +115,10 @@ test("snapshot guarantee coverage: 13 non + 10 partial, TJD conflict labelled", 
     else if (g.status === "partially-guaranteed") partial += 1;
     else full += 1;
   }
-  assert.equal(non, 13);
+  assert.equal(non, 12); // Anthony Gill waived Dec 31 in the Davis trade
   assert.equal(partial, 10);
   assert.equal(full, 410);
-  assert.equal(unknown, 3);
+  assert.equal(unknown, 2);
   const tjd = s.teams.find((t) => t.id === "TOR")!.players.find((p) => p.id === "trayce-jackson-davis")!;
   assert.match(tjd.contract!.guarantee!.note!, /SOURCE CONFLICT/);
 });

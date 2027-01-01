@@ -1,22 +1,33 @@
 {
   "teamId": "WAS",
   "name": "Washington Wizards",
-  "payroll": 194462525,
+  "payroll": 197672685,
   "hardCap": "first",
   "rosterCount": 15,
   "players": [
-    {
-      "name": "Anthony Davis",
-      "salary": 58456566
-    },
     {
       "name": "Trae Young",
       "salary": 49488300,
       "tradeKickerPct": 0.075
     },
     {
+      "name": "Draymond Green",
+      "salary": 27678571,
+      "tradeKickerPct": 0.15,
+      "notes": "Acquired Dec 31, 2026 Davis trade; 15% trade kicker triggered (derived bonus $2,409,945 on remaining base, in payroll); permission to remain away from team while trade explored, no buyout intended"
+    },
+    {
+      "name": "Kristaps Porzingis",
+      "salary": 20000000,
+      "notes": "Acquired Dec 31, 2026 Davis trade; buyout reported finalizing (forgoing nearly all $20M) but NOT official Dec 31 — still on roster/payroll"
+    },
+    {
       "name": "AJ Dybantsa",
       "salary": 14748000
+    },
+    {
+      "name": "Moses Moody",
+      "salary": 12500000
     },
     {
       "name": "Alexandre Sarr",
@@ -55,17 +66,8 @@
       "salary": 3108000
     },
     {
-      "name": "Tristan Vukcevic",
-      "salary": 3000000
-    },
-    {
       "name": "Justin Champagnie",
       "salary": 2667944
-    },
-    {
-      "name": "Anthony Gill",
-      "salary": 2449421,
-      "isMinimum": true
     }
   ],
   "twoWays": [

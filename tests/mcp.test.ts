@@ -125,7 +125,7 @@ test("MCP server: initialize, tools/list, validate_trade Davis fixture", async (
         trade: {
           sides: [
             { teamId: "TOR", outgoingPlayerIds: ["jakob-poeltl", "rj-barrett"] },
-            { teamId: "WAS", outgoingPlayerIds: ["anthony-davis"] },
+            { teamId: "GSW", outgoingPlayerIds: ["anthony-davis"] },
           ],
         },
       },

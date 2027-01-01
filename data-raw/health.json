@@ -5,7 +5,7 @@
  "status": [
   {
    "name": "Anthony Davis",
-   "teamId": "WAS",
+   "teamId": "GSW",
    "status": "questionable",
    "injury": "back soreness",
    "expectedReturn": "2027-01-02"
@@ -482,7 +482,7 @@
   },
   {
    "name": "Kristaps Porzingis",
-   "teamId": "GSW",
+   "teamId": "WAS",
    "status": "out",
    "injury": "illness",
    "expectedReturn": "2027-01-15"
@@ -496,7 +496,7 @@
   },
   {
    "name": "Moses Moody",
-   "teamId": "GSW",
+   "teamId": "WAS",
    "status": "out",
    "injury": "left knee surgery",
    "expectedReturn": "2027-01-15"
@@ -544,13 +544,6 @@
    "expectedReturn": "2027-01-31"
   },
   {
-   "name": "Tristan Vukcevic",
-   "teamId": "WAS",
-   "status": "out",
-   "injury": "left hip pinched nerve",
-   "expectedReturn": "2027-01-05"
-  },
-  {
    "name": "Stephen Curry",
    "teamId": "GSW",
    "status": "questionable",
@@ -580,7 +573,7 @@
   },
   {
    "name": "Draymond Green",
-   "teamId": "GSW",
+   "teamId": "WAS",
    "status": "out",
    "expectedReturn": "2027-01-05"
   },

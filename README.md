@@ -717,11 +717,11 @@ of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
   validateTrade now assigns exceptions per player — exceptions cannot
   stack on one contract or pool with matching (previously a pooled
   exempt sum let two small TPEs absorb one large deal), and
-  completeTrade preserves declared waivers. Snapshot carries 67
+  completeTrade preserves declared waivers. Snapshot carries 68
   exceptions with origin + derived createdDate (expiry − 1yr, making
   the prior-season apron restriction executable), including derived
-  December-trade exceptions (NOP $4,738,492, DEN $8,759,904);
-  Davis-trade exceptions stay pending with the trade. Worked example:
+  December-trade exceptions (NOP $4,738,492, DEN $8,759,904,
+  GSW $4,131,950 derived from the official Dec 31 Davis trade). Worked example:
   RJ Barrett ($29,616,071 expiring) fits exactly one exception
   league-wide — Charlotte's $40,770,520 LaMelo Ball TPE expiring
   2027-07-12. Toronto attaches its 2027 first+second (modelled
@@ -856,13 +856,17 @@ Provenance and limits, plainly:
   then are applied over that base — the Dec 11 BKN/NOP and Dec 16 DEN/LAC
   trades, Blake Wesley to Indiana (Dec 20), Gary Trent Jr. Milwaukee
   termination + Portland minimum (Dec 25), DeMar DeRozan's Denver buyout
-  (Dec 28, dead money $1,604,081), and two-way swaps in Toronto and Utah.
-  Payroll deltas are in the snapshot metadata notes; trade-kicker
-  revaluation and new trade exceptions from the December trades are
-  unmodelled. **Pending, not applied:** Anthony Davis WAS→GSW agreed
-  Dec 29, 2026 (Green, Porzingis, Moody and an unprotected 2032 first to
-  Washington) was not yet official on Dec 31 — Washington must waive two
-  players or expand the deal — so Davis is still modelled in Washington.
+  (Dec 28, dead money $1,604,081), two-way swaps in Toronto and Utah, and
+  the Anthony Davis WAS→GSW trade made official Dec 31, 2026 (Green,
+  Porzingis, Moody and an unprotected 2032 first to Washington; Washington
+  waived Anthony Gill and Tristan Vukcevic to finalize — derived payrolls
+  WAS $197,672,685/15, GSW $219,116,427/13, dead money Gill $1,027,631 +
+  Vukcevic $3,000,000, Green kicker derived $2,409,945; all four players
+  aggregation-locked to Mar 2, 2027). Payroll deltas are in the snapshot
+  metadata notes. **Pending, not applied:** the Porzingis buyout reported
+  finalizing Dec 31 (forgoing nearly all $20M) was not official, so he
+  remains on Washington's roster/payroll; Green has permission to remain
+  away while Washington explores a trade, no buyout intended.
   **Restrictions as of Dec 31, 2026** from JJNBA's trade restriction tracker,
   cross-checked against Hoops Rumors (poison-pill table, veto rights).
   **Draft picks as of Dec 28, 2026** from RealGM's future-drafts-by-team

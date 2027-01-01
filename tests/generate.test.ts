@@ -73,7 +73,7 @@ test("generateTrades focus player: Davis packages, headline always Davis", () =>
   assert.ok(result.trades.length > 0);
   for (const trade of result.trades) {
     assert.equal(trade.headline.playerId, "anthony-davis");
-    assert.equal(trade.headline.fromTeamId, "WAS");
+    assert.equal(trade.headline.fromTeamId, "GSW"); // Davis traded Dec 31, 2026
     // 0.26.0: sign-and-trade shapes validate on the projected
     // next-season state, not the current snapshot.
     if (trade.kind !== "sign-and-trade") {
@@ -110,8 +110,8 @@ test("generateTrades rejects missing/unknown focus", () => {
 
 test("teamSignals: Washington concentration, Charlotte buyer inventory", () => {
   const was = teamSignals(state, "WAS");
-  assert.ok(was.topTwoSalaryShare > 0.5, "Davis + Young concentration");
-  assert.equal(was.heldFirstRoundPicks, 8);
+  assert.ok(was.topTwoSalaryShare > 0.35 && was.topTwoSalaryShare < 0.45, "Young + Green concentration post-Davis trade");
+  assert.equal(was.heldFirstRoundPicks, 9); // + unprotected GSW 2032 first
   const cha = teamSignals(state, "CHA");
   // 0.11.0 standings refinement: Charlotte's pick/absorption inventory
   // is buyer-grade; at 14-18 (10th East, Dec 30, 2026) the record now
