@@ -57,6 +57,7 @@ export {
   SALARY_DUMP_CONSTANTS,
   FACILITATOR_CONSTANTS,
   ABSORPTION_GENERATION_CONSTANTS,
+  SIGN_AND_TRADE_GENERATION_CONSTANTS,
   cornerstonePlayerIds,
   scoringLeader,
   fitBreakdownFor,
@@ -115,6 +116,32 @@ export type {
   TeamAbsorptionInventory,
 } from "./absorption.ts";
 export type { WaiveResult } from "./waive.ts";
+export {
+  SIGN_AND_TRADE_CONSTANTS,
+  estimateNextContract,
+  projectOffseasonState,
+  signAndTradeEligible,
+  signAndTradeOptions,
+} from "./signandtrade.ts";
+export type {
+  NextContractEstimate,
+  SignAndTradeOption,
+} from "./signandtrade.ts";
+export {
+  PICK_CURRENCY_CONSTANTS,
+  conveyanceProbability,
+  createdProtectedPick,
+  createdSwapRight,
+  describeCreatedRight,
+  expectedSlotForTeam,
+  slotDistribution,
+  valueProtectedPick,
+  valueSwapRight,
+} from "./pickcurrency.ts";
+export type {
+  ProtectedPickValue,
+  SwapRightValue,
+} from "./pickcurrency.ts";
 export { CAP_SHEET_CONSTANTS, capSheet, capSheetTradeDelta } from "./capsheet.ts";
 export { DEFENCE_CONSTANTS, defenceAdjustmentDollars, defenceRead } from "./defence.ts";
 export type { DefenceRead } from "./defence.ts";

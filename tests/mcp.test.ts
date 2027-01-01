@@ -59,6 +59,7 @@ test("MCP server: initialize, tools/list, validate_trade Davis fixture", async (
       "cap_sheet",
       "waive_savings",
       "absorption_options",
+      "sign_and_trade_options",
     ]);
     for (const tool of list.result.tools) {
       assert.ok(tool.description.length > 50, `${tool.name} needs a real description`);

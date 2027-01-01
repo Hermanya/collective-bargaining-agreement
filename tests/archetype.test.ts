@@ -76,7 +76,9 @@ test("regression: Ingram consolidation drops out of Toronto feed top and Barrett
     `Ingram in Barrett top 4: ${barrett.trades.map((t) => `${t.plausibility.score} ${t.headline.playerName}`).join(", ")}`,
   );
   // Wider list: Ingram still exists but carries the replica penalty.
-  const wide = generateTrades(state, { focusPlayerId: "rj-barrett", maxResults: 10 });
+  // 0.26.0: sign-and-trade/absorption routes widen Barrett's feed;
+  // Ingram's penalized route sits below the old top-10 window.
+  const wide = generateTrades(state, { focusPlayerId: "rj-barrett", maxResults: 20 });
   const ingramDeals = wide.trades.filter((t) => t.headline.playerId === "brandon-ingram");
   assert.ok(ingramDeals.length > 0, "Ingram route should exist, just penalized");
   for (const deal of ingramDeals) {

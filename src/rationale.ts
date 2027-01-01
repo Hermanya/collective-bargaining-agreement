@@ -567,8 +567,16 @@ export function tradeRationale(
         (controlYearsDelta !== 0
           ? `, control years ${controlYearsDelta >= 0 ? "+" : ""}${controlYearsDelta}`
           : "") +
+        (stars.length &&
+        (inHead.fit?.usageRate ?? 0) < (outHead.fit?.usageRate ?? 0)
+          ? `; the headline's lighter load returns possessions toward ${starNames}`
+          : "") +
         `. Direction ${direction} is the assumption that makes it coherent.`;
-      if (usageDelta < 0 && stars.length && !expiringIn) maximizes = starNames;
+      if (
+        stars.length &&
+        (inHead.fit?.usageRate ?? 0) < (outHead.fit?.usageRate ?? 0)
+      )
+        maximizes = starNames;
     } else {
       problemSolved =
         `${teamId} adjusts the margins (${direction} direction): ` +

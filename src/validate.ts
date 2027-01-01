@@ -377,6 +377,11 @@ export function validateTrade(state: LeagueState, trade: Trade): ValidationResul
     pick: DraftPick;
     fromTeamId: string;
     toTeamId: string;
+    /** Newly granted swap/protected right on the grantor's own pick
+     *  (0.26.0): not an inventory pick. Stepien accounting differs —
+     *  a granted swap leaves the grantor holding a first that year;
+     *  a protected conveyance commits it. */
+    createdRight?: boolean;
   }
   const pickFlows: PickFlow[] = [];
   const seenPickIds = new Set<string>();
@@ -390,6 +395,74 @@ export function validateTrade(state: LeagueState, trade: Trade): ValidationResul
       continue;
     }
     seenPickIds.add(movement.pickId);
+    if (movement.createdRight) {
+      // Created right (0.26.0): a new swap/protected right granted on
+      // the grantor's own future pick. The grantor must hold a pick
+      // that year/round to encumber (a swap on a pick already owed
+      // away is not the grantor's to grant), the pick must not be
+      // frozen, and the year must be within the seven-draft window
+      // teams may trade into.
+      const right = movement.createdRight;
+      const grantor = teamById.get(movement.fromTeamId);
+      if (!movement.toTeamId || !sideByTeam.has(movement.toTeamId)) {
+        violations.push({
+          rule: "unknown-team",
+          teamId: movement.fromTeamId,
+          detail: `No destination team resolved for created pick right "${movement.pickId}".`,
+        });
+        continue;
+      }
+      if (right.id !== movement.pickId) {
+        violations.push({
+          rule: "unknown-pick",
+          teamId: movement.fromTeamId,
+          detail: `Created pick right id "${right.id}" does not match movement pickId "${movement.pickId}".`,
+        });
+        continue;
+      }
+      const held = (grantor?.picks ?? []).find(
+        (pk) => pk.year === right.year && pk.round === right.round && !pk.conditional,
+      );
+      if (!held) {
+        violations.push({
+          rule: "unknown-pick",
+          teamId: movement.fromTeamId,
+          detail:
+            `${movement.fromTeamId} holds no ${right.year} round ${right.round} pick to ` +
+            `encumber with ${right.swap ? "a swap right" : "a protected conveyance"}; ` +
+            `a team cannot grant rights on a pick it does not hold.`,
+        });
+        continue;
+      }
+      if (held.frozen) {
+        violations.push({
+          rule: "frozen-pick",
+          teamId: movement.fromTeamId,
+          detail:
+            `${movement.fromTeamId}'s ${right.year} first-round pick is frozen` +
+            (held.frozenThrough ? ` through ${held.frozenThrough}` : "") +
+            ` (second-apron penalty) and cannot be encumbered.`,
+        });
+      }
+      const seasonStartYear = calendar.seasonStartYear;
+      if (seasonStartYear !== null && right.year > seasonStartYear + 7) {
+        violations.push({
+          rule: "unknown-pick",
+          teamId: movement.fromTeamId,
+          detail:
+            `Created right on ${movement.fromTeamId}'s ${right.year} pick is beyond the ` +
+            `seven-draft window teams may trade into (through ${seasonStartYear + 7}).`,
+        });
+        continue;
+      }
+      pickFlows.push({
+        pick: right,
+        fromTeamId: movement.fromTeamId,
+        toTeamId: movement.toTeamId,
+        createdRight: true,
+      });
+      continue;
+    }
     const owned = pickOwner.get(movement.pickId);
     if (!owned || owned.team.id !== movement.fromTeamId) {
       violations.push({
@@ -796,9 +869,28 @@ export function validateTrade(state: LeagueState, trade: Trade): ValidationResul
     // in one of those years — pre-existing encumbrance is not re-blamed.
     const outgoingPicks = pickFlows.filter((f) => f.fromTeamId === team.id);
     const incomingPicks = pickFlows.filter((f) => f.toTeamId === team.id);
-    const heldFirstCount = (flows: { pick: DraftPick }[], sign: 1 | -1, into: Map<number, number>) => {
+    const heldFirstCount = (
+      flows: { pick: DraftPick; createdRight?: boolean }[],
+      sign: 1 | -1,
+      into: Map<number, number>,
+    ) => {
       for (const f of flows) {
-        if (f.pick.round === 1 && !f.pick.conditional) {
+        if (f.pick.round !== 1) continue;
+        if (f.createdRight && f.pick.swap) {
+          // Granted swap (0.26.0): the grantor still drafts that year
+          // (less favourable of the two), so its held first stands;
+          // the beneficiary gains a held first (it drafts someone).
+          if (sign === 1) into.set(f.pick.year, (into.get(f.pick.year) ?? 0) + 1);
+          continue;
+        }
+        if (f.createdRight) {
+          // Protected conveyance: grantor's held first is committed
+          // (decrement); beneficiary's right is conditional and does
+          // not satisfy Stepien until it conveys.
+          if (sign === -1) into.set(f.pick.year, (into.get(f.pick.year) ?? 0) - 1);
+          continue;
+        }
+        if (!f.pick.conditional) {
           into.set(f.pick.year, (into.get(f.pick.year) ?? 0) + sign);
         }
       }
@@ -813,7 +905,15 @@ export function validateTrade(state: LeagueState, trade: Trade): ValidationResul
       .filter(([, n]) => n > 0).map(([y]) => y).sort((a, b) => a - b);
 
     const sentHeldFirstYears = new Set(
-      outgoingPicks.filter((f) => f.pick.round === 1 && !f.pick.conditional).map((f) => f.pick.year),
+      outgoingPicks
+        .filter(
+          (f) =>
+            f.pick.round === 1 &&
+            // A granted swap sends no held first; a protected
+            // conveyance commits one (0.26.0).
+            (f.createdRight ? !f.pick.swap : !f.pick.conditional),
+        )
+        .map((f) => f.pick.year),
     );
     if (sentHeldFirstYears.size > 0) {
       // Stepien governs consecutive *future* drafts. In the offseason
@@ -882,6 +982,16 @@ export function validateTrade(state: LeagueState, trade: Trade): ValidationResul
           detail:
             `Sign-and-trade contract for ${f.player.name} runs ${terms.years} season(s); ` +
             `sign-and-trade deals must run 3 or 4 seasons (not counting option years).`,
+        });
+      }
+      if (terms.annualRaisePct !== undefined && terms.annualRaisePct > 0.05) {
+        violations.push({
+          rule: "sign-and-trade",
+          teamId: team.id,
+          detail:
+            `Sign-and-trade contract for ${f.player.name} carries ` +
+            `${Math.round(terms.annualRaisePct * 100)}% annual raises; sign-and-trade ` +
+            `deals cap raises at 5% (Art. VII §6(k)), even with Bird rights.`,
         });
       }
       if (!terms.firstYearGuaranteed) {

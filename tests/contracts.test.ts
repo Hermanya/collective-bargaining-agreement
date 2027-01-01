@@ -260,8 +260,10 @@ test("generation: Poeltl extension discount drops him down Toronto's feed", () =
   // snapshot refresh (Poeltl returned Dec 26, December trades applied,
   // standings through Dec 30): Poeltl->MEM is #17. 0.25.0 absorption
   // inserts Barrett->CHA and Poeltl->MEM (absorption, #21) routes:
-  // the sell-shaped Poeltl->MEM is #20.
-  assert.equal(poeltlMem, 19, `Poeltl->MEM at #${poeltlMem + 1}, expected #20`);
+  // the sell-shaped Poeltl->MEM is #20. 0.26.0 sign-and-trade
+  // seeds + standings-slot pick repricing insert one more route
+  // above him: #21.
+  assert.equal(poeltlMem, 20, `Poeltl->MEM at #${poeltlMem + 1}, expected #21`);
   const poeltl = feed.trades.find((t) => t.headline.playerId === "jakob-poeltl")!;
   assert.deepEqual(poeltl.headline.contract, {
     yearsRemaining: 4,

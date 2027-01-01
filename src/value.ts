@@ -2,6 +2,7 @@ import type {
   DraftPick,
   DraftRight,
   LeagueState,
+  PickMovement,
   Player,
   Trade,
   ValidationResult,
@@ -18,6 +19,12 @@ import {
   capSheetTradeDelta,
   type CapSheetTradeDelta,
 } from "./capsheet.ts";
+import {
+  describeCreatedRight,
+  expectedSlotForTeam,
+  valueProtectedPick,
+  valueSwapRight,
+} from "./pickcurrency.ts";
 
 /**
  * Value model: surplus-value accounting for trades and completion ranking.
@@ -1171,7 +1178,11 @@ export function valuePick(
     expectedSlot = Math.min(60, Math.max(1, Math.round(callerSlot)));
     slotSource = "caller";
   } else {
-    const proxy = payrollProxySlot(state, conveyingTeamId);
+    // 0.26.0: standings-based slot first (a 14-19 team does not
+    // draft 21st because its payroll is high); payroll proxy only
+    // when standings are unmodelled.
+    const standingsSlot = expectedSlotForTeam(state, conveyingTeamId);
+    const proxy = standingsSlot?.slot ?? payrollProxySlot(state, conveyingTeamId);
     if (proxy !== null) {
       expectedSlot = pick.round === 2 ? proxy + 30 : proxy;
       slotSource = "payroll-proxy";
@@ -1193,11 +1204,33 @@ export function valuePick(
     factors.push(`${yearsOut} draft(s) out x${f.toFixed(2)}`);
   }
   const protection = typeof pick.protection === "object" ? pick.protection : undefined;
-  if (protection?.topN !== undefined && protection.topN > 0) {
-    // The valuable tail is kept by the sender; deeper protection, bigger cut.
-    const f = 1 - 0.5 * Math.exp(-protection.topN / 6);
-    value = Math.round(value * f);
-    factors.push(`top-${protection.topN} protected x${f.toFixed(2)}`);
+  if (protection?.topN !== undefined && protection.topN > 0 && pick.round === 1) {
+    // 0.26.0: conveyance-probability pricing (pickcurrency.ts) —
+    // E[curve | conveys] + rollover residual, slot distribution
+    // centred on the expected slot. Replaces the flat protection
+    // factor, which priced top-4 protection on a projected-late
+    // pick the same as on a projected-lottery pick.
+    const priced = valueProtectedPick(
+      state,
+      conveyingTeamId ?? "",
+      pick.year,
+      protection.topN,
+      pickCurveValueDollars,
+      expectedSlot,
+    );
+    value = priced.value;
+    factors.push(
+      `top-${protection.topN} protected, conveys ~${Math.round(priced.conveyanceProbability * 100)}% (conveyance pricing)`,
+    );
+    return {
+      pickId: pick.id,
+      year: pick.year,
+      round: pick.round,
+      expectedSlot,
+      slotSource,
+      value,
+      detail: `${pick.year} round ${pick.round} pick: ${factors.join(", ")} = ${fmt(value)}`,
+    };
   }
   if (pick.conditional) {
     value = Math.round(value * VALUE_MODEL_CONSTANTS.conditionalPickFactor);
@@ -1426,7 +1459,7 @@ export function evaluateTrade(
     }
   }
 
-  const pickMovements = [
+  const pickMovements: PickMovement[] = [
     ...(trade.pickMovements ?? []),
     ...trade.sides.flatMap((side) =>
       (side.outgoingPickIds ?? []).map((pickId) => ({
@@ -1437,6 +1470,43 @@ export function evaluateTrade(
     ),
   ];
   for (const movement of pickMovements) {
+    if (movement.createdRight) {
+      // Created swap/protected right (0.26.0): priced from slot
+      // distributions, not the full pick curve — a swap right is
+      // worth the expected slot gain, not a whole pick.
+      const right = movement.createdRight;
+      const priced = right.swap
+        ? valueSwapRight(
+            state,
+            movement.fromTeamId,
+            movement.toTeamId,
+            right.year,
+            pickCurveValueDollars,
+            right.round,
+          )
+        : valueProtectedPick(
+            state,
+            movement.fromTeamId,
+            right.year,
+            typeof right.protection === "object"
+              ? (right.protection.topN ?? 0)
+              : 0,
+            pickCurveValueDollars,
+          );
+      items.push({
+        kind: "pick",
+        id: movement.pickId,
+        label: describeCreatedRight(right),
+        fromTeamId: movement.fromTeamId,
+        toTeamId: movement.toTeamId,
+        grossValue: priced.value,
+        salary: 0,
+        surplus: priced.value,
+        source: "heuristic",
+        detail: priced.detail,
+      });
+      continue;
+    }
     const found = pickById.get(movement.pickId);
     if (!found || !movement.toTeamId) {
       notes.push(`Pick "${movement.pickId}" not valued (unknown id or destination; see validation).`);

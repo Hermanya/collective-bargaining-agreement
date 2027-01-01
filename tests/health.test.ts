@@ -205,7 +205,13 @@ test("generation: health suppression, focus floor, rationale, team signals", () 
   // 0.476 health-suppressed (0.10.0), then x0.5 scoring-leader
   // discount (0.12.0: Barnes is Toronto's leading scorer) = 0.238,
   // floored at 0.3 for the explicit focus ask.
-  assert.equal(barnesFeed.trades[0]!.headline.movability, 0.3);
+  // 0.26.0 pick repricing surfaces a consolidation package above
+  // the Barnes-headline deal in his focus feed; the floor assertion
+  // is about the Barnes deal itself.
+  const barnesDeal = barnesFeed.trades.find(
+    (t) => t.headline.playerId === "scottie-barnes",
+  )!;
+  assert.equal(barnesDeal.headline.movability, 0.3);
 
   const tor = teamSignals(state, "TOR");
   assert.ok(tor.healthSignals.out.some((p) => p.playerId === "kawhi-leonard"));

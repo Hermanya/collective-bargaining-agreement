@@ -294,6 +294,12 @@ export interface SignAndTradeTerms {
    *  greater of previousSalary and 50% of the new salary, while the
    *  receiver counts the full new salary. */
   previousSalary?: number;
+  /** Annual raise as a fraction of first-year salary (0.05 = 5%).
+   *  Sign-and-trade contracts cap raises at 5% (the non-Bird rate;
+   *  Art. VII §6(k) sign-and-trade terms) even when the sender holds
+   *  Bird rights — one reason stars rarely sign-and-trade. Omit if
+   *  unknown; validated when present. */
+  annualRaisePct?: number;
 }
 
 /** Unsigned drafted player whose rights a team holds ("draft-and-stash").
@@ -377,6 +383,15 @@ export interface PickMovement {
   pickId: string;
   fromTeamId: string;
   toTeamId: string;
+  /** A NEW right this trade grants on the grantor's (fromTeamId) own
+   *  future pick — a swap right or a protected conveyance (0.26.0,
+   *  see pickcurrency.ts) — rather than an existing inventory pick.
+   *  `pickId` must equal createdRight.id. Validation checks the
+   *  grantor actually holds a pick that year/round to encumber;
+   *  Stepien: a granted swap leaves the grantor holding a first
+   *  (the less favourable), a protected conveyance commits the
+   *  grantor's held first that year. */
+  createdRight?: DraftPick;
 }
 
 /** Kind of salary-absorption exception declared in use. Since the 2023 CBA

@@ -38,11 +38,26 @@ import {
   defaultSurplusProfile,
   evaluateTrade,
   isUnpricedYouth,
+  pickCurveValueDollars,
   valuePick,
   valuePlayer,
   type TradeValueEvaluation,
   type ValuationOptions,
 } from "./value.ts";
+import {
+  SIGN_AND_TRADE_CONSTANTS,
+  estimateNextContract,
+  projectOffseasonState,
+  signAndTradeEligible,
+  signAndTradeOptions,
+} from "./signandtrade.ts";
+import {
+  createdProtectedPick,
+  createdSwapRight,
+  describeCreatedRight,
+  valueProtectedPick,
+  valueSwapRight,
+} from "./pickcurrency.ts";
 
 /**
  * Most-likely-trades generation: given a focus team and/or player, propose
@@ -235,6 +250,11 @@ export interface GenerateTradesOptions {
    *  expiring and positive-surplus contracts included, unlike
    *  salary-dump. Labelled kind="absorption". Default true. */
   absorption?: boolean;
+  /** Sign-and-trade route (0.26.0): expiring/pending-FA candidates
+   *  re-signed next summer and traded immediately, evaluated on a
+   *  projected next-season state (labelled scenario). Labelled
+   *  kind="sign-and-trade". Default true. */
+  signAndTrade?: boolean;
 }
 
 export interface TeamSignals {
@@ -415,7 +435,7 @@ export interface FitBreakdown {
 }
 
 export interface GeneratedTrade {
-  kind: "acquire" | "sell" | "focus-player" | "consolidation" | "salary-dump" | "absorption" | "three-team";
+  kind: "acquire" | "sell" | "focus-player" | "consolidation" | "salary-dump" | "absorption" | "three-team" | "sign-and-trade";
   headline: {
     playerId: string;
     playerName: string;
@@ -508,6 +528,28 @@ export interface GeneratedTrade {
     compensationPickIds: string[];
     compensationFrom: "sender" | "absorber" | "none";
     waiversNeeded: number;
+    /** Created swap/protected rights in the compensation (0.26.0),
+     *  labelled with modelled values — smaller denominations than a
+     *  clean first. Their ids also appear in compensationPickIds. */
+    compensationRights?: { label: string; value: number }[];
+  };
+  /** Sign-and-trade anatomy (0.26.0, kind="sign-and-trade" only):
+   *  the projected offseason deal — new-contract estimate, receiver
+   *  hard-cap line, return shape. Validation/value are on the
+   *  projected next-season state, not the input state. */
+  signAndTrade?: {
+    projectedSeason: string;
+    firstYearSalary: number;
+    years: number;
+    totalValue: number;
+    previousSalary: number;
+    baseYearCompensation: boolean;
+    destinationPayrollAfter: number;
+    projectedFirstApron: number;
+    returnPlayerIds: string[];
+    compensation: { label: string; value: number }[];
+    createdExceptionAmount: number;
+    detail: string;
   };
   /** Full legal trade; feed back into validateTrade/evaluateTrade. */
   trade: Trade;
@@ -558,6 +600,10 @@ export interface GenerateTradesResult {
     salaryDumpSeeds: number;
     absorptionSeeds: number;
     absorptionSeedsWithCompletions: number;
+    /** Sign-and-trade seeds constructed / with legal projected
+     *  completions (0.26.0; zero when options.signAndTrade false). */
+    signAndTradeSeeds: number;
+    signAndTradeSeedsWithCompletions: number;
     salaryDumpSeedsWithCompletions: number;
     /** Three-team facilitator route (0.21.0): bounded attempts,
      *  attempts yielding a legal three-team deal, and the candidate
@@ -723,6 +769,16 @@ export const ABSORPTION_GENERATION_CONSTANTS = {
   maxCompensationPicks: 3,
 } as const;
 
+/** Sign-and-trade seeding constants (0.26.0), exported for
+ *  inspection. Candidates are the focus team's expiring/pending-FA
+ *  contracts (or the focus player); destinations ranked by sell
+ *  pair-fit + basketball fit, capped per candidate so July shapes
+ *  do not crowd out deadline deals. */
+export const SIGN_AND_TRADE_GENERATION_CONSTANTS = {
+  maxCandidates: 2,
+  maxDestinationsPerCandidate: 3,
+} as const;
+
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -745,6 +801,8 @@ const SIGNALS_USED = [
   "consolidation seeding (0.13.0): expiring/mid-size ballast + held first(s) spaced for Stepien + optional young player aimed at seller/rebuild teams' best movable players; pick count sized to the modelled gross-value gap; labelled kind=consolidation",
   "salary-dump seeding (0.14.0): negative-surplus multi-year contract + pick(s) sized to surplus shortfall into cap-room/trade-exception absorption; labelled kind=salary-dump",
   "absorption route (0.25.0): contract absorbed whole into cap room / a named traded player exception (amount, expiry, origin; apron restrictions and no-stacking validated), compensation picks priced at 60% of modelled surplus either direction — expiring and positive-surplus contracts included, both directions; exception expiry within 60 days counts as use-it-or-lose-it pressure; labelled kind=absorption",
+  "sign-and-trade route (0.26.0): expiring/pending-FA candidate re-signed next summer (next-contract estimate labelled heuristic, 3-4yr, 5% raise cap, base-year compensation where the raise exceeds 20%) and traded immediately on a projected next-season state (+5% constants scenario, expiring contracts off the books, receiver hard-capped at the projected first apron); return is picks/created rights and/or one contract back plus a created trade exception; labelled kind=sign-and-trade, route-discounted for July projection uncertainty",
+  "pick swaps/protections as currency (0.26.0): created swap rights and protected firsts priced from slot distributions (standings-based expected slot, conveyance probability, rollover residual — labelled heuristics) attach as compensation denominations smaller than a clean first in absorption and sign-and-trade returns; Stepien enforced (swap grant keeps the grantor's held first, protected conveyance commits it)",
   "player archetypes (0.15.0): labelled heuristic classification from fit facts (primary creator / secondary scorer / bench scorer / 3&D wing proxy / low-usage efficient big / young cornerstone/prospect / rotation tiers; defence and shot location unmodelled, proxy limits in labels) + expiring-ballast and salary-tier-mismatch tags; archetype similarity penalizes plausibility when the headline replicates an outgoing player's archetype without a clear efficiency/age upgrade (Ingram-for-Barrett) or duplicates the destination's remaining top-usage archetype; salary dumps exempt",
   "standings (0.11.0): record/conference rank refine buyer/seller archetypes and set team direction (contender/playoff/play-in/rebuild) for age-window fit",
   "problem-solved rationale (0.19.0): per-team problem solved, usage redistribution (usage/TS in-out, spacer coverage delta), whose game it maximizes (remaining highest-usage star named), direction-aware framing (rebuild absorption vs star maximization), honest why-not; labelled heuristic over snapshot facts",
@@ -1446,8 +1504,13 @@ interface Seed {
   consolidation?: NonNullable<GeneratedTrade["consolidation"]>;
   salaryDump?: NonNullable<GeneratedTrade["salaryDump"]>;
   absorption?: NonNullable<GeneratedTrade["absorption"]>;
+  signAndTrade?: NonNullable<GeneratedTrade["signAndTrade"]>;
   /** Explicit pure-absorption construction (player + picks only). */
   absorptionTrade?: Trade;
+  /** Explicit completion evaluated on a projected state
+   *  (sign-and-trade, 0.26.0): completion search is skipped, the
+   *  construction is already legal where it will actually happen. */
+  explicitCompletion?: TradeCompletion;
   headlinePlayer: Player;
   fromTeamId: string;
   toTeamId: string;
@@ -2156,33 +2219,70 @@ export function generateTrades(
   let absorptionSeedCount = 0;
   if (absorptionEnabled) {
     const A = ABSORPTION_GENERATION_CONSTANTS;
+    // Compensation menu (0.26.0): held picks plus created swap /
+    // protected rights on the payer's future firsts — denominations
+    // smaller than a clean first, priced from slot distributions.
+    interface CompItem {
+      id: string;
+      value: number;
+      year: number;
+      round: 1 | 2;
+      createdRight?: ReturnType<typeof createdSwapRight>;
+      label?: string;
+    }
     const pickSubset = (
       payerTeamId: string,
+      beneficiaryTeamId: string,
       targetDollars: number,
-    ): string[] => {
-      if (targetDollars <= 0) return [];
+    ): { pickIds: string[]; rights: { label: string; value: number }[]; movements: { pickId: string; createdRight?: CompItem["createdRight"] }[] } => {
+      if (targetDollars <= 0) return { pickIds: [], rights: [], movements: [] };
       const payer = teamById.get(payerTeamId)!;
-      const held = (payer.picks ?? [])
+      const held: CompItem[] = (payer.picks ?? [])
         .filter((pk) => !pk.conditional && !pk.frozen)
         .map((pk) => ({
-          pk,
+          id: pk.id,
+          year: pk.year,
+          round: pk.round,
           value: valuePick(state, pk, valuationOptionsForSeeds, payerTeamId).value,
-        }))
-        .sort((a, b) => a.value - b.value || (a.pk.id < b.pk.id ? -1 : 1))
-        .slice(0, 16);
+        }));
       const heldFirstYears = new Set(
         (payer.picks ?? [])
-          .filter((pk) => pk.round === 1 && !pk.conditional)
+          .filter((pk) => pk.round === 1 && !pk.conditional && !pk.frozen)
           .map((pk) => pk.year),
       );
+      for (const year of [...heldFirstYears].sort((a, b) => a - b).slice(0, 4)) {
+        const swap = createdSwapRight(payerTeamId, beneficiaryTeamId, year, 1);
+        held.push({
+          id: swap.id,
+          year,
+          round: 1,
+          createdRight: swap,
+          label: describeCreatedRight(swap),
+          value: valueSwapRight(state, payerTeamId, beneficiaryTeamId, year, pickCurveValueDollars).value,
+        });
+        for (const topN of [10, 4]) {
+          const prot = createdProtectedPick(payerTeamId, beneficiaryTeamId, year, topN);
+          held.push({
+            id: prot.id,
+            year,
+            round: 1,
+            createdRight: prot,
+            label: describeCreatedRight(prot),
+            value: valueProtectedPick(state, payerTeamId, year, topN, pickCurveValueDollars).value,
+          });
+        }
+      }
+      held.sort((a, b) => a.value - b.value || (a.id < b.id ? -1 : 1));
+      const menu = held.slice(0, 20);
       const seasonStartYear =
         Number.parseInt(state.constants.season.slice(0, 4), 10) || 2026;
-      const stepienSafe = (ids: string[]) => {
+      const stepienSafe = (items: CompItem[]) => {
+        // Clean firsts and protected conveyances commit the held
+        // first; granted swaps do not (0.26.0 Stepien accounting).
         const sentYears = new Set(
-          ids
-            .map((id) => (payer.picks ?? []).find((pk) => pk.id === id))
-            .filter((pk) => pk?.round === 1)
-            .map((pk) => pk!.year),
+          items
+            .filter((it) => it.round === 1 && !(it.createdRight && it.createdRight.swap))
+            .map((it) => it.year),
         );
         for (let y = seasonStartYear + 1; y <= seasonStartYear + 6; y++) {
           const heldYear = (yy: number) =>
@@ -2191,25 +2291,43 @@ export function generateTrades(
         }
         return true;
       };
-      let best: { ids: string[]; cost: number } | null = null;
-      const choose = (start: number, ids: string[], value: number) => {
-        if (ids.length > 0 && stepienSafe(ids)) {
-          // Prefer covering the target; overpay costs double.
+      let best: { items: CompItem[]; cost: number } | null = null;
+      const choose = (start: number, items: CompItem[], value: number) => {
+        if (items.length > 0 && stepienSafe(items)) {
           const cost =
             value >= targetDollars
               ? value - targetDollars
               : (targetDollars - value) * 2 + 1_000_000;
-          if (!best || cost < best.cost) best = { ids: [...ids], cost };
+          if (!best || cost < best.cost) best = { items: [...items], cost };
         }
-        if (ids.length >= A.maxCompensationPicks) return;
-        for (let i = start; i < held.length; i++) {
-          ids.push(held[i]!.pk.id);
-          choose(i + 1, ids, value + held[i]!.value);
-          ids.pop();
+        if (items.length >= A.maxCompensationPicks) return;
+        for (let i = start; i < menu.length; i++) {
+          const item = menu[i]!;
+          // One encumbrance per first-round year: no clean first +
+          // swap/protected on the same pick, no double rights.
+          if (
+            item.round === 1 &&
+            items.some((it) => it.round === 1 && it.year === item.year)
+          ) {
+            continue;
+          }
+          items.push(item);
+          choose(i + 1, items, value + item.value);
+          items.pop();
         }
       };
       choose(0, [], 0);
-      return best ? (best as { ids: string[] }).ids : [];
+      const chosen = best ? (best as { items: CompItem[] }).items : [];
+      return {
+        pickIds: chosen.map((it) => it.id),
+        rights: chosen
+          .filter((it) => it.createdRight)
+          .map((it) => ({ label: it.label!, value: it.value })),
+        movements: chosen.map((it) => ({
+          pickId: it.id,
+          ...(it.createdRight ? { createdRight: it.createdRight } : {}),
+        })),
+      };
     };
     const seedAbsorption = (
       player: Player,
@@ -2223,26 +2341,26 @@ export function generateTrades(
           : option.compensationFrom === "absorber"
             ? absorberTeamId
             : null;
-      const compensationPickIds = payerTeamId
-        ? pickSubset(payerTeamId, option.compensationDollars)
-        : [];
+      const beneficiaryTeamId =
+        payerTeamId === senderTeamId ? absorberTeamId : senderTeamId;
+      const compensation = payerTeamId
+        ? pickSubset(payerTeamId, beneficiaryTeamId, option.compensationDollars)
+        : { pickIds: [], rights: [], movements: [] };
+      const compensationPickIds = compensation.pickIds;
       const trade: Trade = {
         sides: option.trade.sides.map((side) => ({
           ...side,
           outgoingPlayerIds: [...side.outgoingPlayerIds],
-          ...(payerTeamId === side.teamId && compensationPickIds.length
-            ? { outgoingPickIds: compensationPickIds }
-            : {}),
         })),
         playerDestinations: { [player.id]: absorberTeamId },
-        ...(compensationPickIds.length && payerTeamId
+        ...(compensation.movements.length && payerTeamId
           ? {
-              pickDestinations: Object.fromEntries(
-                compensationPickIds.map((id) => [
-                  id,
-                  payerTeamId === senderTeamId ? absorberTeamId : senderTeamId,
-                ]),
-              ),
+              pickMovements: compensation.movements.map((m) => ({
+                pickId: m.pickId,
+                fromTeamId: payerTeamId,
+                toTeamId: beneficiaryTeamId,
+                ...(m.createdRight ? { createdRight: m.createdRight } : {}),
+              })),
             }
           : {}),
       };
@@ -2291,6 +2409,9 @@ export function generateTrades(
             ? { exceptionOrigin: option.exceptionOrigin }
             : {}),
           compensationPickIds,
+          ...(compensation.rights.length
+            ? { compensationRights: compensation.rights }
+            : {}),
           compensationFrom: option.compensationFrom,
           waiversNeeded: option.waiversNeeded,
         },
@@ -2372,6 +2493,167 @@ export function generateTrades(
           (o) => o.absorberTeamId === focusTeamId,
         );
         if (option) seedAbsorption(pl, teamId, option);
+      }
+    }
+  }
+  // --- Sign-and-trade seeds (0.26.0) --------------------------------------
+  // July shapes on a projected next-season state (signandtrade.ts).
+  // Explicit constructions: completion search on the current state
+  // cannot build these (the window is closed in-season and the
+  // money is next season's), so each seed carries its projected
+  // validation/value as an explicit completion.
+  const signAndTradeEnabled = options.signAndTrade ?? true;
+  let signAndTradeSeedCount = 0;
+  if (signAndTradeEnabled) {
+    const ST = SIGN_AND_TRADE_GENERATION_CONSTANTS;
+    const candidates = (
+      focusPlayer
+        ? [focusPlayer.player]
+        : focusTeam.players
+    )
+      .filter((pl) => {
+        if (!signAndTradeEligible(pl)) return false;
+        if (callerProtected.has(pl.id)) return false;
+        const homeId = playerHome.get(pl.id)!.team.id;
+        if (
+          protectStars &&
+          starIdsByTeam.get(homeId)!.includes(pl.id) &&
+          pl.id !== options.focusPlayerId &&
+          !focusPlayer
+        )
+          return false;
+        if (isLongTermOut(state, pl) && pl.id !== options.focusPlayerId)
+          return false;
+        return true;
+      })
+      .sort((a, b) => b.salary - a.salary)
+      .slice(0, focusPlayer ? 1 : ST.maxCandidates);
+    for (const candidate of candidates) {
+      const homeId = playerHome.get(candidate.id)!.team.id;
+      const estimate = estimateNextContract(state, candidate.id, valuationOptionsForSeeds);
+      const projected = projectOffseasonState(state, candidate.id, estimate);
+      const opts = signAndTradeOptions(state, candidate.id, valuationOptionsForSeeds)
+        .filter((o) =>
+          acquiringFocusPlayer ? o.destinationTeamId === focusTeamId : true,
+        )
+        .map((o) => {
+          const fit = fitBreakdownFor(
+            state,
+            candidate,
+            o.destinationTeamId,
+            signals.get(o.destinationTeamId)!,
+          );
+          const value = evaluateTrade(projected, o.trade, {
+            ...valuationOptionsForSeeds,
+            skipRationale: true,
+          });
+          return {
+            option: o,
+            value,
+            rank:
+              pairFit(o.destinationTeamId, "sell") * 0.5 +
+              fitScore(fit) * 0.5 -
+              Math.min(0.3, value.imbalanceDollars / 40_000_000),
+          };
+        })
+        .sort((a, b) => b.rank - a.rank);
+      // One shape per destination (best-ranked), capped destinations.
+      const seenDest = new Set<string>();
+      let seeded = 0;
+      for (const { option, value } of opts) {
+        if (seenDest.has(option.destinationTeamId)) continue;
+        if (seeded >= ST.maxDestinationsPerCandidate) break;
+        seenDest.add(option.destinationTeamId);
+        seeded += 1;
+        signAndTradeSeedCount += 1;
+        const validation = validateTrade(projected, option.trade);
+        addSeed({
+          kind: "sign-and-trade",
+          headlinePlayer: candidate,
+          fromTeamId: homeId,
+          toTeamId: option.destinationTeamId,
+          partnerTeamId:
+            homeId === focusTeamId ? option.destinationTeamId : homeId,
+          pressureFit: pairFit(option.destinationTeamId, "sell"),
+          movability:
+            candidate.id === options.focusPlayerId
+              ? 0.85
+              : Math.max(
+                  0.35,
+                  movability(
+                    state,
+                    teamById.get(homeId)!,
+                    candidate,
+                    option.destinationTeamId,
+                    options.values,
+                  ),
+                ),
+          signAndTrade: {
+            projectedSeason: option.projectedSeason,
+            firstYearSalary: estimate.firstYearSalary,
+            years: estimate.years,
+            totalValue: estimate.totalValue,
+            previousSalary: estimate.previousSalary,
+            baseYearCompensation: estimate.baseYearCompensation,
+            destinationPayrollAfter: option.destinationPayrollAfter,
+            projectedFirstApron: option.projectedFirstApron,
+            returnPlayerIds: option.returnPlayerIds,
+            compensation: option.compensation,
+            createdExceptionAmount: option.createdExceptionAmount,
+            detail: option.detail,
+          },
+          explicitCompletion: {
+            trade: option.trade,
+            validation,
+            value,
+            addedMovements: option.returnPlayerIds.map((id) => ({
+              playerId: id,
+              playerName: playerHome.get(id)?.player.name ?? id,
+              fromTeamId: option.destinationTeamId,
+              toTeamId: homeId,
+              salary:
+                projected.teams
+                  .find((t) => t.id === option.destinationTeamId)
+                  ?.players.find((p) => p.id === id)?.salary ?? 0,
+            })),
+            addedPickMovements: (option.trade.pickMovements ?? []).map((m) => ({
+              ...m,
+              year: m.createdRight?.year ?? 0,
+              round: m.createdRight?.round ?? 2,
+              conditional: m.createdRight?.conditional ?? false,
+              points: 0,
+              ...(m.createdRight?.description
+                ? { description: m.createdRight.description }
+                : {}),
+            })),
+            addedDraftRightMovements: [],
+            score: 0,
+            scoreBreakdown: {
+              addedPlayers: { count: option.returnPlayerIds.length, points: 0 },
+              salaryMoved: { dollars: estimate.firstYearSalary, points: 0 },
+              facilitatorTeams: { count: 0, teamIds: [], points: 0 },
+              warnings: { count: validation.warnings.length, points: 0 },
+              rosterPressure: { spots: 0, points: 0 },
+              picks: { count: option.compensation.length, points: 0 },
+              draftRights: { count: 0, points: 0 },
+              tradeExceptions: {
+                createdDollars: option.createdExceptionAmount,
+                points: 0,
+              },
+              value: {
+                imbalanceDollars: value.imbalanceDollars,
+                weightPerMillion: 2,
+                points: 0,
+                netSurplusByTeam: Object.fromEntries(
+                  value.teams.map((t) => [t.teamId, t.netSurplus]),
+                ),
+                fairnessLabel: value.fairness.label,
+                usedDefaultValuation: value.valuation.usedDefaultValuation,
+              },
+            },
+            explanation: [option.detail],
+          },
+        });
       }
     }
   }
@@ -2585,9 +2867,12 @@ export function generateTrades(
           `. Compensation: ` +
           (ab.compensationFrom === "none"
             ? "none — surplus inside the no-compensation band"
-            : `${ab.compensationPickIds.length} pick(s) (${ab.compensationPickIds.join(", ") || "none available"}) from the ${ab.compensationFrom}, priced at 60% of modelled surplus`) +
+            : `${ab.compensationPickIds.length} pick(s)/right(s) (${ab.compensationRights?.length ? ab.compensationRights.map((r) => `${r.label} ~${fmt(r.value)}`).join(", ") : ab.compensationPickIds.join(", ") || "none available"}) from the ${ab.compensationFrom}, priced at 60% of modelled surplus; swap/protected denominations priced from slot distributions`) +
           `.`,
       );
+    }
+    if (seed.kind === "sign-and-trade" && seed.signAndTrade) {
+      lines.push(`Sign-and-trade: ${seed.signAndTrade.detail}`);
     }
     const focusResult = completion.validation.teams.find((t) => t.teamId === focusTeamId);
     lines.push(
@@ -2600,7 +2885,7 @@ export function generateTrades(
           ? " under the default heuristic surplus model (supply values for real fairness)"
           : " under caller values") +
         (focusResult
-          ? `; ${focusTeamId} payroll after: ${fmt(focusResult.payrollAfter)}.`
+          ? `; ${focusTeamId} payroll after${seed.kind === "sign-and-trade" ? " (projected next-season state)" : ""}: ${fmt(focusResult.payrollAfter)}.`
           : "."),
     );
     return lines;
@@ -2613,6 +2898,7 @@ export function generateTrades(
     let consolidationSeedsWithCompletions = 0;
     let salaryDumpSeedsWithCompletions = 0;
     let absorptionSeedsWithCompletions = 0;
+    let signAndTradeSeedsWithCompletions = 0;
     let threeTeamAttempts = 0;
     const threeTeamAttemptedHeadlines: string[] = [];
     let threeTeamWithCompletions = 0;
@@ -2749,7 +3035,12 @@ export function generateTrades(
       ].filter((id) => !seededPlayerIds.includes(id) && id !== options.focusPlayerId);
 
       const perSeedBudget = Math.min(1200, nodeBudget - nodesVisited);
-      let result = completeTrade(state, partial, {
+      let result = seed.explicitCompletion
+        ? {
+            completions: [seed.explicitCompletion],
+            diagnostics: { nodesVisited: 1 },
+          }
+        : completeTrade(state, partial, {
         maxResults: seed.kind === "absorption" ? 1 : 4,
         maxAdditionalPlayers: seed.kind === "absorption" ? 0 : 3,
         allowPicks: seed.kind !== "absorption",
@@ -2789,6 +3080,7 @@ export function generateTrades(
         trigger &&
         seed.kind !== "salary-dump" &&
         seed.kind !== "absorption" &&
+        seed.kind !== "sign-and-trade" &&
         seed.headlinePlayer.salary >= 15_000_000 &&
         threeTeamAttempts < FACILITATOR_CONSTANTS.maxAttempts &&
         !threeTeamAttemptedHeadlines.includes(seed.headlinePlayer.id) &&
@@ -3161,6 +3453,7 @@ export function generateTrades(
       if (seed.kind === "consolidation") consolidationSeedsWithCompletions += 1;
       if (seed.kind === "salary-dump") salaryDumpSeedsWithCompletions += 1;
       if (seed.kind === "absorption") absorptionSeedsWithCompletions += 1;
+      if (seed.kind === "sign-and-trade") signAndTradeSeedsWithCompletions += 1;
 
       for (const completion of result.completions) {
         const signature = canonicalTradeKey(completion.trade);
@@ -3267,7 +3560,12 @@ export function generateTrades(
         // often fair on surplus, which inflated plausibility past
         // swaps front offices actually make; the route is real but
         // rarer than matching-salary deals.
-        const absorptionFactor = seed.kind === "absorption" ? 0.92 : 1;
+        const absorptionFactor =
+          seed.kind === "absorption"
+            ? 0.92
+            : seed.kind === "sign-and-trade"
+              ? SIGN_AND_TRADE_CONSTANTS.routeFactor
+              : 1;
         const score =
           Math.round(
             1000 *
@@ -3357,6 +3655,7 @@ export function generateTrades(
           ...(seed.consolidation ? { consolidation: seed.consolidation } : {}),
           ...(seed.salaryDump ? { salaryDump: seed.salaryDump } : {}),
           ...(seed.absorption ? { absorption: seed.absorption } : {}),
+          ...(seed.signAndTrade ? { signAndTrade: seed.signAndTrade } : {}),
           trade: completion.trade,
           validation: completion.validation,
           value: completion.value,
@@ -3406,6 +3705,7 @@ export function generateTrades(
       consolidationSeedsWithCompletions,
       salaryDumpSeedsWithCompletions,
       absorptionSeedsWithCompletions,
+      signAndTradeSeedsWithCompletions,
       threeTeamAttempts,
       threeTeamWithCompletions,
       threeTeamAttemptedHeadlines,
@@ -3451,6 +3751,7 @@ export function generateTrades(
     consolidationSeedsWithCompletions,
     salaryDumpSeedsWithCompletions,
     absorptionSeedsWithCompletions,
+    signAndTradeSeedsWithCompletions,
     threeTeamAttempts,
     threeTeamWithCompletions,
     threeTeamAttemptedHeadlines,
@@ -3517,11 +3818,11 @@ export function generateTrades(
     // Three-team variants get their own diversity bucket: they are a
     // different route class, not a filler variant of the two-team deal.
     const headlineKey =
-      trade.kind === "three-team" || trade.kind === "absorption"
+      trade.kind === "three-team" || trade.kind === "absorption" || trade.kind === "sign-and-trade"
         ? `${trade.headline.playerId}:${trade.kind}`
         : trade.headline.playerId;
     const partnerKey =
-      trade.kind === "three-team" || trade.kind === "absorption"
+      trade.kind === "three-team" || trade.kind === "absorption" || trade.kind === "sign-and-trade"
         ? `${trade.partnerTeamId}:${trade.kind}`
         : trade.partnerTeamId;
     const headlineCount = perHeadline.get(headlineKey) ?? 0;
@@ -3534,7 +3835,15 @@ export function generateTrades(
   }
 
   for (const trade of trades) {
-    trade.problemSolved = tradeRationale(state, trade.trade, {
+    const rationaleState =
+      trade.kind === "sign-and-trade" && trade.signAndTrade
+        ? projectOffseasonState(
+            state,
+            trade.headline.playerId,
+            estimateNextContract(state, trade.headline.playerId, valuationOptions),
+          )
+        : state;
+    trade.problemSolved = tradeRationale(rationaleState, trade.trade, {
       lineup: trade.plausibility.lineup,
       fairnessLabel: trade.value.fairness.label,
       kind: trade.kind,
@@ -3588,6 +3897,8 @@ export function generateTrades(
       salaryDumpSeeds: salaryDumpSeedCount,
       absorptionSeeds: absorptionSeedCount,
       absorptionSeedsWithCompletions,
+      signAndTradeSeeds: signAndTradeSeedCount,
+      signAndTradeSeedsWithCompletions,
       salaryDumpSeedsWithCompletions,
       threeTeamAttempts,
       threeTeamWithCompletions,

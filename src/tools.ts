@@ -33,6 +33,11 @@ import type { LeagueState, SeasonConstants, Trade } from "./types.ts";
 import { checkSigning, type SigningOptions } from "./signing.ts";
 import { guaranteeLevers, waiveSavings } from "./waive.ts";
 import { absorptionOptions, teamAbsorptionInventory } from "./absorption.ts";
+import {
+  estimateNextContract,
+  signAndTradeEligible,
+  signAndTradeOptions,
+} from "./signandtrade.ts";
 import { fmt, maxIncomingSalary, validateTrade } from "./validate.ts";
 import {
   AGE_CURVE_CONSTANTS,
@@ -46,7 +51,7 @@ import {
 
 export const SERVER_INFO = {
   name: "collective-bargaining-agreement",
-  version: "0.25.0",
+  version: "0.26.0",
 } as const;
 
 export type ToolResult = {
@@ -630,6 +635,10 @@ export const TOOLS = [
               type: "boolean",
               description: "Absorption route (0.25.0): contract absorbed whole into cap room / a named traded player exception, compensation picks priced from modelled surplus either direction, labelled kind=absorption. Default true.",
             },
+            signAndTrade: {
+              type: "boolean",
+              description: "Sign-and-trade route (0.26.0): expiring/pending-FA candidate re-signed next summer and traded immediately on a projected next-season state, labelled kind=sign-and-trade. Default true.",
+            },
             salaryDump: {
               type: "boolean",
               description: "Salary-dump seeds (0.14.0): attach pick(s) to escape a negative-surplus multi-year contract into cap-room/trade-exception absorption, labelled kind=salary-dump. Default true.",
@@ -752,6 +761,19 @@ export const TOOLS = [
       },
     },
   },
+  {
+    name: "sign_and_trade_options",
+    description:
+      "Sign-and-trade generation (0.26.0): July shapes for an expiring/pending-FA player re-signed by his own team and traded immediately (Art. VII \u00a76(k): 3-4 seasons, first year guaranteed, raises capped at 5% even with Bird rights, receiver hard-capped at the first apron, sender above the second apron cannot take salary back, >20% raise triggers base-year compensation). Evaluated on a PROJECTED next-season state (labelled +5% constants scenario, expiring contracts off the books, committed-salary payroll floors) — a shape-finder for the offseason, not a deadline deal. Next-contract estimate is a labelled heuristic from modelled gross value. Returns every destination that finishes at/below the projected first apron, confirmed legal on the projected state, with return shapes: picks/created swap-or-protected rights (0.26.0 pick currency, slot-distribution priced) and/or one contract back, plus the trade exception the sender creates. Worked example: RJ Barrett re-signs ~4yr/$98.7M from ~$23.0M (below his $29.6M expiring salary, no BYC) — Toronto recovers a defensive wing/seconds/exception shape instead of losing him for nothing or attaching a first to dump him. generate_trades also seeds kind=sign-and-trade (options.signAndTrade).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        state: leagueStateSchema,
+        playerId: { type: "string", description: "Player id, e.g. 'rj-barrett'.", examples: ["rj-barrett"] },
+      },
+      required: ["playerId"],
+    },
+  },
 ];
 
 function result(payload: unknown) {
@@ -781,6 +803,7 @@ function explainRules() {
       "Minimum contracts are exempt from matching; declared exceptions absorb incoming salary — TPEs at amount + $250k (no buffer above the first apron; prior-season TPEs unusable above the first apron; no TPE usable above the second apron), and since the 2023 CBA the MLE/room/BAE at exact amount (kind field: non-taxpayer-mle/room/bae use hard-caps at the first apron, taxpayer-mle at the second). Expired exceptions rejected. Call replay_validation for the 18-real-trade credibility table.",
       "Trade exception creation: sending out more matching salary than taken back creates a traded player exception for the difference, expiring one year after the trade, reported per team as createdTradeExceptions. It absorbs up to amount + $250k later, subject to the apron restrictions above. Teams finishing at/below the cap create none.",
       "Draft rights (unsigned drafted players) are zero-salary throw-ins: ownership checked, no roster or matching effect. Destination restrictions (restrictedDestinations) bar a player from specific teams, e.g. a matched offer sheet bars the tendering team for one year.",
+      "Pick swaps/protections as currency (0.26.0): PickMovement.createdRight grants a new swap right or protected first on the grantor's own future pick. Stepien: a granted swap leaves the grantor holding a first that year (less favourable of the two); a protected conveyance commits the grantor's held first and is conditional for the receiver. Priced from slot distributions (standings expected slot, conveyance probability, rollover residual — labelled heuristics), attached as compensation denominations in absorption/sign-and-trade generation.",
       "Sign-and-trade (Trade.signAndTrades): 3-4 seasons, first year fully guaranteed, player on the sender's roster at the previous season's end, completed before the regular season. The receiver must finish at or below the first apron and is hard-capped there; a sender finishing above the second apron cannot take back salary (taking back salary otherwise hard-caps the sender at the second apron). A >20% raise triggers base-year compensation: sender counts the greater of previous salary and 50% of new, receiver counts full. The acquired player cannot be re-traded until the later of Jan 15 and three months, nor aggregated before then (warning).",
       "Two-way contracts count $0 for matching and payroll, create no trade exception, and occupy two-way slots (max 3) separate from the 15-man standard roster.",
       `Trade window: in-season trades close at the deadline (${c.tradeDeadline}); a date after it through the regular-season end (${c.regularSeasonEnd}) is a violation. After the season, trading reopens under offseason next-season-salary rules (warning, not modelled).`,
@@ -1102,6 +1125,24 @@ export function callTool(name: string, args: Record<string, unknown> | undefined
           return result({ teamId, date: full.date, inventory: teamAbsorptionInventory(full, teamId) });
         }
         throw new Error("absorption_options needs playerId or teamId.");
+      }
+      case "sign_and_trade_options": {
+        const { state, playerId } = args as {
+          state?: Partial<LeagueState>;
+          playerId: string;
+        };
+        const full = fullState(state);
+        const player = full.teams
+          .flatMap((t) => t.players)
+          .find((p) => p.id === playerId);
+        if (!player) throw new Error(`Unknown player "${playerId}" in league state.`);
+        return result({
+          playerId,
+          date: full.date,
+          eligible: signAndTradeEligible(player),
+          estimate: estimateNextContract(full, playerId),
+          options: signAndTradeOptions(full, playerId),
+        });
       }
       case "check_signing": {
         const { state, options } = args as {

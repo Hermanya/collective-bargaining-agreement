@@ -669,6 +669,39 @@ of room; CHA holds 9 first-round picks…"); no rumours, no invented intent.
   search: completion DFS cannot find these shapes within a sane
   node budget.
 
+- **Sign-and-trade generation + pick swaps/protections (0.26.0).**
+  Sign-and-trade is an offseason route (Art. VII §6(k): 3-4 seasons,
+  first year guaranteed, raises capped at 5% even with Bird rights,
+  receiver hard-capped at the first apron, sender above the second
+  apron takes no salary back, >20% raise triggers base-year
+  compensation), so generation evaluates it on a projected
+  next-season state — labelled +5% constants scenario, expiring
+  contracts off the books, committed-salary payroll floors.
+  `signAndTradeOptions(state, playerId)` / MCP
+  `sign_and_trade_options` (15 tools) lists every destination that
+  finishes at/below the projected first apron, confirmed legal on
+  the projected state, with return shapes (picks/created rights
+  and/or one contract back, plus the exception the sender creates);
+  `estimateNextContract` is a labelled heuristic from modelled
+  gross value. `generate_trades` seeds `kind="sign-and-trade"`
+  (route-discounted for July uncertainty;
+  `options.signAndTrade=false` disables). Pick currency:
+  `PickMovement.createdRight` grants a NEW swap right or protected
+  first on the grantor's own future pick, priced from slot
+  distributions (standings-based expected slot, sigma-5 spread,
+  conveyance probability + rollover residual — labelled heuristics
+  in `pickcurrency.ts`); Stepien enforced (a granted swap leaves
+  the grantor holding a first, a protected conveyance commits it),
+  and absorption/sign-and-trade compensation can attach these
+  smaller denominations instead of a clean first. Worked example:
+  Barrett re-signs ~4yr/$98.7M from ~$23.0M — below his $29.6M
+  expiring salary, no BYC — so Toronto's July door recovers a
+  defensive wing/seconds/exception shape instead of losing him for
+  nothing (Hunter swap and Charlotte absorption remain the
+  deadline doors; Hunter still leads the feed). Limits: projected
+  payrolls ignore other July signings and unmodelled dead money;
+  next-contract and slot-distribution pricing are heuristics, not
+  reporting.
 - **TPE / cap-space absorption (0.25.0).** The salary-dump shape as a
   first-class route: a contract absorbed whole into cap room or a
   named traded player exception (Art. VII §6(j)), no matching salary

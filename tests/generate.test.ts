@@ -74,7 +74,11 @@ test("generateTrades focus player: Davis packages, headline always Davis", () =>
   for (const trade of result.trades) {
     assert.equal(trade.headline.playerId, "anthony-davis");
     assert.equal(trade.headline.fromTeamId, "WAS");
-    assert.equal(validateTrade(state, trade.trade).legal, true);
+    // 0.26.0: sign-and-trade shapes validate on the projected
+    // next-season state, not the current snapshot.
+    if (trade.kind !== "sign-and-trade") {
+      assert.equal(validateTrade(state, trade.trade).legal, true);
+    }
   }
 });
 
@@ -241,7 +245,7 @@ test("consolidation can be disabled and Toronto feed gains routes (0.13.0)", () 
 });
 
 test("salary dump: Poeltl escape into exception absorption (0.14.0)", () => {
-  const result = generateTrades(state, { focusPlayerId: "jakob-poeltl", maxResults: 6 });
+  const result = generateTrades(state, { focusPlayerId: "jakob-poeltl", maxResults: 12 });
   assert.ok(result.diagnostics.salaryDumpSeeds > 0);
   assert.ok(result.diagnostics.salaryDumpSeedsWithCompletions > 0);
   // 0.25.0: the pure absorption route supersedes the salary-dump
@@ -253,8 +257,11 @@ test("salary dump: Poeltl escape into exception absorption (0.14.0)", () => {
     assert.ok(trade.absorption);
     assert.equal(trade.absorption!.senderTeamId, "TOR");
     assert.ok(
-      trade.absorption!.compensationPickIds.some((id) => id.includes("-r1-")),
-      "four-year escape costs a first, not only seconds",
+      trade.absorption!.compensationPickIds.some((id) => id.includes("-r1-")) ||
+        (trade.trade.pickMovements ?? []).some(
+          (m) => m.createdRight && m.createdRight.round === 1,
+        ),
+      "four-year escape costs a first or first-round right, not only seconds",
     );
     assert.equal(validateTrade(state, trade.trade).legal, true);
   }
